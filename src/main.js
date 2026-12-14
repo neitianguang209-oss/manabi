@@ -64,10 +64,10 @@ function Settings({ s, open }) {
     <section class="card"><h3><span class="dot"></span>明るさ</h3><div class="chips wrap">${THEMES.map(([v, l]) => html`<button key=${v} class=${'chip' + (theme === v ? ' on' : '')} aria-pressed=${theme === v} onClick=${() => pickTheme(v)}>${l}</button>`)}</div></section>
     ${q.length > 0 && html`<section class="card"><h3><span class="dot"></span>未送信 ${q.length}件</h3><p class="muted">電波がないときに押したことです。つながると自動で送ります。</p><button class="btn" onClick=${() => outbox.flush()}>いま送る</button></section>`}
     <section class="card"><h3><span class="dot"></span>データ</h3><p class="muted">この端末にある控えをファイルにします。</p><button class="btn" onClick=${download}>JSONで書き出す</button></section>
-    <section class="card"><h3><span class="dot"></span>合言葉</h3><p class="muted">どのアプリも同じ合言葉です。端末の取り消しは「くらし」の設定でできます。</p>
+    <section class="card"><h3><span class="dot"></span>合言葉</h3><p class="muted">どのアプリも同じ合言葉です。端末の取り消しは「進捗管理」の設定でできます。</p>
       <button class="btn" onClick=${() => window.Aikotoba?.relogin({ app: 'まなび' })}>合言葉を入れ直す</button></section>
     <section class="card"><h3><span class="dot"></span>ほかのアプリ</h3>
-      <a class="mini" href="../hub/"><span class="grow ttl">くらし(ToDo・買い物・掃除・健康)</span></a>
+      <a class="mini" href="../hub/"><span class="grow ttl">進捗管理(ToDo・買い物・掃除・健康)</span></a>
       <a class="mini" href="../mirumono/"><span class="grow ttl">みるもの(映画・ドラマ・アニメ)</span></a>
       <a class="mini" href="../reading-log-app/"><span class="grow ttl">読書記録</span></a></section>
   </div>`;
