@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- まなび: 手描き線画(生成りの地に、開いた本と芽) -->
+  <defs>
+    <filter id="wob" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="wob2" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="11"/>
+      <feDisplacementMap in="SourceGraphic" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <g id="art" fill="none" stroke="#7b706a" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M512 580 C440 525 350 515 246 532 V760 C350 743 440 757 512 808 C584 757 674 743 778 760 V532 C674 515 584 525 512 580 Z"/>
+      <path d="M512 580 V808"/>
+      <path d="M512 540 C512 480 514 430 512 372"/>
+      <path d="M512 420 C440 430 372 390 366 308 C450 296 510 342 512 420 Z"/>
+      <path d="M512 372 C518 286 580 232 668 240 C668 328 604 384 512 372 Z"/>
+      <path d="M306 608 Q370 602 430 620 M594 620 Q654 602 718 608" stroke-width="22"/>
+    </g>
+  </defs>
+  <rect width="1024" height="1024" fill="#faf7f1"/>
+  <g transform="translate(512 512) scale(.9) translate(-512 -520)">
+    <g filter="url(#wob)"><use href="#art"/></g>
+    <g filter="url(#wob2)" opacity=".35"><use href="#art"/></g>
+  </g>
+</svg>

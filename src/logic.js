@@ -1,0 +1,124 @@
+// 画面に出す数字の計算(通信はしない)。時間の決まり:
+//  ・集中して見た分と、読書の学びの分は「勉強時間」に入れる
+//  ・ながら聞きの分は「聞いた時間」として別に数え、勉強時間にも習得にも入れない
+import { addDays, daysBetween, weekStart } from './core.js';
+
+export const PASS = 60; // 過去問の合格の目安(%)
+export const MASTER = 80; // 章の問題がこの割合以上なら「身についた」
+
+// 色は科目の並び順で固定(絞り込んでも塗り直さない)。紫(--s7)は本の学びに取っておく
+const SLOTS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s8'];
+export const colorOf = (s, key) => {
+  if (key === 'books') return 'var(--s7)';
+  const i = s.subjects.findIndex((x) => x.id === key);
+  return i < 0 ? 'var(--ink3)' : `var(${SLOTS[i % SLOTS.length]})`;
+};
+export const nameOf = (s, key) => (key === 'books' ? '本の学び' : s.subjects.find((x) => x.id === key)?.name || 'ほかの科目');
+export const seriesOf = (s) => [...s.subjects.map((x) => x.id), 'books'].map((key) => ({ key, name: nameOf(s, key), color: colorOf(s, key) }));
+export const isHobby = (s, key) => key === 'books' || /趣味/.test(s.subjects.find((x) => x.id === key)?.tag || '');
+
+/* ---- 読書の学び ---- */
+export const GENRE = {
+  'liberal-philosophy': '哲学・思想', 'liberal-psychology': '心理学', 'liberal-history': '歴史・伝記', 'liberal-politics': '政治・国際',
+  'liberal-society': '社会', 'liberal-economy': '経済', 'liberal-science': '科学・技術', 'liberal-art': '芸術・文化', 'liberal-language': '言葉',
+  'nonfiction-report': 'ルポ', 'nonfiction-bio': '伝記・人物', 'nonfiction-memoir': '体験記',
+};
+const MAJOR = { novel: '小説', nonfiction: 'ノンフィクション', liberal: '教養', business: 'ビジネス・実用', selfhelp: '自己啓発' };
+export const genreOf = (b) => GENRE[(b.minor || [])[0]] || MAJOR[b.maj] || 'その他';
+// 指定がなければ 教養・ノンフィクション・新書 を学びに数える
+export const autoLearn = (b) => b.maj === 'liberal' || b.maj === 'nonfiction' || (b.format === 'shinsho' && b.maj !== 'novel');
+export const learns = (s, b) => s.prefs?.study_books?.[b.id] ?? autoLearn(b);
+
+/* ---- 時間の一覧 ---- */
+// {day, min, mode:'focus'|'listen'|'book', key: 科目id か 'books', r?: 記録, book?: 本}
+export function entries(s) {
+  const out = [];
+  s.records.forEach((r) => {
+    if (r.kind === 'daily' && r.minutes > 0) out.push({ day: r.day, min: r.minutes, mode: r.mode === 'listen' ? 'listen' : 'focus', key: r.subject_id, r });
+  });
+  (s.books || []).forEach((b) => {
+    if (!learns(s, b)) return;
+    Object.entries(b.days || {}).forEach(([day, m]) => out.push({ day, min: Number(m), mode: 'book', key: 'books', book: b }));
+  });
+  return out.sort((a, b) => a.day.localeCompare(b.day));
+}
+export const counted = (e) => e.mode !== 'listen';
+export const sum = (list) => Math.round(list.reduce((a, e) => a + e.min, 0));
+export const fmtMin = (m) => {
+  const n = Math.round(m);
+  return n >= 60 ? `${Math.floor(n / 60)}時間${n % 60 ? `${n % 60}分` : ''}` : `${n}分`;
+};
+export function streak(list, t) {
+  const days = new Set(list.filter(counted).map((e) => e.day));
+  let n = 0;
+  for (let d = days.has(t) ? t : addDays(t, -1); days.has(d); d = addDays(d, -1)) n += 1;
+  return n;
+}
+export const goalOf = (s) => ({ day: 60, week: 360, ...(s.prefs?.study_goal || {}) });
+
+// グラフの1本ずつ。unit = week(7日) / month(その月の日) / year(12か月)
+export function buckets(list, unit, anchor) {
+  const out = [];
+  if (unit === 'week') {
+    const from = weekStart(anchor);
+    for (let i = 0; i < 7; i += 1) { const d = addDays(from, i); out.push({ id: d, label: '月火水木金土日'[i], title: `${+d.slice(5, 7)}/${+d.slice(8)}`, list: list.filter((e) => e.day === d) }); }
+  } else if (unit === 'month') {
+    const ym = anchor.slice(0, 7);
+    for (let d = `${ym}-01`; d.startsWith(ym); d = addDays(d, 1)) { const n = +d.slice(8); out.push({ id: d, label: n === 1 || n % 5 === 0 ? String(n) : '', title: `${+d.slice(5, 7)}/${n}`, list: list.filter((e) => e.day === d) }); }
+  } else {
+    for (let m = 1; m <= 12; m += 1) { const ym = `${anchor.slice(0, 4)}-${String(m).padStart(2, '0')}`; out.push({ id: ym, label: String(m), title: `${m}月`, list: list.filter((e) => e.day.startsWith(ym)) }); }
+  }
+  return out;
+}
+
+/* ---- 進み具合と習得 ---- */
+export const chapterPassed = (s, subjectId, chapterId) => !!chapterId && s.records.some((r) => r.kind === 'score' && r.subject_id === subjectId && r.chapter_id === chapterId && r.total > 0 && (r.correct / r.total) * 100 >= MASTER);
+// 1本ごとの状態: mastered(身についた) > seen(集中で見た) > heard(聞いただけ) > none
+export function itemState(s, tr, it) {
+  if (tr.mastered?.[it.n] || chapterPassed(s, tr.subject_id, it.chapter_id)) return 'mastered';
+  if (it.n < (tr.next_n || 1)) return 'seen';
+  if (tr.listen_n && it.n < tr.listen_n) return 'heard';
+  return 'none';
+}
+export const STATE_LABEL = { mastered: '身についた', seen: '集中で見た', heard: '聞いただけ', none: 'まだ' };
+export function countStates(s, tr) {
+  const c = { mastered: 0, seen: 0, heard: 0, none: 0 };
+  (tr.items || []).forEach((it) => { c[itemState(s, tr, it)] += 1; });
+  return c;
+}
+
+// 目標日までの残りと、間に合わせるための1週間の章の数
+export function paceOf(sub, done, t) {
+  if (!sub.exam_date) return null;
+  const left = daysBetween(t, sub.exam_date);
+  const total = sub.chapters.length;
+  const rest = total - done;
+  const from = sub.start_date && sub.start_date > t ? sub.start_date : t;
+  const weeks = Math.max(1, Math.ceil(daysBetween(from, sub.exam_date) / 7));
+  const span = sub.start_date ? daysBetween(sub.start_date, sub.exam_date) : 0;
+  const should = span > 0 ? Math.floor(total * Math.min(1, Math.max(0, daysBetween(sub.start_date, t) / span))) : 0;
+  return { left, rest, perWeek: Math.ceil(rest / weeks), late: Math.max(0, should - done), notYet: !!sub.start_date && sub.start_date > t };
+}
+
+/* ---- 動画の場所 ---- */
+export const shortTitle = (x) => String(x || '').replace(/【[^】]*】/g, '').trim() || x || '';
+export const withT = (url, t) => (url && t ? url + (url.includes('?') ? '&' : '?') + `t=${t}s` : url);
+export const mmss = (t) => (t ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '');
+export const parseTime = (text) => {
+  const p = String(text || '').trim().replace(/：/g, ':');
+  if (!p) return null;
+  if (!/^(\d{1,2}:)?\d{1,3}:\d{1,2}$|^\d{1,4}$/.test(p)) return undefined;
+  const a = p.split(':').map(Number);
+  return a.length === 1 ? a[0] * 60 : a.reduce((x, y) => x * 60 + y, 0);
+};
+// 集中 / ながら それぞれの「次はここから」
+export function lane(tr, mode) {
+  const items = tr.items || [];
+  const listen = mode === 'listen';
+  const fresh = listen && !tr.listen_n;
+  const n = listen ? tr.listen_n || tr.next_n : tr.next_n;
+  const t = listen ? (fresh ? null : tr.listen_t) : tr.next_t;
+  const it = items.find((x) => x.n === n);
+  const url = withT(listen ? it?.url || (fresh ? tr.next_url : '') : tr.next_url, t);
+  return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : tr.next_title || '', finished: items.length > 0 && n > items.length };
+}
