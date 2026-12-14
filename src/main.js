@@ -9,7 +9,7 @@ import { TodayView } from './today.js';
 import { TracksView } from './tracks.js';
 import { ProgressView } from './progress.js';
 import { LogView } from './log.js';
-import { RunningBar } from './parts.js';
+import { RunningBar, TimerScreen } from './parts.js';
 import { MoveSheet, ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } from './sheets.js';
 
 const TABS = [
@@ -25,7 +25,7 @@ function applyTheme(v) {
   document.documentElement.dataset.theme = v;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     const dark = v ? v === 'dark' : m.media.includes('dark');
-    m.content = dark ? '#17131a' : '#fbf0ef';
+    m.content = dark ? '#151517' : '#ffffff';
   });
 }
 applyTheme(lsGet('manabi:theme') || '');
@@ -108,7 +108,8 @@ function App() {
     </main>
     <nav class="tabbar">${TABS.map((x) => html`<a key=${x.id} href=${'#/' + x.id} class=${tab === x.id ? 'on' : ''} style=${{ '--tabc': 'var(--c-study)' }} aria-current=${tab === x.id ? 'page' : null}>
       <span class="pill"><${Icon} name=${x.icon} /></span>${x.label}</a>`)}</nav>
-    ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} tr=${track} mode=${sheet.mode} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'timer' && html`<${TimerScreen} s=${s} id=${sheet.key} toast=${toast} open=${setSheet} onClose=${close} />`}
+    ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'record' && html`<${RecordSheet} key=${sheet.id || 'new'} s=${s} rec=${s.records.find((r) => r.id === sheet.id)} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}

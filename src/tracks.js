@@ -5,6 +5,7 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import { lane, shortTitle, mmss, fmtMin, countStates, colorOf } from './logic.js';
 import { MODE, startTrack } from './parts.js';
+import { activeSubjects, stashSubjects, bookPlace, WORDS } from './plan.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
 
@@ -46,11 +47,23 @@ function Lane({ tr, mode, toast, open }) {
     <div class="btnrow">
       ${p.url && !p.finished
         ? html`<a class=${'btn small ' + (mode === 'focus' ? 'primary' : 'soft')} href=${p.url} target="_blank" rel="noopener" onClick=${() => !tr.started_at && startTrack(tr, mode, toast)}>${isVideo ? '続きから' : '開く'}</a>`
-        : html`<button class=${'btn small ' + (mode === 'focus' ? 'primary' : 'soft')} onClick=${() => !tr.started_at && startTrack(tr, mode, toast)}>始める</button>`}
+        : html`<button class=${'btn small ' + (mode === 'focus' ? 'primary' : 'soft')} onClick=${() => { if (!tr.started_at) startTrack(tr, mode, toast); open({ type: 'timer', key: tr.id }); }}>時間を測る</button>`}
       <button class="btn small" onClick=${() => open({ type: 'move', id: tr.id, mode })}>ここまで${mode === 'listen' ? '聞いた' : ''}</button>
       ${p.url && !p.finished && html`<button class="btn small" onClick=${copy}>コピー</button>`}
     </div>
   </div>`;
+}
+
+// 参考書: 章(金のフレーズは単語の番号)でどこまで来たか
+function BookProg({ tr, s }) {
+  const sub = s.subjects.find((x) => x.id === tr.subject_id);
+  const { chapter, page } = bookPlace(tr);
+  const words = WORDS[tr.id];
+  const total = words || sub?.chapters.length || 0;
+  if (!total) return null;
+  const done = Math.min(total, Math.max(0, ((words ? page : chapter) || 1) - 1));
+  return html`<div class="study-prog"><span class="bar" style=${{ '--c': colorOf(s, tr.subject_id) }}><i style=${{ width: `${(done / total) * 100}%` }}></i></span>
+    <span class="fine num">${words ? `${done}/${total}語` : `${done}/${total}章 終わり`}</span></div>`;
 }
 
 export function TrackCard({ tr, s, toast, open }) {
@@ -66,6 +79,7 @@ export function TrackCard({ tr, s, toast, open }) {
     ${c && html`<div class="study-prog"><span class="bar multi" style=${{ '--c': colorOf(s, tr.subject_id) }}>
         <i class="m" style=${{ width: pct(c.mastered) }}></i><i class="s" style=${{ width: pct(c.seen) }}></i><i class="h" style=${{ width: pct(c.heard) }}></i></span>
       <span class="fine num">見た ${c.seen + c.mastered}/${total}${c.heard ? ` ・ 聞いた ${c.heard}` : ''}</span></div>`}
+    ${tr.kind === 'book' && html`<${BookProg} tr=${tr} s=${s} />`}
     <${Lane} tr=${tr} mode="focus" toast=${toast} open=${open} />
     ${tr.kind === 'video' && total > 0 && html`<${Lane} tr=${tr} mode="listen" toast=${toast} open=${open} />`}
     ${ask.map((l) => html`<${AskMinutes} key=${l.id} tr=${tr} log=${l} toast=${toast} />`)}
@@ -78,12 +92,18 @@ export function TrackCard({ tr, s, toast, open }) {
 }
 
 export function TracksView({ s, toast, open }) {
-  const groups = s.subjects.map((sub) => ({ sub, list: s.tracks.filter((x) => x.subject_id === sub.id) })).filter((g) => g.list.length);
+  const t = today();
+  const groupsOf = (subs) => subs.map((sub) => ({ sub, list: s.tracks.filter((x) => x.subject_id === sub.id) })).filter((g) => g.list.length);
+  const groups = groupsOf(activeSubjects(s, t));
+  const stash = groupsOf(stashSubjects(s, t));
+  const view = (g) => html`<div key=${g.sub.id}>
+    <p class="sec-title" style=${{ '--c': colorOf(s, g.sub.id) }}>${g.sub.name}</p>
+    <div class="tracks">${g.list.map((tr) => html`<${TrackCard} key=${tr.id} tr=${tr} s=${s} toast=${toast} open=${open} />`)}</div>
+    ${g.sub.id === 'music' && html`<a class="btn wide soft" href="../hikigatari/">覚えた進行を ひきがたりで鳴らす</a>`}</div>`;
   return html`<div>
-    ${groups.map((g) => html`<div key=${g.sub.id}>
-      <p class="sec-title"><span class="dot" style=${{ background: colorOf(s, g.sub.id) }}></span>${g.sub.name}</p>
-      <div class="tracks">${g.list.map((tr) => html`<${TrackCard} key=${tr.id} tr=${tr} s=${s} toast=${toast} open=${open} />`)}</div></div>`)}
+    ${groups.map(view)}
     ${!groups.length && html`<p class="empty">${s.loading ? '読み込み中…' : 'まだ続きカードがありません。'}</p>`}
+    ${stash.length > 0 && html`<${Fold} id="stash-tracks" title="積んでおく置き場" count=${stash.length} open=${false}>${stash.map(view)}<//>`}
     <button class="btn wide" onClick=${() => open({ type: 'track' })}><${Icon} name="plus" size=${16} />続きカードを足す</button>
     <p class="fine">YouTube の再生リスト・本・過去問サイトの「次はここから」。次に見る画面のスクショを Muse か Claude に送っても進みます(聞き流しのときは「ながら」と添えてください)。</p>
   </div>`;

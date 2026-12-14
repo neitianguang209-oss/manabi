@@ -683,3 +683,73 @@ a.howbtn, a.btn { text-decoration: none; }
 .pie span { font-size: 17px; font-weight: 700; }
 .pie small { font-size: 10px; color: var(--ink3); }
 .masus { padding: 3px 1px; }
+
+/* ---- v3: 家計簿のように、白と灰の土台に濃い色を意味のあるところへ(2026-12-14) ---- */
+:root {
+  --bg: light-dark(#f2f2f0, #000000);
+  --bg2: light-dark(#ecebe8, #2c2c2e);
+  --card: light-dark(#ffffff, #151517);
+  --line: light-dark(#e3e2df, #303033);
+  --ink: light-dark(#1f1f1f, #ffffff);
+  --ink2: light-dark(#55534f, #c4c4c8);
+  --ink3: light-dark(#8c8984, #8b8b91);
+  --c-study: light-dark(#e87400, #ff9a2e);
+  --shadow: none;
+}
+.top { border-bottom: 1px solid var(--line); margin: 0 -16px; padding-left: 18px; padding-right: 10px; background: var(--card); }
+.card { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; margin: 10px -16px; }
+.card > h3 .dot { width: 10px; height: 10px; border-radius: 3px; }
+.sec-title { margin: 14px -16px 8px; padding: 7px 16px; background: color-mix(in srgb, var(--c, var(--tc)) 16%, var(--card)); border-left: 5px solid var(--c, var(--tc)); }
+.card .sec-title { margin-left: 0; margin-right: 0; }
+.chooser .chips { margin-bottom: 6px; }
+.seg button.on { background: var(--tc); color: #fff; }
+.chip.on { background: var(--tc); border-color: var(--tc); color: #fff; }
+.howbtn { border-left: 5px solid var(--tc); }
+
+.norma { margin: 0 -16px 10px; padding: 16px 18px; color: #fff; background: color-mix(in srgb, var(--c) 92%, #000); }
+.norma h2 { margin: 2px 0 0; font-size: 24px; line-height: 1.35; }
+.norma p { margin: 2px 0 0; font-size: 13px; }
+.norma-k { font-size: 12px; font-weight: 700; opacity: 0.85; }
+.norma-time { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; font-size: 13px; }
+.norma-time b { font-size: 34px; line-height: 1.1; }
+.norma-bar { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.32); overflow: hidden; margin-top: 6px; }
+.norma-bar i { display: block; height: 100%; background: #fff; }
+.norma .norma-est { margin-top: 12px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.2); }
+.norma-est b { font-size: 16px; }
+.norma-est span { display: block; font-size: 12px; opacity: 0.85; }
+
+.week-g { display: flex; align-items: center; gap: 16px; }
+.gauge { width: 120px; height: 120px; flex: none; }
+.gauge text { font-size: 24px; font-weight: 800; fill: var(--ink); }
+.vs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 8px 0 12px; padding: 8px 10px; border-radius: 10px; background: var(--bg2); font-size: 13px; }
+.vs b { font-size: 20px; }
+.vs b.up { color: light-dark(#df4d22, #ff6a3d); }
+.vs b.down { color: light-dark(#1586cc, #4aaee8); }
+.vs .fine { margin: 0; flex-basis: 100%; }
+
+.exams { margin: 10px 0; }
+.exam { border: 0; border-radius: 14px; background: color-mix(in srgb, var(--c) 92%, #000); color: #fff; }
+.exam .name, .exam .date { font-size: 12px; font-weight: 700; color: #fff; }
+.exam b { font-size: 40px; line-height: 1.15; }
+.exam b small { font-size: 14px; margin-left: 2px; }
+
+.eng { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.eng span { display: block; font-size: 11px; color: var(--ink3); }
+.eng b { font-size: 24px; }
+.eng small { font-size: 12px; color: var(--ink3); margin-left: 2px; }
+.bar.thick { display: block; height: 10px; margin-bottom: 10px; }
+
+.listen-note { font-size: 12.5px; margin: 0 2px 8px; }
+.runhead { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 8px; }
+.runhead b { font-size: 24px; }
+.runhead .fine { margin: 0; }
+.run.paused { border-style: dashed; }
+.timer { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--tc) 88%, #000); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: calc(20px + var(--safe-t)) 24px calc(20px + var(--safe-b)); text-align: center; overflow-y: auto; }
+.timer h2 { margin: 0; font-size: 18px; }
+.timer-state { margin: 0; font-size: 13px; font-weight: 700; opacity: 0.85; }
+.timer-clock { font-size: 76px; line-height: 1.2; margin: 18px 0 26px; }
+.timer-x { position: absolute; top: calc(10px + var(--safe-t)); right: 14px; color: #fff; font-size: 13px; min-height: 40px; }
+.timer-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; }
+.timer .btn { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: #fff; white-space: normal; }
+.timer .btn.primary { background: #fff; border-color: #fff; color: #1f1f1f; }
+.timer .link { color: #fff; margin-top: 8px; }

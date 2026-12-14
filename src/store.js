@@ -7,7 +7,7 @@ import { learns } from './logic.js';
 
 const CACHE = 'manabi:study';
 const COVERS = 'manabi:covers';
-const FIELDS = ['subjects', 'marks', 'records', 'tracks', 'logs', 'books', 'prefs', 'syncedAt'];
+const FIELDS = ['subjects', 'marks', 'records', 'tracks', 'logs', 'books', 'prefs', 'todo_due', 'syncedAt'];
 let state = { subjects: [], marks: [], records: [], tracks: [], logs: [], books: [], prefs: {}, syncedAt: null, ...lsJson(CACHE, {}), covers: lsJson(COVERS, {}), loading: false, error: '' };
 const subs = new Set();
 const keep = (s) => Object.fromEntries(FIELDS.map((k) => [k, s[k]]));
@@ -62,7 +62,7 @@ export async function load(force = true) {
     if (at !== writes) { set({ loading: false }); load(); return; }
     if (!d.subjects.length && state.subjects.length) { set({ loading: false, error: 'サーバーが空でした。端末の控えを表示しています。' }); return; }
     const merged = outbox.pendingFor('study').reduce((s, it) => apply(s, it.action, it.args), d);
-    set({ ...Object.fromEntries(FIELDS.map((k) => [k, merged[k] ?? (k === 'prefs' ? {} : [])])), syncedAt: new Date().toISOString(), loading: false, error: '' });
+    set({ ...Object.fromEntries(FIELDS.map((k) => [k, merged[k] ?? (k === 'prefs' ? {} : k === 'todo_due' ? 0 : [])])), syncedAt: new Date().toISOString(), loading: false, error: '' });
     loadCovers().catch(() => {});
   } catch (e) { set({ loading: false, error: outbox.isNetErr(e) ? 'つながりませんでした。押したことは端末にためて、つながったら送ります。' : e.message }); }
 }
@@ -108,11 +108,21 @@ async function trackCall(action, args) {
 }
 // 押した瞬間に画面を「計測中」にしてから送る(リンクはすぐ開きたいので待たない)
 export function startTrack(id, mode) {
-  set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, started_at: new Date().toISOString(), started_mode: mode } : t)) });
+  set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, started_at: new Date().toISOString(), started_mode: mode, paused_at: null } : t)) });
   return trackCall('start', { id, mode });
 }
 export const stopTrack = (id, minutes) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}) });
 export const progressTrack = (args) => trackCall('progress', args);
+// 一時停止・再開(押した瞬間に画面を変えてから送る)
+export function pauseTrack(id, on) {
+  set({ tracks: state.tracks.map((t) => {
+    if (t.id !== id) return t;
+    if (on) return { ...t, paused_at: new Date().toISOString() };
+    const gap = t.paused_at ? Date.now() - new Date(t.paused_at).getTime() : 0;
+    return { ...t, paused_at: null, started_at: new Date(new Date(t.started_at).getTime() + gap).toISOString() };
+  }) });
+  return trackCall(on ? 'pause' : 'resume', { id });
+}
 export const setMinutes = (id, logId, minutes) => trackCall('minutes', { id, log_id: logId, minutes });
 export const saveTrack = (t) => trackCall('track', t);
 

@@ -5,16 +5,22 @@ import * as store from './store.js';
 import { lane, shortTitle, mmss, parseTime, fmtMin, itemState, STATE_LABEL, goalOf, chapterPassed } from './logic.js';
 import { MODE } from './parts.js';
 import { KIND } from './tracks.js';
+import { bookPlace, WORDS } from './plan.js';
 
 // 「ここまで」: 次にやる場所を選ぶ(動画は一覧から、本・サイトはページか題)
-export function MoveSheet({ tr, mode, onClose, toast }) {
+export function MoveSheet({ tr, mode, onClose, toast, s }) {
   const items = tr.items || [];
+  // 参考書は章とページ、金のフレーズは単語の番号で
+  const words = WORDS[tr.id];
+  const chapters = tr.kind === 'book' && !words ? s.subjects.find((x) => x.id === tr.subject_id)?.chapters || [] : [];
+  const place = bookPlace(tr);
+  const [ch, setCh] = useState(place.chapter || 1);
   const video = items.length > 0;
   const [m, setM] = useState(video ? mode : 'focus');
   const start = (md) => Math.min((lane(tr, md).n || 1) + 1, items.length + 1);
   const [n, setN] = useState(() => start(video ? mode : 'focus'));
   const [time, setTime] = useState('');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(words ? String(place.page || '') : '');
   const [note, setNote] = useState('');
   const [min, setMin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,6 +35,16 @@ export function MoveSheet({ tr, mode, onClose, toast }) {
       const sec = parseTime(time);
       if (sec === undefined) { toast({ text: '時間は 9:50 のように入れてください' }); return; }
       if (sec) a.t = sec;
+    } else if (words) {
+      const no = Number(text.trim());
+      if (!Number.isInteger(no) || no < 1 || no > words + 1) { toast({ text: `次の単語の番号を 1〜${words} で入れてください` }); return; }
+      a.next_page = no; a.next_title = `No.${no}`;
+    } else if (chapters.length) {
+      const page = text.trim();
+      if (page && !/^\d+$/.test(page)) { toast({ text: 'ページは数字で入れてください' }); return; }
+      const c = chapters[ch - 1];
+      a.next_title = c ? `${ch}章 ${c.name}${page ? ` p.${page}` : ''}` : `${ch}章 (全部読んだ)`;
+      if (page) a.next_page = Number(page);
     } else if (/^\d+$/.test(text.trim())) a.next_page = Number(text.trim());
     else if (/^https?:\/\//.test(text.trim())) a.next_url = text.trim();
     else if (text.trim()) a.next_title = text.trim();
@@ -36,6 +52,10 @@ export function MoveSheet({ tr, mode, onClose, toast }) {
     setBusy(true);
     try {
       const r = await store.progressTrack(a);
+      // 参考書は、前の章までに「読んだ」を付ける
+      for (const c of chapters.slice(0, ch - 1)) {
+        if (!s.marks.some((x) => x.subject_id === tr.subject_id && x.chapter_id === c.id && x.read_on)) await store.mark(tr.subject_id, c.id, 'read', true);
+      }
       onClose();
       toast({ text: `${MODE[m]}は次「${shortTitle(r.next_title) || ''}」から${r.minutes ? `(${fmtMin(r.minutes)}を記録)` : ''}` });
     } catch (err) { setBusy(false); toast({ text: err.message }); }
@@ -47,6 +67,10 @@ export function MoveSheet({ tr, mode, onClose, toast }) {
       ? html`<div class="picklist">${items.map((it) => html`<button key=${it.n} class=${'pick' + (it.n === n ? ' on' : '') + (it.n < cur ? ' past' : '')} onClick=${() => setN(it.n)}>
           <span class="num">${it.n}</span><span class="grow">${shortTitle(it.title)}</span></button>`)}
           <button class=${'pick' + (n === items.length + 1 ? ' on' : '')} onClick=${() => setN(items.length + 1)}><span class="num">✓</span><span class="grow">全部終わった</span></button></div>`
+      : words ? html`<div class="form"><label>次に覚える単語の番号<input type="number" inputmode="numeric" min="1" value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：121" /></label></div>`
+      : chapters.length ? html`<div class="form"><p class="fine">次に読む章</p>
+          <div class="chips wrap">${[...chapters.map((c, i) => [i + 1, `${i + 1}. ${c.name}`]), [chapters.length + 1, '全部読んだ']].map(([i, l]) => html`<button type="button" key=${i} class=${'chip' + (ch === i ? ' on' : '')} aria-pressed=${ch === i} onClick=${() => setCh(i)}>${l}</button>`)}</div>
+          <label>ページ(なくてよい)<input type="number" inputmode="numeric" min="1" value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：45" /></label></div>`
       : html`<label class="form">次のページ・題・リンク<input value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：121(ページ)/ 第4回 / https://…" /></label>`}
     <div class="form">
       ${video && html`<label>途中で止めた時間(なければ空)<input value=${time} onChange=${(e) => setTime(e.target.value)} placeholder="例：9:50" /></label>`}

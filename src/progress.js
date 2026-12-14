@@ -5,6 +5,7 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf } from './logic.js';
 import { Countdown } from './parts.js';
+import { activeSubjects, stashSubjects } from './plan.js';
 
 const md = (d) => dateShort(d).replace(/（.）/, '');
 
@@ -125,11 +126,16 @@ function SubjectCard({ sub, s, toast, open }) {
 
 export function ProgressView({ s, toast, open }) {
   const [pick, setPick] = useState('');
-  const sub = s.subjects.find((x) => x.id === pick) || s.subjects[0];
+  const t = today();
+  const active = activeSubjects(s, t);
+  const stash = stashSubjects(s, t);
+  const sub = s.subjects.find((x) => x.id === pick) || active[0] || s.subjects[0];
+  const chip = (x) => html`<button key=${x.id} class=${'chip' + (x.id === sub?.id ? ' on' : '')} style=${{ '--tc': colorOf(s, x.id) }} aria-pressed=${x.id === sub?.id} onClick=${() => setPick(x.id)}>${x.name}</button>`;
   return html`<div>
-    <div class="chips wrap" role="group" aria-label="科目">${s.subjects.map((x) => html`<button key=${x.id} class=${'chip' + (x.id === sub?.id ? ' on' : '')} aria-pressed=${x.id === sub?.id} onClick=${() => setPick(x.id)}>${x.name}</button>`)}</div>
+    <div class="chips wrap" role="group" aria-label="科目">${active.map(chip)}</div>
     <div class="legend states"><span class="leg"><i class="masu st-none"></i>まだ</span><span class="leg"><i class="masu st-heard"></i>聞いただけ</span><span class="leg"><i class="masu st-seen"></i>集中で見た</span><span class="leg"><i class="masu st-mastered">✓</i>身についた</span></div>
     ${sub ? html`<${SubjectCard} key=${sub.id} sub=${sub} s=${s} toast=${toast} open=${open} />` : html`<p class="empty">${s.loading ? '読み込み中…' : '科目がありません。'}</p>`}
+    ${stash.length > 0 && html`<${Fold} id="stash-progress" title="積んでおく置き場" count=${stash.length} open=${false}><div class="chips wrap">${stash.map(chip)}</div><//>`}
     <button class="btn wide" onClick=${() => open({ type: 'subject' })}><${Icon} name="plus" size=${16} />科目を足す</button>
   </div>`;
 }
