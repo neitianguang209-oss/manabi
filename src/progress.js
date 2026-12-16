@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf } from './logic.js';
+import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin } from './logic.js';
+import { ProgLine, KIND } from './tracks.js';
 import { Countdown } from './parts.js';
 import { activeSubjects, stashSubjects } from './plan.js';
 
@@ -85,10 +86,25 @@ function ItemMap({ s, sub, tr, open }) {
   })}</div>`;
 }
 
+// 勉強ノート: 教材ごとの「いつ・どこからどこまで・何分・メモ」(読書記録の読書ノートと同じ見せ方)
+function Notebook({ s, tr }) {
+  const logs = s.logs.filter((l) => l.track_id === tr.id);
+  if (!logs.length) return null;
+  const days = [];
+  logs.forEach((l) => { const g = days.at(-1); if (g && g.day === l.day) g.list.push(l); else days.push({ day: l.day, list: [l] }); });
+  return html`<${Fold} id=${'note-' + tr.id} title="勉強ノート" count=${`${days.length}日`} open=${false}>
+    <ol class="nb">${days.slice(0, 20).map((g) => html`<li key=${g.day}><span class="nb-d">${md(g.day)}</span><div class="grow">
+      ${g.list.map((l) => html`<p key=${l.id}><span class=${'mtag ' + (l.mode === 'listen' ? 'listen' : 'focus')}>${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}${l.minutes ? html` <span class="fine-in num">${fmtMin(l.minutes)}</span>` : ''}
+        ${l.note && html`<span class="nb-note">「${l.note}」</span>`}</p>`)}</div></li>`)}</ol>
+  <//>`;
+}
+
 function SubjectCard({ sub, s, toast, open }) {
   const t = today();
   const marks = new Map(s.marks.filter((m) => m.subject_id === sub.id).map((m) => [m.chapter_id, m]));
   const tracks = s.tracks.filter((x) => x.subject_id === sub.id && x.items?.length);
+  const mats = s.tracks.filter((x) => x.subject_id === sub.id);
+  const notes = s.logs.filter((l) => l.note && mats.some((x) => x.id === l.track_id)).map((l) => ({ l, tr: mats.find((x) => x.id === l.track_id) }));
   const chMastered = (c) => {
     if (chapterPassed(s, sub.id, c.id)) return true;
     const items = tracks.flatMap((tr) => tr.items.filter((it) => it.chapter_id === c.id).map((it) => [tr, it]));
@@ -113,7 +129,14 @@ function SubjectCard({ sub, s, toast, open }) {
       ${total > 0 && html`<div><span>身についた章</span><b class="num">${got}<small>/${total}</small></b></div>`}
     </div>`}
     ${p && p.left >= 0 && html`<p class=${'pace' + (p.late ? ' late' : '')}>${p.rest === 0 ? '全部の章を解き終わりました。過去問で仕上げ' : html`${p.notYet ? `${md(sub.start_date)}から` : ''}1週間に <b>${p.perWeek}章</b> 解けば間に合います(残り${p.rest}章)${p.late ? `。予定より${p.late}章おくれ` : ''}`}</p>`}
-    ${tracks.map((tr) => html`<div key=${tr.id}><h3 class="study-h">${tr.name}</h3><${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} /></div>`)}
+    ${mats.map((tr) => html`<div class="pmat" key=${tr.id}><h3 class="study-h"><span class="tag">${KIND[tr.kind] || '動画'}</span>${tr.name}</h3>
+      <${ProgLine} s=${s} tr=${tr} />
+      ${tr.items?.length > 0 && html`<${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} />`}
+      <${Notebook} s=${s} tr=${tr} /></div>`)}
+    ${notes.length > 0 && html`<${Fold} id=${'notes-' + sub.id} title="見直したいところ(メモ)" count=${notes.length} open=${true}>
+      ${notes.slice(0, 12).map(({ l, tr }) => html`<div class="scorerow" key=${l.id}><span>${md(l.day)}</span><span class="grow">「${l.note}」<span class="fine">${tr.name}${moved(tr, l) ? ` ・ ${moved(tr, l)}` : ''}</span></span></div>`)}
+      <p class="fine">「ここまで見た」のひとことメモが集まります。</p>
+    <//>`}
     ${total > 0 && html`<${Fold} id=${'study-ch-' + sub.id} title="章ごと(読んだ・解いた)" count=${`${read}・${solved}/${total}`} open=${!tracks.length}>
       ${sub.chapters.map((c) => { const m = marks.get(c.id); return html`<div class="chrow" key=${c.id}><span class="grow">${c.name}${chMastered(c) && html`<span class="tag got">✓ 身についた</span>`}</span>
         ${[['read', '読んだ', m?.read_on], ['solved', '解いた', m?.solved_on]].map(([step, l, on]) => html`<button key=${step} class=${'chip step' + (on ? ' on' : '')} aria-pressed=${!!on} aria-label=${`${c.name}を${l}`} onClick=${() => flip(c, step, !on)}>${on ? '✓ ' : ''}${l}</button>`)}</div>`; })}

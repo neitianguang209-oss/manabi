@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, addDays, addMonth, weekStart, dateShort, Fold, Bar } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, sum, fmtMin, streak, goalOf, buckets, seriesOf, colorOf, nameOf, isHobby, learns, genreOf, autoLearn } from './logic.js';
+import { entries, counted, sum, fmtMin, streak, goalOf, buckets, seriesOf, colorOf, nameOf, isHobby, learns, genreOf, autoLearn, moved } from './logic.js';
 import { StackChart, MODE } from './parts.js';
 
 export const Cover = ({ s, b }) => {
@@ -11,18 +11,32 @@ export const Cover = ({ s, b }) => {
   return html`<span class="cover">${src ? html`<img src=${src} alt="" loading="lazy" />` : html`<${Icon} name="book" size=${18} />`}</span>`;
 };
 
-// 記録の一覧。続きカードや手で入れた記録は押すと直せる。本は読書記録の分(ここでは直さない)
+// 記録の一覧。続きカードの分は「どの教材の何本目まで」も出す。押すと直せる。本は読書記録の分(ここでは直さない)
+// withDay のときは日ごとにまとめて、その日の合計を見出しにする
+function Row({ s, e, open }) {
+  const tr = e.r?.track_id && s.tracks.find((x) => x.id === e.r.track_id);
+  const log = e.r && s.logs.find((l) => l.record_id === e.r.id);
+  const what = tr ? [tr.name, log && moved(tr, log)].filter(Boolean).join(' ・ ') : '';
+  const note = e.r?.note || log?.note;
+  const body = html`
+    ${e.book ? html`<${Cover} s=${s} b=${e.book} />` : html`<span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>`}
+    <span class="grow"><span class="ttl">${e.book ? e.book.title : nameOf(s, e.key)}</span>
+      <span class="fine">${e.book ? `本の学び(${genreOf(e.book)})` : html`<span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${what || (e.r.kind === 'daily' && !tr ? '教材なし' : '')}`}</span>
+      ${note && html`<span class="fine note">「${note}」</span>`}</span>
+    <span class=${'when num' + (e.mode === 'listen' ? ' listen' : '')}>${fmtMin(e.min)}</span>`;
+  return e.r
+    ? html`<button class="mini" onClick=${() => open({ type: 'record', id: e.r.id })}>${body}</button>`
+    : html`<div class="mini">${body}</div>`;
+}
 export function RecordList({ s, list, open, withDay }) {
-  return html`<div>${[...list].reverse().map((e, i) => {
-    const tr = e.r?.track_id && s.tracks.find((x) => x.id === e.r.track_id);
-    const body = html`
-      ${e.book ? html`<${Cover} s=${s} b=${e.book} />` : html`<span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>`}
-      <span class="grow"><span class="ttl">${e.book ? e.book.title : nameOf(s, e.key)}</span>
-        <span class="fine">${withDay ? `${dateShort(e.day)} ・ ` : ''}${e.book ? `本の学び(${genreOf(e.book)})` : `${MODE[e.mode]}${tr ? ` ・ ${tr.name}` : ''}${e.r.note ? ` ・ ${e.r.note}` : ''}`}</span></span>
-      <span class=${'when num' + (e.mode === 'listen' ? ' listen' : '')}>${e.mode === 'listen' ? '聞 ' : ''}${fmtMin(e.min)}</span>`;
-    return e.r
-      ? html`<button class="mini" key=${e.r.id} onClick=${() => open({ type: 'record', id: e.r.id })}>${body}</button>`
-      : html`<div class="mini" key=${e.book.id + e.day + i}>${body}</div>`;
+  const rows = [...list].reverse();
+  if (!withDay) return html`<div>${rows.map((e, i) => html`<${Row} key=${e.r?.id || e.book.id + e.day + i} s=${s} e=${e} open=${open} />`)}</div>`;
+  const days = [];
+  rows.forEach((e) => { const g = days.at(-1); if (g && g.day === e.day) g.list.push(e); else days.push({ day: e.day, list: [e] }); });
+  return html`<div>${days.map((g) => {
+    const study = sum(g.list.filter(counted)), heard = sum(g.list.filter((e) => !counted(e)));
+    return html`<div class="dayg" key=${g.day}><div class="dayg-h"><b>${dateShort(g.day)}</b><span class="num">${fmtMin(study)}</span>${heard > 0 && html`<span class="fine">聞いた ${fmtMin(heard)}</span>`}</div>
+      ${g.list.map((e, i) => html`<${Row} key=${e.r?.id || e.book.id + e.day + i} s=${s} e=${e} open=${open} />`)}</div>`;
   })}</div>`;
 }
 
@@ -94,7 +108,7 @@ export function LogView({ s, toast, open }) {
       <p class="fine">濃いほど長く勉強した日(いちばん濃い色は1日の目標 ${fmtMin(goal.day)} 以上)</p>
     </section>
     <${Books} s=${s} toast=${toast} />
-    <section class="card"><h3><span class="dot"></span>この期間の記録
+    <section class="card"><h3><span class="dot"></span>この期間にやったこと
       <button class="link more-link" onClick=${() => open({ type: 'record' })}>足す</button></h3>
       ${list.length ? html`<${RecordList} s=${s} list=${list.slice(-60)} open=${open} withDay=${true} />` : html`<p class="empty">この期間の記録はありません。</p>`}
       ${list.length > 60 && html`<p class="fine">新しい60件を出しています。</p>`}

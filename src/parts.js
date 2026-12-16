@@ -23,9 +23,21 @@ const clock = (ms) => {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${p(Math.floor(s / 60))}:${p(s % 60)}`;
 };
 
+// 始めた直後は「取り消し」を出す(押しまちがえたとき、記録を残さずにやめられる)
 export async function startTrack(tr, mode, toast) {
+  toast({ text: `${tr.name}を${MODE[mode]}で測り始めました`, undo: () => store.stopTrack(tr.id, 0).then(() => toast({ text: '取り消しました(記録なし)' })).catch((err) => toast({ text: err.message })) });
   try { await store.startTrack(tr.id, mode); } catch (err) { toast({ text: `時間を測り始められませんでした(${err.message})` }); }
 }
+
+// 始めてからこの時間までは「まちがえた」を目立たせる
+const EARLY_MS = 3 * 60e3;
+const doneLabel = (x) => (x.mode === 'listen' ? 'ここまで聞いた' : x.tr?.kind === 'video' ? 'ここまで見た' : 'ここまで進んだ');
+const whereOf = (x) => {
+  if (!x.tr) return '教材なし';
+  const p = lane(x.tr, x.mode);
+  if (x.tr.kind === 'video' && p.n) return p.finished ? '全部見終わり' : `${p.n}本目${p.t ? ` ${Math.floor(p.t / 60)}:${String(p.t % 60).padStart(2, '0')}` : ''}から ${shortTitle(p.title)}`;
+  return shortTitle(p.title) ? `${shortTitle(p.title)}から` : '';
+};
 
 // 測っているものを1つの形にそろえる(続きカードと、教材なしのタイマー)
 function runningList(s) {
@@ -51,38 +63,56 @@ function useActions(toast) {
     store.setTimer(x.paused ? { ...t, pausedAt: null, pausedMs: (t.pausedMs || 0) + Date.now() - new Date(t.pausedAt).getTime() } : { ...t, pausedAt: new Date().toISOString() });
   };
   const finish = async (x, keep) => {
+    // 長く測ったあとで「記録しない」を押したときだけ確かめる
+    if (!keep && x.ms() >= 5 * 60e3 && !window.confirm(`${fmtMin(Math.round(x.ms() / 60000))}測っています。記録しないでやめますか？`)) return false;
     if (x.tr) {
       try {
         const r = await store.stopTrack(x.tr.id, keep ? undefined : 0);
-        toast({ text: keep ? `${fmtMin(r.minutes || 0)}を記録しました` : '測るのをやめました' });
+        toast({ text: keep ? `${fmtMin(r.minutes || 0)}を記録しました` : '測るのをやめました(記録なし)' });
       } catch (err) { toast({ text: err.message }); }
-      return;
+      return true;
     }
     const m = Math.min(1440, Math.max(1, Math.round(x.ms() / 60000)));
     store.setTimer(null);
-    if (!keep) { toast({ text: '測るのをやめました' }); return; }
+    if (!keep) { toast({ text: '測るのをやめました(記録なし)' }); return true; }
     try {
       await store.record({ id: uuid(), subject_id: x.timer.subject_id, kind: 'daily', day: today(), minutes: m, mode: x.timer.mode });
       toast({ text: `${fmtMin(m)}を記録しました` });
     } catch (err) { store.setTimer(x.timer); toast({ text: err.message }); }
+    return true;
   };
   return { toggle, finish };
 }
 
-// どの画面でも上に出す帯。時間を押すと大きい時計
-export function RunningBar({ s, toast, open }) {
+// 測っているものの帯。きょうの画面では大きい「いま勉強中」のカード、ほかの画面では細い帯。
+// 押しまちがえたときのために「記録しないでやめる」をいちばん先に置く(始めて3分までは目立たせる)
+export function RunningBar({ s, toast, open, big }) {
   const list = runningList(s);
-  useTick(list.some((x) => !x.paused));
+  useTick(list.length > 0);
   const { toggle, finish } = useActions(toast);
   if (!list.length) return null;
-  return html`<div>${list.map((x) => html`<div class=${'run' + (x.paused ? ' paused' : '')} key=${x.key}>
-    <button class="runhead" onClick=${() => open({ type: 'timer', key: x.key })}><b class="num">${clock(x.ms())}</b><span class="grow">${x.paused ? '一時停止中' : `${MODE[x.mode]}で測っています`}<span class="fine">${x.name}</span></span><span class="fine">大きく見る</span></button>
-    <div class="btnrow">
-      <button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
-      ${x.tr
-        ? html`<button class="btn small" onClick=${() => finish(x, true)}>時間だけ記録</button><button class="btn small primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>ここまで見た</button>`
-        : html`<button class="btn small primary" onClick=${() => finish(x, true)}>終わる(記録)</button>`}
-    </div></div>`)}</div>`;
+  return html`<div>${list.map((x) => {
+    const early = x.ms() < EARLY_MS;
+    const sub = s.subjects.find((y) => y.id === x.subject_id);
+    const quit = html`<button class=${'btn small quit' + (early ? ' early' : '')} onClick=${() => finish(x, false)}>${early ? 'まちがえた・やめる' : '記録しないでやめる'}</button>`;
+    const next = x.tr
+      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}(次の場所)</button>`
+      : html`<button class="btn primary" onClick=${() => finish(x, true)}>終わる(記録する)</button>`;
+    if (!big) {
+      return html`<div class=${'run' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--tc': colorOf(s, x.subject_id) }}>
+        <button class="runhead" onClick=${() => open({ type: 'timer', key: x.key })}><b class="num">${clock(x.ms())}</b><span class="grow">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}<span class="fine">${x.name}</span></span><span class="fine">大きく見る</span></button>
+        <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
+        <div class="run-next">${next}</div></div>`;
+    }
+    return html`<section class=${'now' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--c': colorOf(s, x.subject_id) }} aria-label="いま勉強中">
+      <div class="now-h"><span class="now-k">${x.paused ? '一時停止中' : html`<i class="live"></i>いま ${MODE[x.mode]}で勉強中`}</span>${sub && html`<span class="now-sub">${sub.name}</span>`}</div>
+      <b class="now-name">${x.name}</b>
+      ${whereOf(x) && html`<span class="now-where">${whereOf(x)}</span>`}
+      <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}<small>大きく見る</small></button>
+      <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
+      <div class="run-next">${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
+    </section>`;
+  })}</div>`;
 }
 
 // 全画面の時計。閉じても計測は続く。開いている間は画面が暗くならないようにする
@@ -101,21 +131,26 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
   }, [awake]);
   useEffect(() => { if (!x) onClose(); }, [!x]);
   if (!x) return null;
+  const early = x.ms() < EARLY_MS;
+  const quit = async () => { if (await finish(x, false)) onClose(); };
   return html`<div class="timer" style=${{ '--tc': colorOf(s, x.subject_id) }} role="dialog" aria-label="勉強の時間">
     <button class="timer-x" onClick=${onClose}>閉じる(計測は続きます)</button>
+    ${early && html`<button class="timer-oops" onClick=${quit}>まちがえて始めた？ → 記録しないでやめる</button>`}
     <p class="timer-state">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}</p>
     <h2>${x.name}</h2>
+    ${whereOf(x) && html`<p class="timer-where">${whereOf(x)}</p>`}
     <b class="timer-clock num">${clock(x.ms())}</b>
     <div class="timer-btns">
       <button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
       ${x.tr
-        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>ここまで(次の場所を入れる)</button>
-          <button class="btn" onClick=${() => { finish(x, true); onClose(); }}>時間だけ記録</button>`
+        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}(次の場所を入れる)</button>
+          <button class="btn" onClick=${() => { finish(x, true); onClose(); }}>場所は変えずに時間だけ記録</button>`
         : html`<button class="btn primary" onClick=${() => { finish(x, true); onClose(); }}>終わる(記録する)</button>`}
-      <button class="link" onClick=${() => { finish(x, false); onClose(); }}>記録しないでやめる</button>
+      ${!early && html`<button class="btn" onClick=${quit}>記録しないでやめる</button>`}
     </div>
   </div>`;
 }
+
 
 // 1本の積み上げ棒グラフ。棒を押すと下に内訳が出る。ながらの分は積まない(内訳に別に出す)
 export function StackChart({ data, series, height = 120 }) {
@@ -145,18 +180,4 @@ export function Countdown({ sub, t, daysBetween }) {
   const left = daysBetween(t, sub.exam_date);
   return html`<div class="count"><span>${left > 0 ? '目標まで' : left === 0 ? '目標日' : '目標日を過ぎました'}</span>
     <b class="num">${left > 0 ? left : left === 0 ? '今日' : -left}<small>${left === 0 ? '' : '日'}</small></b><span>${+sub.exam_date.slice(5, 7)}/${+sub.exam_date.slice(8)}</span></div>`;
-}
-
-// 教材ひとつを始めるボタン(きょうの画面)
-export function MaterialButton({ tr, mode, toast, open }) {
-  const m = tr.kind === 'video' && tr.items?.length ? mode : 'focus';
-  // 開くものがない教材は、始めたら時計を出す
-  const begin = () => { startTrack(tr, m, toast); if (!p.url) open({ type: 'timer', key: tr.id }); };
-  const p = lane(tr, m);
-  const where = tr.kind === 'video' && p.n ? (p.finished ? '全部見終わり' : `${p.n}本目${p.t ? ` ${Math.floor(p.t / 60)}:${String(p.t % 60).padStart(2, '0')}` : ''}から`) : shortTitle(p.title) || 'はじめから';
-  const inner = html`<${Icon} name=${m === 'listen' ? 'ear' : 'play'} size=${18} /><span class="grow"><b>${tr.name}</b><span class="fine">${tr.started_at ? '測っています → 押して記録' : where}</span></span>`;
-  if (!tr.started_at && p.url && !p.finished) {
-    return html`<a class="howbtn" href=${p.url} target="_blank" rel="noopener" onClick=${() => startTrack(tr, m, toast)}>${inner}</a>`;
-  }
-  return html`<button class=${'howbtn' + (tr.started_at ? ' on' : '')} onClick=${() => (tr.started_at ? open({ type: 'move', id: tr.id, mode: tr.started_mode || 'focus' }) : p.finished ? open({ type: 'move', id: tr.id, mode: m }) : begin())}>${inner}</button>`;
 }

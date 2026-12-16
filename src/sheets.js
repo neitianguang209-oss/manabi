@@ -24,9 +24,19 @@ export function MoveSheet({ tr, mode, onClose, toast, s }) {
   const [note, setNote] = useState('');
   const [min, setMin] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { document.querySelector('.picklist .pick.on')?.scrollIntoView({ block: 'center' }); }, [m]);
-  const pickMode = (md) => { setM(md); setN(start(md)); };
+  // 動画は最初に「見終わった / 途中で止めた / 何本か進んだ」を選ぶ
+  const [how, setHow] = useState(() => ((lane(tr, video ? mode : 'focus').n || 1) > items.length ? 'pick' : 'done'));
+  useEffect(() => { if (how === 'pick') document.querySelector('.picklist .pick.on')?.scrollIntoView({ block: 'center' }); }, [m, how]);
+  const pickMode = (md) => { setM(md); setN(start(md)); setHow('done'); setTime(''); };
   const cur = lane(tr, m).n || 1;
+  const curItem = items.find((x) => x.n === cur);
+  const pickHow = (h) => {
+    setHow(h);
+    if (h === 'done') { setN(start(m)); setTime(''); }
+    if (h === 'mid') { setN(cur); setTimeout(() => document.getElementById('mv-time')?.focus(), 50); }
+    if (h === 'pick') setN(start(m));
+  };
+  const goal = n > items.length ? '全部見終わり' : `${n}本目${time.trim() ? ` ${time.trim()}` : ''}から`;
   const send = async () => {
     const a = { id: tr.id, note, mode: m };
     if (min !== '') a.minutes = Number(min);
@@ -62,9 +72,17 @@ export function MoveSheet({ tr, mode, onClose, toast, s }) {
   };
   return html`<${Sheet} title=${`${tr.name}：次はどこから？`} onClose=${onClose}>
     ${video && html`<div class="seg">${[['focus', '集中して見た'], ['listen', 'ながらで聞いた']].map(([k, l]) => html`<button key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => pickMode(k)}>${l}</button>`)}</div>`}
-    ${video && html`<p class="fine">次に始める1本を選びます。途中で止めたときは、その1本を選んで下の時間も入れてください。</p>`}
+    ${video && cur <= items.length && html`<div class="howpick">
+      <p class="fine">いま見ていたのは <b>${cur}本目</b>${curItem ? `「${shortTitle(curItem.title)}」` : ''}</p>
+      ${[['done', `${cur}本目を最後まで見た`, `次は${Math.min(cur + 1, items.length + 1) > items.length ? '全部見終わり' : `${cur + 1}本目`}から`],
+         ['mid', `${cur}本目の途中で止めた`, '止めた時間から続ける'],
+         ['pick', '何本か進んだ・戻した', '一覧から次の1本を選ぶ']].map(([k, l, d]) => html`<button key=${k} class=${'howopt' + (how === k ? ' on' : '')} aria-pressed=${how === k} onClick=${() => pickHow(k)}>
+        <i class="radio"></i><span class="grow"><b>${l}</b><small>${d}</small></span></button>`)}
+    </div>`}
+    ${video && how === 'mid' && html`<label class="form midtime">止めた時間(動画の下に出ている時間)<input id="mv-time" value=${time} onChange=${(e) => setTime(e.target.value)} placeholder="例：9:50(空なら頭から)" /></label>`}
+    ${video && html`<p class="goal-line">→ ${MODE[m]}の次は <b>${goal}</b></p>`}
     ${video
-      ? html`<div class="picklist">${items.map((it) => html`<button key=${it.n} class=${'pick' + (it.n === n ? ' on' : '') + (it.n < cur ? ' past' : '')} onClick=${() => setN(it.n)}>
+      ? how === 'pick' && html`<div class="picklist">${items.map((it) => html`<button key=${it.n} class=${'pick' + (it.n === n ? ' on' : '') + (it.n < cur ? ' past' : '')} onClick=${() => setN(it.n)}>
           <span class="num">${it.n}</span><span class="grow">${shortTitle(it.title)}</span></button>`)}
           <button class=${'pick' + (n === items.length + 1 ? ' on' : '')} onClick=${() => setN(items.length + 1)}><span class="num">✓</span><span class="grow">全部終わった</span></button></div>`
       : words ? html`<div class="form"><label>次に覚える単語の番号<input type="number" inputmode="numeric" min="1" value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：121" /></label></div>`
@@ -73,7 +91,7 @@ export function MoveSheet({ tr, mode, onClose, toast, s }) {
           <label>ページ(なくてよい)<input type="number" inputmode="numeric" min="1" value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：45" /></label></div>`
       : html`<label class="form">次のページ・題・リンク<input value=${text} onChange=${(e) => setText(e.target.value)} placeholder="例：121(ページ)/ 第4回 / https://…" /></label>`}
     <div class="form">
-      ${video && html`<label>途中で止めた時間(なければ空)<input value=${time} onChange=${(e) => setTime(e.target.value)} placeholder="例：9:50" /></label>`}
+      ${video && how === 'pick' && html`<label>その1本の途中から始めるなら時間(なければ空)<input value=${time} onChange=${(e) => setTime(e.target.value)} placeholder="例：9:50" /></label>`}
       <label>かかった時間(分)。空なら測った分<input type="number" inputmode="numeric" min="0" value=${min} onChange=${(e) => setMin(e.target.value)} /></label>
       <label>ひとことメモ(なくてよい)<input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：係数のところがあやしい" /></label>
       <button class="btn primary" onClick=${send} disabled=${busy}>ここから続ける</button>

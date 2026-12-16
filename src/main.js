@@ -1,4 +1,4 @@
-// まなび(勉強アプリ)。下のボタンは きょう・続きから・進み具合・記録。設定は右上の歯車
+// まなび(勉強アプリ)。下のボタンは きょう(続きからを含む)・進み具合・記録。設定は右上の歯車
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { html, takeKeyFromUrl, getKey, lsGet, lsSet, useToast } from './core.js';
@@ -6,7 +6,6 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import * as outbox from './outbox.js';
 import { TodayView } from './today.js';
-import { TracksView } from './tracks.js';
 import { ProgressView } from './progress.js';
 import { LogView } from './log.js';
 import { RunningBar, TimerScreen } from './parts.js';
@@ -14,7 +13,6 @@ import { MoveSheet, ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } 
 
 const TABS = [
   { id: 'today', label: 'きょう', icon: 'home', view: TodayView },
-  { id: 'next', label: '続きから', icon: 'next', view: TracksView },
   { id: 'progress', label: '進み具合', icon: 'map', view: ProgressView },
   { id: 'log', label: '記録', icon: 'chart', view: LogView },
 ];
@@ -32,6 +30,8 @@ applyTheme(lsGet('manabi:theme') || '');
 
 const parse = () => {
   const [, tab] = location.hash.split('/');
+  // v3 までの「続きから」はきょうにまとめた
+  if (tab === 'next') return 'today';
   return tab === 'settings' || TABS.some((x) => x.id === tab) ? tab : 'today';
 };
 
@@ -102,7 +102,7 @@ function App() {
         <button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${19} /></button>
         <a class="iconbtn" href="#/settings" aria-label="設定"><${Icon} name="gear" size=${20} /></a></header>
       ${s.error && html`<p class="notice">${s.error}</p>`}
-      ${hasKey && html`<${RunningBar} s=${s} toast=${toast} open=${setSheet} />`}
+      ${hasKey && html`<${RunningBar} s=${s} toast=${toast} open=${setSheet} big=${tab === 'today'} />`}
       ${view()}
       <div class="bottom-space"></div>
     </main>

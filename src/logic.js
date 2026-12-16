@@ -122,3 +122,27 @@ export function lane(tr, mode) {
   const url = withT(listen ? it?.url || (fresh ? tr.next_url : '') : tr.next_url, t);
   return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : tr.next_title || '', finished: items.length > 0 && n > items.length };
 }
+
+// 進んだ範囲を言葉にする(続きカードの記録 1件)
+export function moved(tr, l) {
+  const { from_n: from, to_n: to } = l;
+  if (from == null || to == null) return '';
+  if (tr?.kind !== 'video') return from !== to ? `${from}→${to}` : '';
+  if (to === from) return `${from}本目の途中まで`;
+  if (to < from) return `${to}本目に戻した`;
+  return from === to - 1 ? `${from}本目` : `${from}〜${to - 1}本目`;
+}
+
+// 動画の続きカード: 直近14日の進み方から、見終わる日の見込み(読書記録の「読み終わる日」と同じ考え方)
+export function forecast(s, tr, t) {
+  const total = tr.items?.length || 0;
+  if (!total) return null;
+  const rest = Math.max(0, total - ((tr.next_n || 1) - 1));
+  if (!rest) return { rest: 0 };
+  const from = addDays(t, -13);
+  const n = s.logs.filter((l) => l.track_id === tr.id && l.mode !== 'listen' && l.day >= from)
+    .reduce((a, l) => a + Math.max(0, (l.to_n || 0) - (l.from_n || 0)), 0);
+  if (!n) return { rest, none: true };
+  const perDay = n / 14;
+  return { rest, perWeek: Math.round(perDay * 7 * 10) / 10, eta: addDays(t, Math.ceil(rest / perDay)) };
+}
