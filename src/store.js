@@ -123,6 +123,12 @@ export function pauseTrack(id, on) {
   }) });
   return trackCall(on ? 'pause' : 'resume', { id });
 }
+// 速さ(教材ごと・全端末で同じ)。押した瞬間に画面を変えてから送る。送れなくても流すのは止めない
+export function setSpeed(id, speed) {
+  writes += 1;
+  set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, speed } : t)) });
+  return rpc('study_api', 'speed', { id, speed }).catch(() => {});
+}
 export const setMinutes = (id, logId, minutes) => trackCall('minutes', { id, log_id: logId, minutes });
 export const saveTrack = (t) => trackCall('track', t);
 

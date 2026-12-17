@@ -4,6 +4,7 @@ import { html, today, uuid } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { sum, fmtMin, counted, shortTitle, lane, colorOf } from './logic.js';
+import { spanOf, clearPos, vidOf } from './player.js';
 
 export const MODE = { focus: '集中', listen: 'ながら' };
 
@@ -35,7 +36,12 @@ const doneLabel = (x) => (x.mode === 'listen' ? 'ここまで聞いた' : x.tr?.
 const whereOf = (x) => {
   if (!x.tr) return '教材なし';
   const p = lane(x.tr, x.mode);
-  if (x.tr.kind === 'video' && p.n) return p.finished ? '全部見終わり' : `${p.n}本目${p.t ? ` ${Math.floor(p.t / 60)}:${String(p.t % 60).padStart(2, '0')}` : ''}から ${shortTitle(p.title)}`;
+  if (x.tr.kind === 'video' && p.n) {
+    if (p.finished) return '全部見終わり';
+    // プレーヤーで見ていれば「スタート → いま」、YouTube で見ているときはスタートだけ
+    const sp = spanOf(x.tr, x.mode);
+    return sp.now ? `${sp.from}から → いま ${sp.now}${sp.moved ? `(${sp.moved}本進んだ)` : ''}` : `${sp.from}から ${shortTitle(p.title)}`;
+  }
   return shortTitle(p.title) ? `${shortTitle(p.title)}から` : '';
 };
 
@@ -68,6 +74,7 @@ function useActions(toast) {
     if (x.tr) {
       try {
         const r = await store.stopTrack(x.tr.id, keep ? undefined : 0);
+        clearPos(x.tr.id, x.mode);
         toast({ text: keep ? `${fmtMin(r.minutes || 0)}を記録しました` : '測るのをやめました(記録なし)' });
       } catch (err) { toast({ text: err.message }); }
       return true;
@@ -110,7 +117,7 @@ export function RunningBar({ s, toast, open, big }) {
       ${whereOf(x) && html`<span class="now-where">${whereOf(x)}</span>`}
       <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}<small>大きく見る</small></button>
       <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
-      <div class="run-next">${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
+      <div class="run-next">${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}><${Icon} name="play" size=${15} />動画にもどる</button>`}${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
     </section>`;
   })}</div>`;
 }

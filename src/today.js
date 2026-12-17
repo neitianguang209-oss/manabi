@@ -9,6 +9,7 @@ import { StackChart, MODE, startTrack } from './parts.js';
 import { activeSubjects, stashSubjects, normaOf, estimateOf, monthCompare, hm } from './plan.js';
 import { RecordList } from './log.js';
 import { Material, isVideo } from './tracks.js';
+import { speedOf, vidOf } from './player.js';
 
 const nowMin = () => {
   const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':');
@@ -36,7 +37,9 @@ function Norma({ s, t, done, goal, mode, toast, open }) {
     ${note && html`<p>${note}</p>`}
     <div class="norma-time"><b class="num">${fmtMin(done)}</b><span>/ 目標 ${fmtMin(goal.day)}${done >= goal.day ? ' 達成' : ''}</span></div>
     <span class="norma-bar"><i style=${{ width: Math.min(100, (done / goal.day) * 100) + '%' }}></i></span>
-    ${quick && (p.url
+    ${quick && (p.url && m === 'focus' && isVideo(tr) && vidOf(p.url)
+      ? html`<button class="norma-go" onClick=${() => open({ type: 'play', id: tr.id, mode: m })}><${Icon} name="play" size=${18} /><span class="grow"><b>${tr.name}</b><small>${label} ・ ${speedOf(tr)}倍で流す</small></span><span class="go">見る</span></button>`
+      : p.url
       ? html`<a class="norma-go" href=${p.url} target="_blank" rel="noopener" onClick=${() => startTrack(tr, m, toast)}><${Icon} name=${m === 'listen' ? 'ear' : 'play'} size=${18} /><span class="grow"><b>${MODE[m]}で ${tr.name}</b><small>${label}</small></span><span class="go">始める</span></a>`
       : html`<button class="norma-go" onClick=${() => { startTrack(tr, m, toast); open({ type: 'timer', key: tr.id }); }}><${Icon} name="flag" size=${18} /><span class="grow"><b>${tr.name}</b><small>${label}</small></span><span class="go">始める</span></button>`)}
     ${est && html`<p class="norma-est">予定から見て、このあと使えそうなのは<b class="num"> ${est.min ? fmtMin(est.min) : 'ほとんどなし'}</b>

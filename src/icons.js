@@ -23,6 +23,7 @@ const P = {
   pen: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   home: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6',
   next: 'M5 6l8 6-8 6zM15 6h3v12h-3z',
+  prev: 'M19 6l-8 6 8 6zM9 6H6v12h3z',
   map: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   chart: 'M4 20h16M6 20v-7M12 20V5M18 20v-10',
   ear: 'M7 10a5 5 0 0 1 10 0c0 3.5-3 4-3 7a2.5 2.5 0 0 1-5 0M9.5 10a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-2 3',

@@ -22,7 +22,7 @@
 - 「このあと使えそうな時間」は `hub_prefs.study_busy`(Google 側の `tools/study-calendar/study-calendar.gs` が1時間ごとに時間帯だけ送る。件名は送らない。36時間より古ければ出さない)
 - 目標日と ToDo「…合格する」の期限は、DB の引き金でどちらを直してもそろう
 - 進める操作はすべて DB 関数 `study_track_apply` を通る(アプリ・Muse の中継・claude.ai のスキル study-progress)
-- SQL は `supabase/`(11〜13は進捗管理の `supabase/` にある)
+- v5(2026-12-18) アプリの中のプレーヤー(`src/player.js`、YouTube の埋め込み): 流す前に速さを選べる(教材ごと `study_tracks.speed`、未設定は2倍。カードの「速さ」ボタンでも切替)、1本終わると次の本へ、▶で計測開始、上に「今日のスタート → いま」と本の並び。見ている場所は端末の `manabi:pos:教材:mode` に5秒ごと(記録・やめると消す)。ながらは画面を消して聞けるよう YouTube で開くのが先\n- 「ここまで見た」(動画)は v5 から「最後に見ていた動画(一覧)」＋「最後まで見た / 途中で止めた」。プレーヤーで見ていた場所が最初から入る\n- iPhone・iPad で広告が出るときは「広告なしにする」(ひきがたり v1.43.1 と同じ、YouTube を開いて1回タップ)\n- SQL は `supabase/`(11〜13は進捗管理の `supabase/` にある)
 
 ## 直すとき
 `sw.js` の `CACHE_NAME` の数字を上げてから push。確認は `preview_start` の `manabi`(ポート5517)で `/.devdata/dev.html`(見本データ。公開しない)
