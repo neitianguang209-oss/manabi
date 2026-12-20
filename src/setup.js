@@ -28,6 +28,11 @@ export const withSubjectWays = (s, sid, ways) => {
   const cur = setupOf(s);
   return { ...cur, subjects: { ...cur.subjects, [sid]: { ...cur.subjects?.[sid], ways } } };
 };
+export const withStatus = (s, sid, status, day) => {
+  const cur = setupOf(s);
+  return { ...cur, subjects: { ...cur.subjects, [sid]: { ...cur.subjects?.[sid], status, ...(status === 'done' ? { done_on: day } : {}) } } };
+};
+export const doneOn = (s, sid) => setupOf(s).subjects?.[sid]?.done_on || '';
 export const withTrackHow = (s, tid, how) => {
   const cur = setupOf(s);
   return { ...cur, tracks: { ...cur.tracks, [tid]: { ...cur.tracks?.[tid], how } } };

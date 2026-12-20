@@ -1,12 +1,12 @@
-// 教材のカード(きょうの画面の「続きから」)。上で選んだ見方(集中 / ながら)の「次はここから」を1つだけ出す
+// 教材(きょうの画面)。1行にたたんでおき、押すと開く。上で選んだ見方(集中 / ながら)の続きを出す
 import React, { useState } from 'react';
-import { html, today, daysBetween, dateShort, copyText } from './core.js';
+import { html, today, daysBetween, dateShort, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast } from './logic.js';
+import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast, lastUsed } from './logic.js';
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
-import { spanOf, speedOf, nextSpeed, vidOf } from './player.js';
+import { vidOf } from './player.js';
 import { howOf } from './setup.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
@@ -22,7 +22,7 @@ function AskMinutes({ tr, log, toast }) {
     try { await store.setMinutes(tr.id, log.id, n); toast({ text: `${n}分を記録しました` }); } catch (err) { toast({ text: err.message }); }
   };
   return html`<form class="askmin" onSubmit=${put}>
-    <span class="grow">${dateShort(log.day)} ${moved(tr, log) || '前回の分'}。何分だった？</span>
+    <span class="grow">${dateShort(log.day)} ${log.mode === 'listen' ? 'ながら ' : ''}${moved(tr, log) || '前回の分'}。何分だった？</span>
     <input type="number" inputmode="numeric" min="1" value=${m} onChange=${(e) => setM(e.target.value)} placeholder="分" aria-label="かかった分" />
     <button class="btn small primary">入れる</button>
   </form>`;
@@ -66,63 +66,76 @@ export function ProgLine({ s, tr, withForecast = true }) {
   </div>`;
 }
 
-export function Material({ tr, s, mode, toast, open }) {
+// 教材の絵: 動画は「次はここ」のサムネイル、ほかは種類の絵
+export function Thumb({ s, tr, mode = 'focus' }) {
+  if (isVideo(tr)) {
+    const p = lane(tr, mode);
+    const id = vidOf(tr.items[Math.min(tr.items.length, p.n || 1) - 1]?.url);
+    if (id) return html`<span class="thumb"><img src=${`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" /></span>`;
+  }
+  return html`<span class="thumb plain" style=${{ '--c': colorOf(s, tr.subject_id) }}><${Icon} name=${tr.kind === 'video' ? 'play' : tr.kind === 'web' ? 'web' : tr.kind === 'drill' ? 'pen' : 'book'} size=${22} /></span>`;
+}
+
+// 流す・始めるボタン。開き方(YouTube / アプリの中)と、動画かどうかをここで吸収する
+export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {
+  const m = isVideo(tr) ? mode : 'focus';
+  const p = lane(tr, m);
+  const begin = () => { if (!tr.started_at) startTrack(tr, m, toast); };
+  if (isVideo(tr) && m !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url)) return html`<button class=${cls} aria-label=${label} onClick=${() => open({ type: 'play', id: tr.id, mode: m })}>${children}</button>`;
+  if (p.url && !p.finished) return html`<a class=${cls} aria-label=${label} href=${p.url} target="_blank" rel="noopener" onClick=${begin}>${children}</a>`;
+  return html`<button class=${cls} aria-label=${label} onClick=${() => { begin(); open({ type: 'timer', key: tr.id }); }}>${children}</button>`;
+}
+
+const agoLabel = (u, t) => {
+  if (!u) return '';
+  if (u === '9') return 'いま';
+  const d = u.length > 10 ? jstDay(u) : u;
+  const n = daysBetween(d, t);
+  return n <= 0 ? '今日' : n === 1 ? '昨日' : n < 14 ? `${n}日前` : md(d);
+};
+const jstDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date(iso));
+export const usedLabel = (s, u) => agoLabel(u, today());
+
+// 教材1つ。たたんだ1行を押すと開く(いちばん最近使ったものは初めから開いている)
+export function Material({ tr, s, mode, toast, open, opened, onToggle }) {
   const t = today();
   const video = isVideo(tr);
   const m = video ? mode : 'focus';
   const p = lane(tr, m);
   const running = !!tr.started_at;
   const logs = s.logs.filter((l) => l.track_id === tr.id);
-  const ask = logs.filter((l) => l.minutes == null && l.mode !== 'listen' && l.from_n !== l.to_n && daysBetween(l.day, t) <= 3).slice(0, 2);
+  const ask = logs.filter((l) => l.minutes == null && l.from_n !== l.to_n && daysBetween(l.day, t) <= 3).slice(0, 2);
   const last = logs[0];
-  const copy = async () => { toast({ text: (await copyText(p.url)) ? 'リンクをコピーしました' : 'コピーできませんでした' }); };
-  const begin = () => { if (!running) startTrack(tr, m, toast); };
-  const where = p.finished ? '全部終わりました'
-    : video ? html`<b class="num">${p.n}本目</b>${p.t ? html`<span class="num"> ${mmss(p.t)}〜</span>` : ''}<span class="ttl">${shortTitle(p.title)}</span>`
-      : html`<span class="ttl">${shortTitle(p.title) || 'はじめから'}</span>`;
-  // 今日この教材で進んだ本数(記録したぶん)と、プレーヤーで見ていた場所(まだ記録していないぶん)
   const todayN = logs.filter((l) => l.day === t && (l.mode === 'listen') === (m === 'listen')).reduce((a, l) => a + Math.max(0, (l.to_n || 0) - (l.from_n || 0)), 0);
-  const span = video ? spanOf(tr, m) : null;
-  const rate = speedOf(tr);
-  const app = howOf(s, tr.id) === 'app';
-  const play = () => open({ type: 'play', id: tr.id, mode: m });
-  const canPlay = video && !p.finished && vidOf(lane(tr, m).url || tr.items.find((x) => x.n === p.n)?.url);
-  const yt = html`<${Icon} name=${m === 'listen' ? 'ear' : 'play'} size=${15} />`;
-  return html`<div class=${'mat' + (running ? ' running' : '') + (m === 'listen' ? ' listen' : '')}>
-    <div class="mat-h"><span class="tag">${KIND[tr.kind] || '動画'}</span><b class="grow">${tr.name}</b>
-      <button class="link" onClick=${() => open({ type: 'track', id: tr.id })}>直す</button></div>
-    <${ProgLine} s=${s} tr=${tr} />
-    <div class="mat-next"><span class="mat-k">${m === 'listen' ? html`<${Icon} name="ear" size=${13} />ながらの次` : html`<${Icon} name="play" size=${13} />次はここから`}${m === 'listen' && p.fresh ? '(まだ聞いていません)' : ''}
-        ${todayN > 0 && html`<span class="mat-today">今日 ${todayN}本 済</span>`}</span>
-      <p>${where}</p>
-      ${span?.now && html`<p class="mat-span">この端末で <b>${span.now}</b> まで見ています(まだ記録していません)</p>`}</div>
-    ${running
-      ? html`<div class="btnrow">
-        ${canPlay && (app
-          ? html`<button class="btn primary" onClick=${play}>${yt}動画にもどる</button>`
-          : html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener">${yt}YouTubeを開き直す</a>`)}
-        <p class="mat-run grow">${MODE[tr.started_mode || 'focus']}で測っています(上のカードで止められます)</p></div>`
-      : canPlay
-        ? html`<div class="btnrow">
-          ${app && m !== 'listen'
-            ? html`<button class="btn primary" onClick=${play}>${yt}${span?.now ? '見ていた所から' : '続きから見る'}</button>
-              <button class="btn speed" onClick=${() => store.setSpeed(tr.id, nextSpeed(rate))} aria-label=${`速さ ${rate}倍。押すと変わります`}><small>速さ</small><b class="num">${rate}</b></button>`
-            : html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener" onClick=${begin}>${yt}${m === 'listen' ? 'YouTubeで聞く' : 'YouTubeで続きから'}</a>`}
-        </div>
-        <div class="btnrow sub">
-          <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${m === 'listen' ? 'ここまで聞いた' : 'ここまで見た'}</button>
-          ${app && m !== 'listen'
-            ? html`<a class="btn" href=${p.url} target="_blank" rel="noopener" onClick=${begin}>YouTubeで開く</a>`
-            : html`<button class="btn" onClick=${play}>アプリで流す</button>`}
-        </div>`
+  const used = agoLabel(lastUsed(s, tr), t);
+  const where = p.finished ? '全部おわり' : video ? `${p.n}本目から${p.t ? ` ${mmss(p.t)}` : ''}` : shortTitle(p.title) ? `${shortTitle(p.title)}から` : 'はじめから';
+  return html`<div class=${'mat' + (opened ? ' open' : '') + (running ? ' running' : '')}>
+    <button class="mat-top" aria-expanded=${opened} onClick=${onToggle}><${Thumb} s=${s} tr=${tr} mode=${m} />
+      <span class="grow"><b>${tr.name}</b><span class="fine">${KIND[tr.kind] || '動画'} ・ ${where}${used ? ` ・ ${used}` : ''}</span></span><span class="chev" aria-hidden="true"></span></button>
+    ${opened && html`<div class="mat-b">
+      ${video && !p.finished && html`<p class="mat-title">${shortTitle(p.title)}${m === 'listen' && p.fresh ? '(まだ聞いていません)' : ''}</p>`}
+      <${ProgLine} s=${s} tr=${tr} />
+      ${running ? html`<p class="mat-run">${MODE[tr.started_mode || 'focus']}で測っています(いちばん上のカードで止められます)</p>`
         : html`<div class="btnrow">
-        ${p.url && !p.finished
-          ? html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener" onClick=${begin}><${Icon} name="play" size=${15} />${video ? '続きから見る' : '開いて始める'}</a>`
-          : html`<button class="btn primary" onClick=${() => { begin(); open({ type: 'timer', key: tr.id }); }}><${Icon} name="flag" size=${15} />時間を測って始める</button>`}
-        <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${m === 'listen' ? 'ここまで聞いた' : video ? 'ここまで見た' : 'ここまで進んだ'}</button>
-        ${p.url && !p.finished && html`<button class="btn small icon" onClick=${copy} aria-label="リンクをコピー"><${Icon} name="copy" size=${16} /></button>`}
-      </div>`}
-    ${ask.map((l) => html`<${AskMinutes} key=${l.id} tr=${tr} log=${l} toast=${toast} />`)}
-    ${last && html`<p class="mat-last">前回 ${dateShort(last.day)} ${last.mode === 'listen' ? '(ながら)' : ''}${moved(tr, last) || '時間だけ'}${last.minutes ? ` ・ ${fmtMin(last.minutes)}` : ''}${last.note ? ` ・「${last.note}」` : ''}</p>`}
+          ${p.finished
+            ? html`<button class="btn" onClick=${() => open({ type: 'item', id: tr.id, n: 1, mode: m })}>もう一度 最初から</button>`
+            : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary"><${Icon} name=${!video ? 'flag' : m === 'listen' ? 'ear' : 'play'} size=${16} />${!video ? (p.url ? '開いて始める' : '測って始める') : m === 'listen' ? '続きを聞く' : '続きを見る'}<//>`}
+          <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${video ? 'まとめて記録' : '記録する'}</button></div>`}
+      ${ask.map((l) => html`<${AskMinutes} key=${l.id} tr=${tr} log=${l} toast=${toast} />`)}
+      ${last && html`<p class="mat-last">前回 ${dateShort(last.day)} ${last.mode === 'listen' ? 'ながら ' : ''}${moved(tr, last) || ''}${last.minutes ? ` ${fmtMin(last.minutes)}` : ''}${last.note ? `「${last.note}」` : ''}${todayN > 0 ? ` ・ 今日 ${todayN}本` : ''}</p>`}
+      <div class="mat-links">${video && html`<button class="link" onClick=${() => open({ type: 'items', id: tr.id, mode: m })}>動画の一覧から選ぶ</button>`}
+        <button class="link" onClick=${() => open({ type: 'track', id: tr.id })}>${video ? '動画を足す・直す' : '直す'}</button></div>
+    </div>`}
   </div>`;
+}
+
+// 動画の一覧(好きな動画から流す)
+export function ItemsSheet({ s, tr, mode, onClose, open }) {
+  const cur = lane(tr, mode).n || 1;
+  const scroll = (el) => { if (el && !el.dataset.at) { el.dataset.at = 1; const on = el.querySelector('.on'); if (on) el.scrollTop = on.offsetTop - el.offsetTop - 60; } };
+  return html`<${Sheet} title=${tr.name} onClose=${onClose}>
+    <div class="picklist tall" ref=${scroll}>${tr.items.map((it) => html`<button key=${it.n} class=${'pick vid' + (it.n === cur ? ' on' : '')} onClick=${() => open({ type: 'item', id: tr.id, n: it.n, mode })}>
+      <span class="thumb s"><img src=${`https://i.ytimg.com/vi/${vidOf(it.url)}/default.jpg`} alt="" loading="lazy" /></span>
+      <span class="grow"><b class="num">${it.n}本目</b>${it.n === cur ? html`<small class="pl-tag">次はここ</small>` : ''}<span>${shortTitle(it.title)}</span></span>${it.d && html`<span class="len num">${mmss(it.d)}</span>`}</button>`)}</div>
+  <//>`;
 }

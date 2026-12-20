@@ -1,6 +1,7 @@
 // 画面に出す数字の計算(通信はしない)。時間の決まり:
-//  ・集中して見た分と、読書の学びの分は「勉強時間」に入れる
-//  ・ながら聞きの分は「聞いた時間」として別に数え、勉強時間にも習得にも入れない
+//  ・「勉強」は資格・英語などの科目だけ。趣味の科目と読書は hobby として外に出す(v7)
+//  ・集中して見た分を「勉強時間」(目標・ノルマ)に数える
+//  ・ながら聞きの分は「ながらの時間」として別に数え、目標にも習得にも入れない
 import { addDays, daysBetween, weekStart } from './core.js';
 
 export const PASS = 60; // 過去問の合格の目安(%)
@@ -34,15 +35,17 @@ export const learns = (s, b) => s.prefs?.study_books?.[b.id] ?? autoLearn(b);
 export function entries(s) {
   const out = [];
   s.records.forEach((r) => {
-    if (r.kind === 'daily' && r.minutes > 0) out.push({ day: r.day, min: r.minutes, mode: r.mode === 'listen' ? 'listen' : 'focus', key: r.subject_id, r });
+    if (r.kind === 'daily' && r.minutes > 0) out.push({ day: r.day, min: r.minutes, mode: r.mode === 'listen' ? 'listen' : 'focus', key: r.subject_id, hobby: isHobby(s, r.subject_id), r });
   });
   (s.books || []).forEach((b) => {
     if (!learns(s, b)) return;
-    Object.entries(b.days || {}).forEach(([day, m]) => out.push({ day, min: Number(m), mode: 'book', key: 'books', book: b }));
+    Object.entries(b.days || {}).forEach(([day, m]) => out.push({ day, min: Number(m), mode: 'book', key: 'books', hobby: true, book: b }));
   });
   return out.sort((a, b) => a.day.localeCompare(b.day));
 }
-export const counted = (e) => e.mode !== 'listen';
+export const counted = (e) => !e.hobby && e.mode !== 'listen';
+export const heard = (e) => !e.hobby && e.mode === 'listen';
+export const studied = (e) => !e.hobby;
 export const sum = (list) => Math.round(list.reduce((a, e) => a + e.min, 0));
 export const fmtMin = (m) => {
   const n = Math.round(m);
@@ -55,6 +58,15 @@ export function streak(list, t) {
   return n;
 }
 export const goalOf = (s) => ({ day: 60, week: 360, ...(s.prefs?.study_goal || {}) });
+
+// 期間の中の記録。unit = day / week / month / year / all
+export function within(list, unit, anchor) {
+  if (unit === 'all') return list;
+  if (unit === 'day') return list.filter((e) => e.day === anchor);
+  if (unit === 'week') { const a = weekStart(anchor), b = addDays(a, 6); return list.filter((e) => e.day >= a && e.day <= b); }
+  const p = anchor.slice(0, unit === 'month' ? 7 : 4);
+  return list.filter((e) => e.day.startsWith(p));
+}
 
 // グラフの1本ずつ。unit = week(7日) / month(その月の日) / year(12か月)
 export function buckets(list, unit, anchor) {
@@ -73,11 +85,21 @@ export function buckets(list, unit, anchor) {
 
 /* ---- 進み具合と習得 ---- */
 export const chapterPassed = (s, subjectId, chapterId) => !!chapterId && s.records.some((r) => r.kind === 'score' && r.subject_id === subjectId && r.chapter_id === chapterId && r.total > 0 && (r.correct / r.total) * 100 >= MASTER);
+// ながらで いちばん先まで聞いたところ(2周目で頭に戻しても「聞いた」は消えない)
+const heardCache = new WeakMap();
+function heardTo(s, tr) {
+  if (!heardCache.has(s.logs)) {
+    const m = {};
+    s.logs.forEach((l) => { if (l.mode === 'listen') m[l.track_id] = Math.max(m[l.track_id] || 0, l.to_n || 0); });
+    heardCache.set(s.logs, m);
+  }
+  return Math.max(tr.listen_n || 0, heardCache.get(s.logs)[tr.id] || 0);
+}
 // 1本ごとの状態: mastered(身についた) > seen(集中で見た) > heard(聞いただけ) > none
 export function itemState(s, tr, it) {
   if (tr.mastered?.[it.n] || chapterPassed(s, tr.subject_id, it.chapter_id)) return 'mastered';
   if (it.n < (tr.next_n || 1)) return 'seen';
-  if (tr.listen_n && it.n < tr.listen_n) return 'heard';
+  if (it.n < heardTo(s, tr)) return 'heard';
   return 'none';
 }
 export const STATE_LABEL = { mastered: '身についた', seen: '集中で見た', heard: '聞いただけ', none: 'まだ' };
@@ -119,8 +141,8 @@ export function lane(tr, mode) {
   const n = listen ? tr.listen_n || tr.next_n : tr.next_n;
   const t = listen ? (fresh ? null : tr.listen_t) : tr.next_t;
   const it = items.find((x) => x.n === n);
-  const url = withT(listen ? it?.url || (fresh ? tr.next_url : '') : tr.next_url, t);
-  return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : tr.next_title || '', finished: items.length > 0 && n > items.length };
+  const url = withT(listen ? it?.url || (fresh ? tr.next_url : '') : it?.url || tr.next_url, t);
+  return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : it?.title || tr.next_title || '', finished: items.length > 0 && n > items.length };
 }
 
 // 進んだ範囲を言葉にする(続きカードの記録 1件)
@@ -145,4 +167,39 @@ export function forecast(s, tr, t) {
   if (!n) return { rest, none: true };
   const perDay = n / 14;
   return { rest, perWeek: Math.round(perDay * 7 * 10) / 10, eta: addDays(t, Math.ceil(rest / perDay)) };
+}
+
+/* ---- 最近使った順(v7) ---- */
+// 教材を最後に使ったとき。mode を渡すと その見方で使ったときだけ
+export function lastUsed(s, tr, mode) {
+  if (tr.started_at) return '9';
+  const l = s.logs.find((x) => x.track_id === tr.id && (!mode || (x.mode === 'listen') === (mode === 'listen')));
+  const r = s.records.findLast?.((x) => x.track_id === tr.id && (!mode || (x.mode === 'listen') === (mode === 'listen')));
+  const a = l ? l.created_at || l.day : '', b = r?.day || '';
+  return a > b ? a : b;
+}
+export const byRecent = (s, list, mode) => [...list].map((tr) => [tr, mode ? lastUsed(s, tr, mode) : '', lastUsed(s, tr)])
+  .sort((a, b) => b[1].localeCompare(a[1]) || b[2].localeCompare(a[2]) || (a[0].sort ?? 100) - (b[0].sort ?? 100)).map((x) => x[0]);
+export function subjectUsed(s, sub) {
+  const r = s.records.filter((x) => x.subject_id === sub.id).at(-1)?.day || '';
+  return s.tracks.filter((x) => x.subject_id === sub.id).reduce((a, tr) => { const u = lastUsed(s, tr); return u > a ? u : a; }, r);
+}
+
+/* ---- 動画の長さから、かかった時間を出す(v7。長さ d は秒) ---- */
+export function estMinutes(tr, from, to, { startT = 0, endT = null, speed = 1 } = {}) {
+  const items = tr.items || [];
+  const known = items.filter((x) => x.d);
+  if (!known.length || to < from) return null;
+  const avg = known.reduce((a, x) => a + x.d, 0) / known.length;
+  let sec = 0;
+  for (let n = from; n <= to; n += 1) { const d = items[n - 1]?.d || avg; sec += n === to && endT != null ? Math.min(endT, d) : d; }
+  return Math.max(1, Math.round(Math.max(0, sec - (startT || 0)) / speed / 60));
+}
+// 測った時間なら、何本目まで見たはずか(半分以上入っていれば、その本まで見たとみなす)
+export function guessTo(tr, from, minutes, { startT = 0, speed = 1 } = {}) {
+  const items = tr.items || [];
+  if (!items.some((x) => x.d) || !minutes) return from;
+  let left = minutes * 60 * speed + (startT || 0), n = from;
+  for (; n <= items.length; n += 1) { const d = items[n - 1].d || 600; if (left < d * 0.5) break; left -= d; }
+  return Math.min(items.length, Math.max(from, n - 1));
 }

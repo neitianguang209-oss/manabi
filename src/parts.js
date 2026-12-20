@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { html, today, uuid } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { sum, fmtMin, counted, shortTitle, lane, colorOf } from './logic.js';
+import { sum, fmtMin, shortTitle, lane, colorOf } from './logic.js';
 import { spanOf, clearPos, vidOf } from './player.js';
 import { howOf } from './setup.js';
 
@@ -33,7 +33,7 @@ export async function startTrack(tr, mode, toast) {
 
 // 始めてからこの時間までは「まちがえた」を目立たせる
 const EARLY_MS = 3 * 60e3;
-const doneLabel = (x) => (x.mode === 'listen' ? 'ここまで聞いた' : x.tr?.kind === 'video' ? 'ここまで見た' : 'ここまで進んだ');
+const doneLabel = (x) => (x.mode === 'listen' ? '聞き終わった' : x.tr?.kind === 'video' ? '見終わった' : '終わった');
 const whereOf = (x) => {
   if (!x.tr) return '教材なし';
   const p = lane(x.tr, x.mode);
@@ -104,7 +104,7 @@ export function RunningBar({ s, toast, open, big }) {
     const sub = s.subjects.find((y) => y.id === x.subject_id);
     const quit = html`<button class=${'btn small quit' + (early ? ' early' : '')} onClick=${() => finish(x, false)}>${early ? 'まちがえた・やめる' : '記録しないでやめる'}</button>`;
     const next = x.tr
-      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}(次の場所)</button>`
+      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)} → 記録する</button>`
       : html`<button class="btn primary" onClick=${() => finish(x, true)}>終わる(記録する)</button>`;
     if (!big) {
       return html`<div class=${'run' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--tc': colorOf(s, x.subject_id) }}>
@@ -153,7 +153,7 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
     <div class="timer-btns">
       <button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
       ${x.tr
-        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}(次の場所を入れる)</button>
+        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)} → 記録する</button>
           <button class="btn" onClick=${() => { finish(x, true); onClose(); }}>場所は変えずに時間だけ記録</button>`
         : html`<button class="btn primary" onClick=${() => { finish(x, true); onClose(); }}>終わる(記録する)</button>`}
       ${!early && html`<button class="btn" onClick=${quit}>記録しないでやめる</button>`}
@@ -162,28 +162,41 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
 }
 
 
-// 1本の積み上げ棒グラフ。棒を押すと下に内訳が出る。ながらの分は積まない(内訳に別に出す)
+// 1本の積み上げ棒グラフ。棒を押すと下に内訳が出る(何を数えるかは渡す前に絞っておく)
 export function StackChart({ data, series, height = 120 }) {
   const [sel, setSel] = useState(null);
-  const totals = data.map((b) => sum(b.list.filter(counted)));
+  const totals = data.map((b) => sum(b.list));
   const max = Math.max(30, ...totals);
   const top = max <= 60 ? Math.ceil(max / 30) * 30 : Math.ceil(max / 60) * 60;
   const picked = data.find((b) => b.id === sel);
-  const used = series.filter((x) => data.some((b) => b.list.some((e) => counted(e) && e.key === x.key)));
+  const used = series.filter((x) => data.some((b) => b.list.some((e) => e.key === x.key)));
   return html`<div>
     <div class="chart-scale fine num">${fmtMin(top)}</div>
     <div class="chart" style=${{ height: height + 'px' }}>
       ${data.map((b, i) => html`<button key=${b.id} class=${'col' + (sel === b.id ? ' on' : '')} onClick=${() => setSel(sel === b.id ? null : b.id)} aria-label=${`${b.title} ${fmtMin(totals[i])}`}>
         <span class="stack">${series.map((x) => {
-          const m = sum(b.list.filter((e) => counted(e) && e.key === x.key));
+          const m = sum(b.list.filter((e) => e.key === x.key));
           return m ? html`<i key=${x.key} style=${{ height: `${(m / top) * 100}%`, background: x.color }}></i>` : null;
         })}</span><small>${b.label}</small></button>`)}
     </div>
-    ${picked && html`<div class="tip"><b>${picked.title}</b> <span class="num">${fmtMin(sum(picked.list.filter(counted)))}</span>
-      ${series.map((x) => { const m = sum(picked.list.filter((e) => counted(e) && e.key === x.key)); return m ? html`<span key=${x.key} class="leg"><i style=${{ background: x.color }}></i>${x.name} ${fmtMin(m)}</span>` : null; })}
-      ${sum(picked.list.filter((e) => !counted(e))) > 0 && html`<span class="leg"><i class="hatch"></i>聞いた ${fmtMin(sum(picked.list.filter((e) => !counted(e))))}</span>`}</div>`}
+    ${picked && html`<div class="tip"><b>${picked.title}</b> <span class="num">${fmtMin(sum(picked.list))}</span>
+      ${series.map((x) => { const m = sum(picked.list.filter((e) => e.key === x.key)); return m ? html`<span key=${x.key} class="leg"><i style=${{ background: x.color }}></i>${x.name} ${fmtMin(m)}</span>` : null; })}</div>`}
     ${used.length > 0 && html`<div class="legend">${used.map((x) => html`<span key=${x.key} class="leg"><i style=${{ background: x.color }}></i>${x.name}</span>`)}</div>`}
   </div>`;
+}
+
+// 円グラフ(読書記録と同じ形)。rows = [{key,name,color,min}]
+export function Donut({ rows, total, center, sub }) {
+  const size = 150, w = 30, r = (size - w) / 2, c = size / 2, len = 2 * Math.PI * r;
+  const gap = rows.length > 1 ? 2 : 0;
+  let at = 0;
+  return html`<svg class="donut" viewBox=${`0 0 ${size} ${size}`} role="img" aria-label=${rows.map((x) => `${x.name} ${fmtMin(x.min)}`).join('、') || '記録なし'}>
+    <g transform=${`rotate(-90 ${c} ${c})`}>${rows.length ? rows.map((x) => {
+      const l = (x.min / total) * len, o = at; at += l;
+      const d = Math.max(0.5, l - gap);
+      return html`<circle key=${x.key} cx=${c} cy=${c} r=${r} fill="none" stroke=${x.color} stroke-width=${w} stroke-dasharray=${`${d} ${len - d}`} stroke-dashoffset=${-o} />`;
+    }) : html`<circle cx=${c} cy=${c} r=${r} fill="none" stroke="var(--bg2)" stroke-width=${w} />`}</g>
+    <text x=${c} y=${c - 5} text-anchor="middle" class="donut-n">${center}</text><text x=${c} y=${c + 13} text-anchor="middle" class="donut-s">${sub}</text></svg>`;
 }
 
 export function Countdown({ sub, t, daysBetween }) {

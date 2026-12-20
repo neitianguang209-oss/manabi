@@ -1,117 +1,126 @@
-// 記録: 週・月・年のグラフ、科目ごとの合計、続いた日のカレンダー、本の学び、記録の一覧
+// レポート(v7): 日・週・月・年・全部。上の3つの数字を押すと 合計 / 集中 / ながら が切り替わり、円グラフと棒グラフが変わる。
+// 趣味の科目と読書は勉強の数字に入れず、下に別に出す
 import React, { useState } from 'react';
-import { html, today, addDays, addMonth, weekStart, dateShort, Fold, Bar } from './core.js';
+import { html, today, addDays, addMonth, weekStart, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
-import * as store from './store.js';
-import { entries, counted, sum, fmtMin, streak, goalOf, buckets, seriesOf, colorOf, nameOf, isHobby, learns, genreOf, autoLearn, moved } from './logic.js';
-import { StackChart, MODE } from './parts.js';
+import { entries, counted, heard, studied, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved } from './logic.js';
+import { StackChart, Donut, MODE } from './parts.js';
+import { monthCompare } from './plan.js';
 
-export const Cover = ({ s, b }) => {
+const Cover = ({ s, b }) => {
   const src = s.covers?.[b.id];
   return html`<span class="cover">${src ? html`<img src=${src} alt="" loading="lazy" />` : html`<${Icon} name="book" size=${18} />`}</span>`;
 };
 
-// 記録の一覧。続きカードの分は「どの教材の何本目まで」も出す。押すと直せる。本は読書記録の分(ここでは直さない)
-// withDay のときは日ごとにまとめて、その日の合計を見出しにする
+// 記録の一覧。押すと直せる。withDay のときは日ごとにまとめて、その日の合計を見出しにする
 function Row({ s, e, open }) {
-  const tr = e.r?.track_id && s.tracks.find((x) => x.id === e.r.track_id);
-  const log = e.r && s.logs.find((l) => l.record_id === e.r.id);
+  const tr = e.r.track_id && s.tracks.find((x) => x.id === e.r.track_id);
+  const log = s.logs.find((l) => l.record_id === e.r.id);
   const what = tr ? [tr.name, log && moved(tr, log)].filter(Boolean).join(' ・ ') : '';
-  const note = e.r?.note || log?.note;
-  const body = html`
-    ${e.book ? html`<${Cover} s=${s} b=${e.book} />` : html`<span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>`}
-    <span class="grow"><span class="ttl">${e.book ? e.book.title : nameOf(s, e.key)}</span>
-      <span class="fine">${e.book ? `本の学び(${genreOf(e.book)})` : html`<span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.r?.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (e.r.kind === 'daily' && !tr && !e.r.way ? '教材なし' : '')}`}</span>
+  const note = e.r.note || log?.note;
+  return html`<button class="mini" onClick=${() => open({ type: 'record', id: e.r.id })}>
+    <span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>
+    <span class="grow"><span class="ttl">${nameOf(s, e.key)}</span>
+      <span class="fine"><span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag listen">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}</span>
       ${note && html`<span class="fine note">「${note}」</span>`}</span>
-    <span class=${'when num' + (e.mode === 'listen' ? ' listen' : '')}>${fmtMin(e.min)}</span>`;
-  return e.r
-    ? html`<button class="mini" onClick=${() => open({ type: 'record', id: e.r.id })}>${body}</button>`
-    : html`<div class="mini">${body}</div>`;
+    <span class="when num">${fmtMin(e.min)}</span></button>`;
 }
 export function RecordList({ s, list, open, withDay }) {
   const rows = [...list].reverse();
-  if (!withDay) return html`<div>${rows.map((e, i) => html`<${Row} key=${e.r?.id || e.book.id + e.day + i} s=${s} e=${e} open=${open} />`)}</div>`;
+  if (!withDay) return html`<div>${rows.map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div>`;
   const days = [];
   rows.forEach((e) => { const g = days.at(-1); if (g && g.day === e.day) g.list.push(e); else days.push({ day: e.day, list: [e] }); });
-  return html`<div>${days.map((g) => {
-    const study = sum(g.list.filter(counted)), heard = sum(g.list.filter((e) => !counted(e)));
-    return html`<div class="dayg" key=${g.day}><div class="dayg-h"><b>${dateShort(g.day)}</b><span class="num">${fmtMin(study)}</span>${heard > 0 && html`<span class="fine">聞いた ${fmtMin(heard)}</span>`}</div>
-      ${g.list.map((e, i) => html`<${Row} key=${e.r?.id || e.book.id + e.day + i} s=${s} e=${e} open=${open} />`)}</div>`;
-  })}</div>`;
+  return html`<div>${days.map((g) => html`<div class="dayg" key=${g.day}><div class="dayg-h"><b>${dateShort(g.day)}</b><span class="num">${fmtMin(sum(g.list.filter(studied)))}</span></div>
+    ${g.list.map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div>`)}</div>`;
 }
 
-function Heatmap({ list, t, goal }) {
-  const start = addDays(weekStart(t), -17 * 7);
-  const days = Array.from({ length: 18 * 7 }, (_, i) => addDays(start, i));
-  const by = new Map();
-  list.filter(counted).forEach((e) => by.set(e.day, (by.get(e.day) || 0) + e.min));
-  const level = (m) => (!m ? 0 : m >= goal ? 4 : m >= goal / 2 ? 3 : m >= goal / 4 ? 2 : 1);
-  return html`<div class="kheat" role="img" aria-label=${`この18週で${days.filter((d) => by.has(d)).length}日勉強しました`}>
-    ${days.map((d) => html`<span key=${d} class=${`l${d > t ? 'x' : level(by.get(d))}${d === t ? ' today' : ''}`} title=${`${dateShort(d)} ${fmtMin(by.get(d) || 0)}`}></span>`)}</div>`;
+// 趣味・読書(勉強とは別)
+function Hobby({ s, list }) {
+  const subs = new Map(), books = new Map();
+  list.filter((e) => e.hobby).forEach((e) => {
+    if (e.book) { const b = books.get(e.book.id) || { b: e.book, min: 0 }; b.min += e.min; books.set(e.book.id, b); } else subs.set(e.key, (subs.get(e.key) || 0) + e.min);
+  });
+  if (!subs.size && !books.size) return null;
+  const total = sum(list.filter((e) => e.hobby));
+  return html`<${Fold} id="hobby7" title="趣味・読書" count=${fmtMin(total)} open=${false}>
+    <p class="fine">勉強の時間には入れていません。読書は「読書記録」で測った分です(小説を除く)。</p>
+    ${[...subs].map(([k, m]) => html`<div class="mini" key=${k}><span class="swatch" style=${{ background: colorOf(s, k) }}></span><span class="grow ttl">${nameOf(s, k)}</span><span class="when num">${fmtMin(m)}</span></div>`)}
+    ${[...books.values()].sort((a, b) => b.min - a.min).map(({ b, min }) => html`<div class="mini" key=${b.id}><${Cover} s=${s} b=${b} /><span class="grow"><span class="ttl">${b.title}</span><span class="fine">${genreOf(b)}</span></span><span class="when num">${fmtMin(min)}</span></div>`)}
+  <//>`;
 }
 
-function Books({ s, toast }) {
-  const books = [...(s.books || [])].map((b) => ({ ...b, min: Math.round(Object.values(b.days || {}).reduce((a, m) => a + Number(m), 0)) })).sort((a, b) => b.min - a.min);
-  if (!books.length) return null;
-  const on = books.filter((b) => learns(s, b));
-  const genres = new Map();
-  on.forEach((b) => genres.set(genreOf(b), (genres.get(genreOf(b)) || 0) + b.min));
-  const max = Math.max(1, ...genres.values());
-  const flip = (b) => {
-    const next = { ...(s.prefs.study_books || {}) };
-    const want = !learns(s, b);
-    if (want === autoLearn(b)) delete next[b.id]; else next[b.id] = want;
-    store.savePref('study_books', next).then(() => store.load()).catch((err) => toast({ text: err.message }));
-  };
-  const row = (b) => html`<div class="mini" key=${b.id}><${Cover} s=${s} b=${b} />
-    <span class="grow"><span class="ttl">${b.title}</span><span class="fine">${genreOf(b)} ・ ${fmtMin(b.min)}</span></span>
-    <button class=${'chip' + (learns(s, b) ? ' on' : '')} aria-pressed=${learns(s, b)} onClick=${() => flip(b)}>${learns(s, b) ? '✓ 学び' : '入れる'}</button></div>`;
-  return html`<section class="card"><h3><span class="dot" style=${{ background: 'var(--s7)' }}></span>本の学び</h3>
-    <p class="muted">読書記録で測った時間のうち、教養・ノンフィクション・新書は「趣味の学び」として勉強時間に足します。読書記録は読むだけで書き換えません。</p>
-    ${[...genres].sort((a, b) => b[1] - a[1]).map(([g, m]) => html`<div class="genre" key=${g}><span>${g}</span><${Bar} n=${m} d=${max} color="var(--s7)" /><span class="num fine">${fmtMin(m)}</span></div>`)}
-    <${Fold} id="books-on" title="学びに数えている本" count=${on.length} open=${false}>${on.map(row)}<//>
-    ${books.length > on.length && html`<${Fold} id="books-off" title="数えていない本(小説など)" count=${books.length - on.length} open=${false}>${books.filter((b) => !learns(s, b)).map(row)}<//>`}
-  </section>`;
+const shift = (unit, a, n) => (unit === 'day' ? addDays(a, n) : unit === 'week' ? addDays(a, n * 7) : unit === 'month' ? `${addMonth(a.slice(0, 7), n)}-01` : `${+a.slice(0, 4) + n}-01-01`);
+const mdS = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const periodLabel = (unit, a, t) => {
+  if (unit === 'all') return 'はじめてから今日まで';
+  if (unit === 'day') return a === t ? `今日 ${dateShort(a)}` : dateShort(a);
+  if (unit === 'week') return `${weekStart(a) === weekStart(t) ? '今週 ' : ''}${mdS(weekStart(a))}〜${mdS(addDays(weekStart(a), 6))}`;
+  return unit === 'month' ? `${+a.slice(0, 4)}年${+a.slice(5, 7)}月` : `${+a.slice(0, 4)}年`;
+};
+const PREV = { day: '前の日', week: '前の週', month: '前の月', year: '前の年' };
+const SLOT = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s8'];
+
+// 円グラフの中身: 科目ごと / 教材ごと。多いときは6つまでにして残りは「ほか」
+function slices(s, list, by) {
+  const m = new Map();
+  list.forEach((e) => {
+    const k = by === 'subject' ? e.key : e.r?.track_id || `way:${e.key}:${e.r?.way || ''}`;
+    m.set(k, (m.get(k) || 0) + e.min);
+  });
+  const rows = [...m].map(([key, min]) => {
+    if (by === 'subject') return { key, min, name: nameOf(s, key), color: colorOf(s, key) };
+    const tr = s.tracks.find((x) => x.id === key);
+    const [, sid, way] = key.startsWith('way:') ? key.split(':') : [];
+    return { key, min, name: tr?.name || (sid ? `${nameOf(s, sid)}${way ? ` ${way}` : '(教材なし)'}` : '外した教材') };
+  }).sort((a, b) => b.min - a.min);
+  if (by !== 'subject') rows.forEach((x, i) => { x.color = `var(${SLOT[i % SLOT.length]})`; });
+  if (rows.length <= 7) return rows;
+  return [...rows.slice(0, 6), { key: 'rest', name: `ほか${rows.length - 6}つ`, color: 'var(--ink3)', min: rows.slice(6).reduce((a, x) => a + x.min, 0) }];
 }
 
-const shift = (unit, a, n) => (unit === 'week' ? addDays(a, n * 7) : unit === 'month' ? `${addMonth(a.slice(0, 7), n)}-01` : `${+a.slice(0, 4) + n}-01-01`);
-const periodLabel = (unit, a) => (unit === 'week' ? `${+weekStart(a).slice(5, 7)}/${+weekStart(a).slice(8)}〜${+addDays(weekStart(a), 6).slice(5, 7)}/${+addDays(weekStart(a), 6).slice(8)}` : unit === 'month' ? `${+a.slice(0, 4)}年${+a.slice(5, 7)}月` : `${+a.slice(0, 4)}年`);
-
-export function LogView({ s, toast, open }) {
+export function LogView({ s, open }) {
   const t = today();
-  const [unit, setUnit] = useState('week');
+  const [unit, setUnitS] = useState(() => lsGet('manabi:unit') || 'week');
   const [anchor, setAnchor] = useState(t);
+  const [kind, setKind] = useState('all'); // all=合計 / focus=集中 / listen=ながら
+  const [by, setBy] = useState('subject');
+  const setUnit = (u) => { setUnitS(u); lsSet('manabi:unit', u); setAnchor(t); };
   const all = entries(s);
-  const data = buckets(all, unit, anchor);
-  const list = data.flatMap((b) => b.list);
-  const total = sum(list.filter(counted));
-  const listened = sum(list.filter((e) => !counted(e)));
-  const prev = sum(buckets(all, unit, shift(unit, anchor, -1)).flatMap((b) => b.list.filter(counted)));
-  const series = seriesOf(s);
-  const rows = series.map((x) => ({ ...x, min: sum(list.filter((e) => counted(e) && e.key === x.key)) })).filter((x) => x.min).sort((a, b) => b.min - a.min);
-  const cert = sum(list.filter((e) => counted(e) && !isHobby(s, e.key)));
+  const list = within(all, unit, anchor);
+  const ok = kind === 'focus' ? counted : kind === 'listen' ? heard : studied;
+  const shown = list.filter(ok);
+  const total = sum(shown);
+  const prev = unit === 'all' ? 0 : sum(within(all, unit, shift(unit, anchor, -1)).filter(ok));
+  const rows = slices(s, shown, by);
   const goal = goalOf(s);
+  const focus = sum(list.filter(counted)), ear = sum(list.filter(heard));
+  const data = unit === 'day' || unit === 'all' ? null : buckets(all, unit, anchor).map((b) => ({ ...b, list: b.list.filter(ok) }));
+  const cmp = unit === 'month' && kind === 'focus' ? monthCompare(s, t) : null;
+  const rec = list.filter((e) => e.r && (e.hobby ? kind === 'all' : ok(e)));
   return html`<div>
-    <div class="seg" role="group" aria-label="期間">${[['week', '週'], ['month', '月'], ['year', '年']].map(([k, l]) => html`<button key=${k} class=${unit === k ? 'on' : ''} aria-pressed=${unit === k} onClick=${() => { setUnit(k); setAnchor(t); }}>${l}</button>`)}</div>
-    <section class="card">
-      <div class="pnav"><button class="iconbtn flip" onClick=${() => setAnchor(shift(unit, anchor, -1))} aria-label="前へ"><${Icon} name="right" /></button>
-        <div class="grow"><span class="fine">${periodLabel(unit, anchor)}</span><b class="hero-num num">${fmtMin(total)}</b>
-          <span class="fine">${prev ? `ひとつ前より ${total >= prev ? '＋' : '−'}${fmtMin(Math.abs(total - prev))}` : ''}${listened ? ` ・ 聞いた ${fmtMin(listened)}(別)` : ''}</span></div>
-        <button class="iconbtn" disabled=${shift(unit, anchor, 1) > t} onClick=${() => setAnchor(shift(unit, anchor, 1))} aria-label="次へ"><${Icon} name="right" /></button></div>
-      <${StackChart} data=${data} series=${series} />
-      ${rows.length > 0 && html`<div class="totals">${rows.map((x) => html`<div class="genre" key=${x.key}><span>${x.name}</span><${Bar} n=${x.min} d=${rows[0].min} color=${x.color} /><span class="num fine">${fmtMin(x.min)}</span></div>`)}
-        <p class="fine">資格・英語 ${fmtMin(cert)} ／ 趣味の学び ${fmtMin(total - cert)}</p></div>`}
+    <div class="seg top-seg" role="group" aria-label="期間">${[['day', '日'], ['week', '週'], ['month', '月'], ['year', '年'], ['all', '全部']].map(([k, l]) => html`<button key=${k} class=${unit === k ? 'on' : ''} aria-pressed=${unit === k} onClick=${() => setUnit(k)}>${l}</button>`)}</div>
+    <section class="card rep">
+      <div class="pnav"><button class="iconbtn flip" disabled=${unit === 'all'} onClick=${() => setAnchor(shift(unit, anchor, -1))} aria-label="前へ"><${Icon} name="right" /></button>
+        <b class="grow">${periodLabel(unit, anchor, t)}</b>
+        <button class="iconbtn" disabled=${unit === 'all' || shift(unit, anchor, 1) > t} onClick=${() => setAnchor(shift(unit, anchor, 1))} aria-label="次へ"><${Icon} name="right" /></button></div>
+      <div class="tiles" role="group" aria-label="数えるもの">${[['all', '合計', focus + ear], ['focus', '集中', focus], ['listen', 'ながら', ear]].map(([k, l, m]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><span>${l}</span><b class="num">${fmtMin(m)}</b></button>`)}</div>
+      ${unit !== 'all' && (total > 0 || prev > 0) && html`<p class="fine center">${PREV[unit]}より <b class="num">${total >= prev ? '＋' : '−'}${fmtMin(Math.abs(total - prev))}</b></p>`}
+
+      <div class="donut-wrap"><${Donut} rows=${rows} total=${Math.max(1, rows.reduce((a, x) => a + x.min, 0))} center=${total >= 60 ? `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}` : `${total}分`} sub=${total >= 60 ? '時間' : total ? '' : '記録なし'} />
+        <div class="donut-l">${rows.map((x) => html`<div key=${x.key}><i style=${{ background: x.color }}></i><span>${x.name}</span><b class="num">${Math.round((x.min / Math.max(1, total)) * 100)}%</b><small class="num">${fmtMin(x.min)}</small></div>`)}
+          ${!rows.length && html`<p class="fine">この期間の記録はまだありません。</p>`}</div></div>
+      <div class="chips center-chips" role="group" aria-label="分け方">${[['subject', '科目ごと'], ['track', '教材ごと']].map(([k, l]) => html`<button key=${k} class=${'chip' + (by === k ? ' on' : '')} aria-pressed=${by === k} onClick=${() => setBy(k)}>${l}</button>`)}</div>
     </section>
-    <section class="card"><h3><span class="dot"></span>続いた日 <small class="num">${streak(all, t)}日</small>
-      <button class="link more-link" onClick=${() => open({ type: 'goal' })}>目標を変える</button></h3>
-      <${Heatmap} list=${all} t=${t} goal=${goal.day} />
-      <p class="fine">濃いほど長く勉強した日(いちばん濃い色は1日の目標 ${fmtMin(goal.day)} 以上)</p>
+
+    ${data && html`<section class="card"><h3><span class="dot"></span>${unit === 'year' ? '月ごと' : '日ごと'}</h3><${StackChart} data=${data} series=${seriesOf(s)} />
+      ${unit === 'week' && html`<button class="g7-b" onClick=${() => open({ type: 'goal' })} aria-label="目標を変える"><div class="gl"><span>目標</span><span class="bar"><i style=${{ width: `${Math.min(100, (focus / goal.week) * 100)}%` }}></i></span><b class="num">${fmtMin(focus)}<small> / ${fmtMin(goal.week)}</small></b></div></button><p class="fine">目標に数えるのは「集中」だけです。</p>`}
+      ${cmp?.ready && html`<p class="fine">直近30日 ${fmtMin(cmp.now)} ／ その前の30日 ${fmtMin(cmp.before)}</p>`}</section>`}
+
+    <section class="card"><h3><span class="dot"></span>やったこと
+      <button class="link more-link" onClick=${() => open({ type: 'new' })}>記録を足す</button></h3>
+      ${rec.length ? html`<${RecordList} s=${s} list=${rec.slice(-60)} open=${open} withDay=${true} />` : html`<p class="empty">この期間の記録はありません。</p>`}
+      ${rec.length > 60 && html`<p class="fine">新しい60件を出しています。</p>`}
     </section>
-    <${Books} s=${s} toast=${toast} />
-    <section class="card"><h3><span class="dot"></span>この期間にやったこと
-      <button class="link more-link" onClick=${() => open({ type: 'record' })}>足す</button></h3>
-      ${list.length ? html`<${RecordList} s=${s} list=${list.slice(-60)} open=${open} withDay=${true} />` : html`<p class="empty">この期間の記録はありません。</p>`}
-      ${list.length > 60 && html`<p class="fine">新しい60件を出しています。</p>`}
-    </section>
+    <${Hobby} s=${s} list=${list} />
   </div>`;
 }

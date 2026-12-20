@@ -111,7 +111,7 @@ export function startTrack(id, mode) {
   set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, started_at: new Date().toISOString(), started_mode: mode, paused_at: null } : t)) });
   return trackCall('start', { id, mode });
 }
-export const stopTrack = (id, minutes) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}) });
+export const stopTrack = (id, minutes, more = {}) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}), ...more });
 export const progressTrack = (args) => trackCall('progress', args);
 // 一時停止・再開(押した瞬間に画面を変えてから送る)
 export function pauseTrack(id, on) {
@@ -137,6 +137,29 @@ export async function moveTrack(args) {
   const r = await progressTrack(args);
   const log = r.same ? null : state.logs.find((l) => l.track_id === args.id);
   return { r, undo: log ? () => trackCall('undo', { id: args.id, log_id: log.id, ...prev }) : null };
+}
+// 動画を何本かまとめて記録する(v7)。
+//  from … 見始めた本。いまの「次はここ」と違うときは、先に場所だけ合わせる
+//  集中で前の本を見直したとき(次の場所が後ろに戻るとき)は、記録だけ残して「次はここ」は動かさない
+export async function bulkMove({ from, ...args }) {
+  const tr = state.tracks.find((x) => x.id === args.id);
+  const listen = args.mode === 'listen';
+  const orig = { n: (listen ? tr.listen_n : tr.next_n) ?? null, t: (listen ? tr.listen_t : tr.next_t) ?? null };
+  const started = tr.started_at || null;
+  const base = orig.n || tr.next_n || 1;
+  const shifted = from !== base;
+  const review = !listen && args.next_n < base;
+  const back = () => trackCall('progress', { id: args.id, mode: args.mode, quiet: true, next_n: base, ...(orig.t ? { t: orig.t } : {}) });
+  if (shifted) await rpc('study_api', 'progress', { id: args.id, mode: args.mode, quiet: true, next_n: from });
+  let mv;
+  try { mv = await moveTrack(args); } catch (e) { if (shifted) await back().catch(() => {}); throw e; }
+  // 取り消しは、始めた時刻と元の場所まで戻す
+  const log = mv.undo && state.logs.find((l) => l.track_id === args.id);
+  if (review) await back();
+  return { r: mv.r, review, undo: log ? async () => {
+    await trackCall('undo', { id: args.id, log_id: log.id, t: orig.t, started_at: started });
+    if (shifted || review) await back();
+  } : null };
 }
 export const setMinutes = (id, logId, minutes) => trackCall('minutes', { id, log_id: logId, minutes });
 export const saveTrack = (t) => trackCall('track', t);

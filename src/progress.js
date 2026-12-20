@@ -1,13 +1,13 @@
-// 進み具合: どこまで進んだか(聞いた・見た)と、どこが身についたかを分けて見せる
+// 資格(v7): 勉強中・これから・合格の一覧。押すとその資格の進み具合(聞いた・見た・身についた)
 import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss } from './logic.js';
-import { memosOf, memoUrl, withMemo, withoutMemo, howOf } from './setup.js';
-import { ProgLine, KIND } from './tracks.js';
+import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss, byRecent, isHobby } from './logic.js';
+import { memosOf, memoUrl, withMemo, withoutMemo, howOf, withStatus, doneOn } from './setup.js';
+import { ProgLine, KIND, progressOf } from './tracks.js';
 import { Countdown } from './parts.js';
-import { activeSubjects, stashSubjects } from './plan.js';
+import { activeSubjects, stashSubjects, doneSubjects, statusOf } from './plan.js';
 
 const md = (d) => dateShort(d).replace(/（.）/, '');
 
@@ -118,7 +118,7 @@ function SubjectCard({ sub, s, toast, open }) {
   const t = today();
   const marks = new Map(s.marks.filter((m) => m.subject_id === sub.id).map((m) => [m.chapter_id, m]));
   const tracks = s.tracks.filter((x) => x.subject_id === sub.id && x.items?.length);
-  const mats = s.tracks.filter((x) => x.subject_id === sub.id);
+  const mats = byRecent(s, s.tracks.filter((x) => x.subject_id === sub.id));
   const memos = mats.flatMap((tr) => memosOf(s, tr.id).map((m) => ({ m, tr }))).sort((a, b) => b.m.day.localeCompare(a.m.day));
   const notes = s.logs.filter((l) => l.note && mats.some((x) => x.id === l.track_id)).map((l) => ({ l, tr: mats.find((x) => x.id === l.track_id) }));
   const chMastered = (c) => {
@@ -136,7 +136,7 @@ function SubjectCard({ sub, s, toast, open }) {
   const items = tracks.reduce((a, tr) => a + tr.items.length, 0);
   return html`<section class="card study" style=${{ '--tc': colorOf(s, sub.id) }}>
     <div class="study-top">
-      <div class="grow">${sub.tag && html`<span class="tag tc">${sub.tag}</span>`}<h2>${sub.name}</h2></div>
+      <div class="grow">${sub.tag && !/候補|積み|次の/.test(sub.tag) && html`<span class="tag tc">${sub.tag}</span>`}<h2>${sub.name}</h2></div>
       ${sub.exam_date && html`<${Countdown} sub=${sub} t=${t} daysBetween=${daysBetween} />`}
     </div>
     ${(items > 0 || total > 0) && html`<div class="trio">
@@ -147,7 +147,7 @@ function SubjectCard({ sub, s, toast, open }) {
     ${p && p.left >= 0 && html`<p class=${'pace' + (p.late ? ' late' : '')}>${p.rest === 0 ? '全部の章を解き終わりました。過去問で仕上げ' : html`${p.notYet ? `${md(sub.start_date)}から` : ''}1週間に <b>${p.perWeek}章</b> 解けば間に合います(残り${p.rest}章)${p.late ? `。予定より${p.late}章おくれ` : ''}`}</p>`}
     ${mats.map((tr) => html`<div class="pmat" key=${tr.id}><h3 class="study-h"><span class="tag">${KIND[tr.kind] || '動画'}</span>${tr.name}</h3>
       <${ProgLine} s=${s} tr=${tr} />
-      ${tr.items?.length > 0 && html`<${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} />`}
+      ${tr.items?.length > 0 && html`<div class="legend states"><span class="leg"><i class="masu st-none"></i>まだ</span><span class="leg"><i class="masu st-heard"></i>聞いただけ</span><span class="leg"><i class="masu st-seen"></i>集中で見た</span><span class="leg"><i class="masu st-mastered">✓</i>身についた</span></div><${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} />`}
       <${Notebook} s=${s} tr=${tr} /></div>`)}
     ${(notes.length > 0 || memos.length > 0) && html`<${Fold} id=${'notes-' + sub.id} title="見直したいところ(メモ)" count=${notes.length + memos.length} open=${true}>
       ${memos.slice(0, 30).map(({ m, tr }) => html`<${MemoRow} key=${m.id} s=${s} m=${m} tr=${tr} toast=${toast} open=${open} />`)}
@@ -159,23 +159,61 @@ function SubjectCard({ sub, s, toast, open }) {
         ${[['read', '読んだ', m?.read_on], ['solved', '解いた', m?.solved_on]].map(([step, l, on]) => html`<button key=${step} class=${'chip step' + (on ? ' on' : '')} aria-pressed=${!!on} aria-label=${`${c.name}を${l}`} onClick=${() => flip(c, step, !on)}>${on ? '✓ ' : ''}${l}</button>`)}</div>`; })}
     <//>`}
     <${Scores} sub=${sub} s=${s} toast=${toast} />
+    <button class="btn wide" onClick=${() => open({ type: 'track', subject_id: sub.id })}><${Icon} name="plus" size=${16} />教材・動画を足す</button>
     ${sub.material && html`<p class="fine">教材：${sub.material}</p>`}
-    <button class="link" onClick=${() => open({ type: 'subject', id: sub.id })}>章・目標日を直す</button>
+    <button class="link" onClick=${() => open({ type: 'subject', id: sub.id })}>名前・目標日・章・やり方を直す</button>
   </section>`;
 }
 
+// 状態(これから / 勉強中 / 合格)を変える
+function StatusSeg({ s, sub, toast }) {
+  const st = statusOf(s, sub, today());
+  const put = (v) => {
+    const before = s.prefs?.study_setup || {};
+    store.savePref('study_setup', withStatus(s, sub.id, v, today()))
+      .then(() => toast({ text: v === 'done' ? `${sub.name}、おつかれさまでした！` : `「${STATUS[v]}」にしました`, undo: () => store.savePref('study_setup', before).catch((err) => toast({ text: err.message })) }))
+      .catch((err) => toast({ text: err.message }));
+  };
+  return html`<div class="seg status-seg" role="group" aria-label="状態">${Object.entries(STATUS).map(([k, l]) => html`<button key=${k} class=${st === k ? 'on' : ''} aria-pressed=${st === k} onClick=${() => k !== st && put(k)}>${l}</button>`)}</div>`;
+}
+const STATUS = { next: 'これから', now: '勉強中', done: '合格・修了' };
+
+// 資格の一覧の1行
+function QRow({ s, sub, t, onClick }) {
+  const list = s.records.filter((r) => r.subject_id === sub.id && r.kind === 'daily');
+  const min = list.reduce((a, r) => a + (r.minutes || 0), 0);
+  const p = s.tracks.filter((x) => x.subject_id === sub.id).map((tr) => progressOf(s, tr)).find(Boolean);
+  const left = sub.exam_date ? daysBetween(t, sub.exam_date) : null;
+  const st = statusOf(s, sub, t);
+  const info = [st === 'done' && doneOn(s, sub.id) ? `${dateShort(doneOn(s, sub.id))} 合格・修了` : '', st !== 'done' && sub.exam_date ? `目標 ${sub.exam_date.slice(0, 4) !== t.slice(0, 4) ? `${sub.exam_date.slice(0, 4)}年` : ''}${md(sub.exam_date)}` : '', st === 'next' && sub.start_date > t ? `${md(sub.start_date)}から始める` : '', min ? `これまで ${fmtMin(min)}` : ''].filter(Boolean).join(' ・ ');
+  return html`<button class=${'q7 is-' + st} style=${{ '--c': colorOf(s, sub.id) }} onClick=${onClick}>
+    <span class="q7-i"><${Icon} name=${st === 'done' ? 'done' : 'medal'} size=${22} /></span>
+    <span class="grow"><b>${sub.name}</b><span class="fine">${info || (st === 'next' ? 'いつか' : 'まだ記録なし')}</span>
+      ${st === 'now' && p && html`<span class="q7-p"><span class="bar"><i style=${{ width: `${(p.done / p.total) * 100}%` }}></i></span><small class="num">${Math.round((p.done / p.total) * 100)}%</small></span>`}</span>
+    ${st !== 'done' && left != null && left >= 0 && html`<span class="sub7-d">あと<b class="num">${left}</b>日</span>`}
+    <${Icon} name="right" size=${16} /></button>`;
+}
+
 export function ProgressView({ s, toast, open }) {
-  const [pick, setPick] = useState('');
   const t = today();
-  const active = activeSubjects(s, t);
-  const stash = stashSubjects(s, t);
-  const sub = s.subjects.find((x) => x.id === pick) || active[0] || s.subjects[0];
-  const chip = (x) => html`<button key=${x.id} class=${'chip' + (x.id === sub?.id ? ' on' : '')} style=${{ '--tc': colorOf(s, x.id) }} aria-pressed=${x.id === sub?.id} onClick=${() => setPick(x.id)}>${x.name}</button>`;
+  // 選んだ科目は #/progress/<id> に持つ(戻るボタンで一覧へ)
+  const id = decodeURIComponent(location.hash.split('/')[2] || '');
+  const sub = s.subjects.find((x) => x.id === id);
+  if (sub) {
+    return html`<div><a class="back7" href="#/progress"><${Icon} name="right" size=${16} />資格の一覧</a>
+      <${StatusSeg} s=${s} sub=${sub} toast=${toast} />
+      <${SubjectCard} key=${sub.id} sub=${sub} s=${s} toast=${toast} open=${open} /></div>`;
+  }
+  const soon = (a, b) => (a.exam_date || a.start_date || '9').localeCompare(b.exam_date || b.start_date || '9') || (a.sort ?? 100) - (b.sort ?? 100);
+  const part = (title, list, empty) => html`<h2 class="h-sec">${title}<small>${list.length || ''}</small></h2>
+    ${list.length ? html`<div class="q7s">${list.map((x) => html`<${QRow} key=${x.id} s=${s} sub=${x} t=${t} onClick=${() => { location.hash = `#/progress/${encodeURIComponent(x.id)}`; }} />`)}</div>` : html`<p class="empty">${empty}</p>`}`;
+  const done = doneSubjects(s, t);
+  const hobby = activeSubjects(s, t).filter((x) => isHobby(s, x.id));
   return html`<div>
-    <div class="chips wrap" role="group" aria-label="科目">${active.map(chip)}</div>
-    <div class="legend states"><span class="leg"><i class="masu st-none"></i>まだ</span><span class="leg"><i class="masu st-heard"></i>聞いただけ</span><span class="leg"><i class="masu st-seen"></i>集中で見た</span><span class="leg"><i class="masu st-mastered">✓</i>身についた</span></div>
-    ${sub ? html`<${SubjectCard} key=${sub.id} sub=${sub} s=${s} toast=${toast} open=${open} />` : html`<p class="empty">${s.loading ? '読み込み中…' : '科目がありません。'}</p>`}
-    ${stash.length > 0 && html`<${Fold} id="stash-progress" title="積んでおく置き場" count=${stash.length} open=${false}><div class="chips wrap">${stash.map(chip)}</div><//>`}
-    <button class="btn wide" onClick=${() => open({ type: 'subject' })}><${Icon} name="plus" size=${16} />科目を足す</button>
+    ${part('勉強中', activeSubjects(s, t).filter((x) => !isHobby(s, x.id)).sort(soon), s.loading ? '読み込み中…' : '「これから」の資格を押して「勉強中」にすると、ここときょうの画面に出ます。')}
+    ${part('これから取りたい', stashSubjects(s, t).sort(soon), '取りたい資格を足しておけます。')}
+    <button class="btn wide" onClick=${() => open({ type: 'subject' })}><${Icon} name="plus" size=${16} />資格・科目を足す</button>
+    ${done.length > 0 && part('合格・修了', done, '')}
+    ${hobby.length > 0 && part('趣味', hobby, '')}
   </div>`;
 }

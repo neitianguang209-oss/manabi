@@ -5,8 +5,11 @@ import { entries, counted, sum, paceOf } from './logic.js';
 // 積んでおく置き場: 呼び名が「候補・積み・次の」か、始める日がまだ先でまだ何も記録がない科目
 export const isStash = (s, sub, t) => /候補|積み|次の/.test(sub.tag || '')
   || (!!sub.start_date && sub.start_date > t && !s.records.some((r) => r.subject_id === sub.id));
-export const activeSubjects = (s, t) => s.subjects.filter((x) => !isStash(s, x, t));
-export const stashSubjects = (s, t) => s.subjects.filter((x) => isStash(s, x, t));
+// now=勉強中 / next=これから / done=合格・終わった。資格の画面で決めたものが先、なければ呼び名と始める日から
+export const statusOf = (s, sub, t) => s.prefs?.study_setup?.subjects?.[sub.id]?.status || (isStash(s, sub, t) ? 'next' : 'now');
+export const activeSubjects = (s, t) => s.subjects.filter((x) => statusOf(s, x, t) === 'now');
+export const stashSubjects = (s, t) => s.subjects.filter((x) => statusOf(s, x, t) === 'next');
+export const doneSubjects = (s, t) => s.subjects.filter((x) => statusOf(s, x, t) === 'done');
 
 // 過去問に残しておく日数
 export const REVIEW_DAYS = 14;
