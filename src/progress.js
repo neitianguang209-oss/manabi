@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin } from './logic.js';
+import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss } from './logic.js';
+import { memosOf, memoUrl, withMemo, withoutMemo, howOf } from './setup.js';
 import { ProgLine, KIND } from './tracks.js';
 import { Countdown } from './parts.js';
 import { activeSubjects, stashSubjects } from './plan.js';
@@ -86,6 +87,20 @@ function ItemMap({ s, sub, tr, open }) {
   })}</div>`;
 }
 
+// 見直しメモ1件: 押すとその本のその時間から開く(アプリで流す設定の教材はアプリの中で)
+function MemoRow({ s, m, tr, toast, open }) {
+  const it = (tr.items || []).find((x) => x.n === m.n);
+  const url = memoUrl(it?.url, m.t);
+  const del = () => store.savePref('study_setup', withoutMemo(s, tr.id, m.id)).then(() => toast({ text: 'メモを消しました', undo: () => store.savePref('study_setup', withMemo(store.getState(), tr.id, m)).catch((err) => toast({ text: err.message })) })).catch((err) => toast({ text: err.message }));
+  const label = html`<span class="num">${m.n}本目${m.t ? ` ${mmss(m.t)}` : ''}</span>`;
+  return html`<div class="scorerow memo" key=${m.id}><span>${md(m.day)}</span>
+    <span class="grow">${m.text ? `「${m.text}」` : '(ひとことなし)'}<span class="fine">${tr.name} ・ ${label}</span></span>
+    ${howOf(s, tr.id) === 'app'
+      ? html`<button class="btn small" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n: m.n, t: m.t })}>開く</button>`
+      : url && html`<a class="btn small" href=${url} target="_blank" rel="noopener">開く</a>`}
+    <button class="delbtn" onClick=${del} aria-label="メモを消す"><${Icon} name="x" size=${16} /></button></div>`;
+}
+
 // 勉強ノート: 教材ごとの「いつ・どこからどこまで・何分・メモ」(読書記録の読書ノートと同じ見せ方)
 function Notebook({ s, tr }) {
   const logs = s.logs.filter((l) => l.track_id === tr.id);
@@ -104,6 +119,7 @@ function SubjectCard({ sub, s, toast, open }) {
   const marks = new Map(s.marks.filter((m) => m.subject_id === sub.id).map((m) => [m.chapter_id, m]));
   const tracks = s.tracks.filter((x) => x.subject_id === sub.id && x.items?.length);
   const mats = s.tracks.filter((x) => x.subject_id === sub.id);
+  const memos = mats.flatMap((tr) => memosOf(s, tr.id).map((m) => ({ m, tr }))).sort((a, b) => b.m.day.localeCompare(a.m.day));
   const notes = s.logs.filter((l) => l.note && mats.some((x) => x.id === l.track_id)).map((l) => ({ l, tr: mats.find((x) => x.id === l.track_id) }));
   const chMastered = (c) => {
     if (chapterPassed(s, sub.id, c.id)) return true;
@@ -133,9 +149,10 @@ function SubjectCard({ sub, s, toast, open }) {
       <${ProgLine} s=${s} tr=${tr} />
       ${tr.items?.length > 0 && html`<${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} />`}
       <${Notebook} s=${s} tr=${tr} /></div>`)}
-    ${notes.length > 0 && html`<${Fold} id=${'notes-' + sub.id} title="見直したいところ(メモ)" count=${notes.length} open=${true}>
+    ${(notes.length > 0 || memos.length > 0) && html`<${Fold} id=${'notes-' + sub.id} title="見直したいところ(メモ)" count=${notes.length + memos.length} open=${true}>
+      ${memos.slice(0, 30).map(({ m, tr }) => html`<${MemoRow} key=${m.id} s=${s} m=${m} tr=${tr} toast=${toast} open=${open} />`)}
       ${notes.slice(0, 12).map(({ l, tr }) => html`<div class="scorerow" key=${l.id}><span>${md(l.day)}</span><span class="grow">「${l.note}」<span class="fine">${tr.name}${moved(tr, l) ? ` ・ ${moved(tr, l)}` : ''}</span></span></div>`)}
-      <p class="fine">「ここまで見た」のひとことメモが集まります。</p>
+      <p class="fine">動画を見ながら「ここをメモ」で残した場面と、「ここまで見た」のひとことが集まります。場面は押すとそこから開きます。</p>
     <//>`}
     ${total > 0 && html`<${Fold} id=${'study-ch-' + sub.id} title="章ごと(読んだ・解いた)" count=${`${read}・${solved}/${total}`} open=${!tracks.length}>
       ${sub.chapters.map((c) => { const m = marks.get(c.id); return html`<div class="chrow" key=${c.id}><span class="grow">${c.name}${chMastered(c) && html`<span class="tag got">✓ 身についた</span>`}</span>

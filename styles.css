@@ -982,3 +982,15 @@ html, body { overflow-x: clip; }
 .back-grid .btn small { font-size: 11px; font-weight: 400; opacity: 0.8; }
 .form-sec { margin: 4px 0; padding: 10px; border-radius: 12px; background: var(--bg2); }
 .form-sec .fine { margin: 6px 0 0; }
+
+/* ======== v6.1 時刻つきメモ ======== */
+.pl-memo { display: flex; gap: 8px; }
+.pl-memo input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1.5px solid #ffffff44; background: #ffffff0f; color: #fff; font: inherit; font-size: 14px; }
+.pl-memo input::placeholder { color: #999; }
+.pl-memo .btn { flex: none; padding: 8px 16px; }
+.back-memo { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.back-memo summary { min-height: 36px; display: flex; align-items: center; font-size: 13.5px; font-weight: 700; }
+.back-memo-b { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+.back-memo-b label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink2); }
+.scorerow.memo { align-items: center; gap: 8px; }
+.scorerow.memo .btn.small { flex: none; min-height: 34px; padding: 4px 14px; }

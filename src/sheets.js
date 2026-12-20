@@ -7,7 +7,7 @@ import { MODE } from './parts.js';
 import { KIND } from './tracks.js';
 import { bookPlace, WORDS } from './plan.js';
 import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
-import { howOf, waysText, parseWays, withSubjectWays, withTrackHow, PRESET_WAYS, waysOf } from './setup.js';
+import { memoUrl, withMemo, howOf, waysText, parseWays, withSubjectWays, withTrackHow, PRESET_WAYS, waysOf } from './setup.js';
 
 // 「ここまで」: 次にやる場所を選ぶ(動画は一覧から、本・サイトはページか題)
 // 動画: 「最後に見ていた本」と「最後まで見た / 途中で止めた」から、次の場所を決める。
@@ -123,10 +123,19 @@ export function BackSheet({ tr, mode, onClose, toast, open }) {
   const cur = Math.min(lane(tr, m).n || 1, items.length || 1);
   const left = Math.max(0, items.length - cur + 1);
   const [busy, setBusy] = useState(false);
+  const [mo, setMo] = useState({ n: cur, time: '', text: '' });
   const mins = tr.started_at ? Math.max(1, Math.round((Date.now() - new Date(tr.started_at).getTime()) / 60000)) : 0;
+  // 見直したい所のメモ(入っていれば、記録と一緒に残す)
+  const saveMemo = async () => {
+    if (!mo.text.trim() && !mo.time.trim()) return;
+    const sec = parseTime(mo.time);
+    if (sec === undefined) throw new Error('時間は 9:50 のように入れてください');
+    await store.savePref('study_setup', withMemo(store.getState(), tr.id, { id: uuid(), n: mo.n, t: sec || 0, text: mo.text.trim().slice(0, 100), day: today() }));
+  };
   const go = async (k) => {
     setBusy(true);
     try {
+      await saveMemo();
       const mv = await store.moveTrack({ id: tr.id, mode: m, next_n: cur + k, note: '' });
       clearPos(tr.id, m);
       onClose();
@@ -141,6 +150,11 @@ export function BackSheet({ tr, mode, onClose, toast, open }) {
     <div class="form">
       <p class="mv-auto">${mins ? `${fmtMin(mins)}たちました。` : ''}いまは <b>${cur}本目</b>から。何本見ましたか？</p>
       <div class="back-grid">${[1, 2, 3, 4, 5, 6].filter((k) => k <= Math.max(1, left)).map((k) => html`<button key=${k} class=${'btn' + (k === 1 ? ' primary' : '')} disabled=${busy} onClick=${() => go(k)}><b class="num">${k}本</b><small>${cur + k - 1}本目まで</small></button>`)}</div>
+      <details class="back-memo"><summary>見直したい所をメモする(なくてよい)</summary>
+        <div class="back-memo-b"><label>どの本？<select value=${mo.n} onChange=${(e) => setMo({ ...mo, n: Number(e.target.value) })}>${items.filter((x) => x.n >= cur && x.n < cur + 6).map((x) => html`<option key=${x.n} value=${x.n}>${x.n}本目 ${shortTitle(x.title).slice(0, 24)}</option>`)}</select></label>
+          <label>時間(分からなければ空)<input value=${mo.time} onChange=${(e) => setMo({ ...mo, time: e.target.value })} placeholder="例：9:50" /></label>
+          <label>ひとこと<input value=${mo.text} onChange=${(e) => setMo({ ...mo, text: e.target.value })} placeholder="例：係数のところ" /></label>
+          <p class="fine">上の「◯本」を押すと、記録と一緒にメモも残ります。</p></div></details>
       <button class="btn" disabled=${busy} onClick=${() => { onClose(); open({ type: 'move', id: tr.id, mode: m }); }}>途中で止めた・ほかの本まで(くわしく入れる)</button>
       <button class="link" onClick=${onClose}>まだ見ている(あとで)</button>
       <button class="link" onClick=${quit}>見なかった(記録しないでやめる)</button>

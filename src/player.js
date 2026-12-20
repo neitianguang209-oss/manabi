@@ -11,6 +11,8 @@ import * as store from './store.js';
 import { lane, shortTitle, mmss, colorOf, withT } from './logic.js';
 import { MODE, startTrack } from './parts.js';
 import { normaOf } from './plan.js';
+import { withMemo } from './setup.js';
+import { uuid } from './core.js';
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 export const DEFAULT_SPEED = 2;
@@ -133,14 +135,14 @@ function Dots({ total, from, cur, done, onPick }) {
   </div>`;
 }
 
-export function Player({ s, tr, mode, n: pickN, toast, open, onClose }) {
+export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }) {
   const items = tr.items || [];
   const total = items.length;
   const st = lane(tr, mode);
   const from = Math.min(st.n || 1, total);
   // どこから流すか: 一覧から選んだ本 > 前回この端末で見ていた場所 > 記録した「次はここ」
   const pos0 = getPos(tr, mode);
-  const init = pickN ? { n: pickN, t: 0 } : pos0 && !pos0.done && pos0.n <= total ? pos0 : pos0?.done && pos0.n < total ? { n: pos0.n + 1, t: 0 } : { n: from, t: st.t || 0 };
+  const init = pickN ? { n: pickN, t: pickT || 0 } : pos0 && !pos0.done && pos0.n <= total ? pos0 : pos0?.done && pos0.n < total ? { n: pos0.n + 1, t: 0 } : { n: from, t: st.t || 0 };
   const [n, setN] = useState(Math.min(Math.max(1, init.n), total));
   const [t, setT] = useState(sec(init.t));
   const [dur, setDur] = useState(0);
@@ -154,6 +156,7 @@ export function Player({ s, tr, mode, n: pickN, toast, open, onClose }) {
   const [prem, setPrem] = useState(null); // true: Premium が届いている / false: 届いていない / null: まだ分からない
   const [nonce, setNonce] = useState(0);
   const [list, setList] = useState(false);
+  const [memo, setMemo] = useState('');
   const wrap = useRef(null);
   const pRef = useRef(null);
   const r = useRef({});
@@ -291,6 +294,14 @@ export function Player({ s, tr, mode, n: pickN, toast, open, onClose }) {
     // iPhone は最初の1回だけ、動画の上の ▶ を直接押さないと始まらないことがある
     setTimeout(() => { try { if (pRef.current?.getPlayerState?.() !== 1) setHint('始まらないときは、動画の上の ▶ を押してください'); } catch { /* 無視 */ } }, 1800);
   };
+  // 見ている場面をメモ(いまの本・いまの時間つき。あとで「見直したいところ」から、その場面を開ける)
+  const addMemo = () => {
+    const m = { id: uuid(), n: r.current.n, t: sec(r.current.t), text: memo.trim().slice(0, 100), day: today() };
+    store.savePref('study_setup', withMemo(store.getState(), tr.id, m)).then(() => {
+      setMemo('');
+      toast({ text: `${at(m.n, m.t)}をメモしました` });
+    }).catch((err) => toast({ text: err.message }));
+  };
   const finish = () => {
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
     const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done } : null;
@@ -349,6 +360,10 @@ export function Player({ s, tr, mode, n: pickN, toast, open, onClose }) {
         ${SPEEDS.map((v) => html`<button key=${v} class=${rate === v ? 'on' : ''} aria-pressed=${rate === v} onClick=${() => setRate(v)}>${v}</button>`)}
       </div>
 
+      <form class="pl-memo" onSubmit=${(e) => { e.preventDefault(); addMemo(); }}>
+        <input value=${memo} onInput=${(e) => setMemo(e.target.value)} placeholder="ひとこと(なくてよい)" maxlength="100" aria-label="メモ" />
+        <button class="btn" type="submit">ここをメモ</button>
+      </form>
       <section class="pl-span">
         <div class="pl-span-row">
           <div><span>今日のスタート</span><b>${span.from}</b></div>

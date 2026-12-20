@@ -32,3 +32,17 @@ export const withTrackHow = (s, tid, how) => {
   const cur = setupOf(s);
   return { ...cur, tracks: { ...cur.tracks, [tid]: { ...cur.tracks?.[tid], how } } };
 };
+
+/* ---- 見直しメモ(動画の「ここ大事」。study_setup.tracks[教材id].memos = [{id, n, t, text, day}]) ---- */
+export const memosOf = (s, tid) => setupOf(s).tracks?.[tid]?.memos || [];
+export const withMemo = (s, tid, memo) => {
+  const cur = setupOf(s);
+  const list = [...memosOf(s, tid), memo].slice(-200);
+  return { ...cur, tracks: { ...cur.tracks, [tid]: { ...cur.tracks?.[tid], memos: list } } };
+};
+export const withoutMemo = (s, tid, id) => {
+  const cur = setupOf(s);
+  return { ...cur, tracks: { ...cur.tracks, [tid]: { ...cur.tracks?.[tid], memos: memosOf(s, tid).filter((m) => m.id !== id) } } };
+};
+// 時間つきのリンク(YouTube は ?t=秒s)
+export const memoUrl = (url, t) => (url && t ? url + (url.includes('?') ? '&' : '?') + `t=${Math.floor(t)}s` : url);

@@ -121,7 +121,7 @@ function App() {
     <nav class="tabbar">${TABS.map((x) => html`<a key=${x.id} href=${'#/' + x.id} class=${tab === x.id ? 'on' : ''} style=${{ '--tabc': 'var(--c-study)' }} aria-current=${tab === x.id ? 'page' : null}>
       <span class="pill"><${Icon} name=${x.icon} /></span>${x.label}</a>`)}</nav>
     ${sheet?.type === 'timer' && html`<${TimerScreen} s=${s} id=${sheet.key} toast=${toast} open=${setSheet} onClose=${close} />`}
-    ${sheet?.type === 'play' && track && html`<${Player} key=${track.id + (sheet.n || '')} s=${s} tr=${track} mode=${sheet.mode || 'focus'} n=${sheet.n} toast=${toast} open=${setSheet} onClose=${close} />`}
+    ${sheet?.type === 'play' && track && html`<${Player} key=${track.id + (sheet.n || '') + (sheet.t || '')} s=${s} tr=${track} mode=${sheet.mode || 'focus'} n=${sheet.n} t=${sheet.t} toast=${toast} open=${setSheet} onClose=${close} />`}
     ${sheet?.type === 'back' && track && html`<${BackSheet} key=${track.id} tr=${track} mode=${sheet.mode} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} pos=${sheet.pos} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} onClose=${close} toast=${toast} open=${setSheet} />`}
