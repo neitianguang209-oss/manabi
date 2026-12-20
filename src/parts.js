@@ -5,6 +5,7 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import { sum, fmtMin, counted, shortTitle, lane, colorOf } from './logic.js';
 import { spanOf, clearPos, vidOf } from './player.js';
+import { howOf } from './setup.js';
 
 export const MODE = { focus: '集中', listen: 'ながら' };
 
@@ -53,7 +54,7 @@ function runningList(s) {
   }));
   const timer = store.getTimer();
   if (timer) list.push({
-    key: 'timer', timer, mode: timer.mode, name: s.subjects.find((x) => x.id === timer.subject_id)?.name || '勉強', subject_id: timer.subject_id,
+    key: 'timer', timer, mode: timer.mode, name: (s.subjects.find((x) => x.id === timer.subject_id)?.name || '勉強') + (timer.way ? ` ・ ${timer.way}` : ''), subject_id: timer.subject_id,
     paused: !!timer.pausedAt, ms: () => elapsedMs(timer.at, timer.pausedAt, timer.pausedMs || 0),
   });
   return list;
@@ -83,7 +84,7 @@ function useActions(toast) {
     store.setTimer(null);
     if (!keep) { toast({ text: '測るのをやめました(記録なし)' }); return true; }
     try {
-      await store.record({ id: uuid(), subject_id: x.timer.subject_id, kind: 'daily', day: today(), minutes: m, mode: x.timer.mode });
+      await store.record({ id: uuid(), subject_id: x.timer.subject_id, kind: 'daily', day: today(), minutes: m, mode: x.timer.mode, ...(x.timer.way ? { way: x.timer.way } : {}) });
       toast({ text: `${fmtMin(m)}を記録しました` });
     } catch (err) { store.setTimer(x.timer); toast({ text: err.message }); }
     return true;
@@ -117,7 +118,9 @@ export function RunningBar({ s, toast, open, big }) {
       ${whereOf(x) && html`<span class="now-where">${whereOf(x)}</span>`}
       <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}<small>大きく見る</small></button>
       <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
-      <div class="run-next">${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}><${Icon} name="play" size=${15} />動画にもどる</button>`}${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
+      <div class="run-next">${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && (howOf(s, x.tr.id) === 'app'
+        ? html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}><${Icon} name="play" size=${15} />動画にもどる</button>`
+        : lane(x.tr, x.mode).url && html`<a class="btn" href=${lane(x.tr, x.mode).url} target="_blank" rel="noopener"><${Icon} name="play" size=${15} />YouTubeを開き直す</a>`)}${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
     </section>`;
   })}</div>`;
 }

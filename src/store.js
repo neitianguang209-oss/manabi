@@ -129,6 +129,15 @@ export function setSpeed(id, speed) {
   set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, speed } : t)) });
   return rpc('study_api', 'speed', { id, speed }).catch(() => {});
 }
+// 続きカードを進める。直前の状態を覚えておき、10分以内なら取り消せる(押しまちがえても手間にならないように)
+export async function moveTrack(args) {
+  const tr = state.tracks.find((x) => x.id === args.id);
+  const listen = args.mode === 'listen';
+  const prev = { t: tr ? (listen ? tr.listen_t : tr.next_t) ?? null : null, started_at: tr?.started_at || null };
+  const r = await progressTrack(args);
+  const log = r.same ? null : state.logs.find((l) => l.track_id === args.id);
+  return { r, undo: log ? () => trackCall('undo', { id: args.id, log_id: log.id, ...prev }) : null };
+}
 export const setMinutes = (id, logId, minutes) => trackCall('minutes', { id, log_id: logId, minutes });
 export const saveTrack = (t) => trackCall('track', t);
 

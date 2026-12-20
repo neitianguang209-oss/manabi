@@ -6,7 +6,8 @@ import { lane, shortTitle, mmss, parseTime, fmtMin, itemState, STATE_LABEL, goal
 import { MODE } from './parts.js';
 import { KIND } from './tracks.js';
 import { bookPlace, WORDS } from './plan.js';
-import { getPos, clearPos, speedOf } from './player.js';
+import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
+import { howOf, waysText, parseWays, withSubjectWays, withTrackHow, PRESET_WAYS, waysOf } from './setup.js';
 
 // 「ここまで」: 次にやる場所を選ぶ(動画は一覧から、本・サイトはページか題)
 // 動画: 「最後に見ていた本」と「最後まで見た / 途中で止めた」から、次の場所を決める。
@@ -76,14 +77,16 @@ export function MoveSheet({ tr, mode, onClose, toast, s, pos }) {
     else { toast({ text: '次にやるところを入れてください' }); return; }
     setBusy(true);
     try {
-      const r = await store.progressTrack(a);
+      const mv = await store.moveTrack(a);
+      const r = mv.r;
       if (video) clearPos(tr.id, m);
       // 参考書は、前の章までに「読んだ」を付ける
       for (const c of chapters.slice(0, ch - 1)) {
         if (!s.marks.some((x) => x.subject_id === tr.subject_id && x.chapter_id === c.id && x.read_on)) await store.mark(tr.subject_id, c.id, 'read', true);
       }
       onClose();
-      toast({ text: `${MODE[m]}は次「${shortTitle(r.next_title) || ''}」から${r.minutes ? `(${fmtMin(r.minutes)}を記録)` : ''}` });
+      toast({ text: `${MODE[m]}は次「${shortTitle(r.next_title) || ''}」から${r.minutes ? `(${fmtMin(r.minutes)}を記録)` : ''}`,
+        ...(video && mv.undo ? { undo: () => mv.undo().then(() => toast({ text: '取り消しました' })).catch((err) => toast({ text: err.message })) } : {}) });
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
   return html`<${Sheet} title=${`${tr.name}：次はどこから？`} onClose=${onClose}>
@@ -113,6 +116,38 @@ export function MoveSheet({ tr, mode, onClose, toast, s, pos }) {
   <//>`;
 }
 
+// YouTube から戻ってきたとき: どこまで見たかを1回で記録する(1本・2本・3本…を押すだけ)
+export function BackSheet({ tr, mode, onClose, toast, open }) {
+  const items = tr.items || [];
+  const m = mode || tr.started_mode || 'focus';
+  const cur = Math.min(lane(tr, m).n || 1, items.length || 1);
+  const left = Math.max(0, items.length - cur + 1);
+  const [busy, setBusy] = useState(false);
+  const mins = tr.started_at ? Math.max(1, Math.round((Date.now() - new Date(tr.started_at).getTime()) / 60000)) : 0;
+  const go = async (k) => {
+    setBusy(true);
+    try {
+      const mv = await store.moveTrack({ id: tr.id, mode: m, next_n: cur + k, note: '' });
+      clearPos(tr.id, m);
+      onClose();
+      toast({ text: `${k}本進めました。次は${cur + k > items.length ? '全部見終わり' : `${cur + k}本目`}から${mv.r.minutes ? `(${fmtMin(mv.r.minutes)}を記録)` : ''}`,
+        ...(mv.undo ? { undo: () => mv.undo().then(() => toast({ text: '取り消しました' })).catch((err) => toast({ text: err.message })) } : {}) });
+    } catch (err) { setBusy(false); toast({ text: err.message }); }
+  };
+  const quit = async () => {
+    try { await store.stopTrack(tr.id, 0); onClose(); toast({ text: '記録せずにやめました' }); } catch (err) { toast({ text: err.message }); }
+  };
+  return html`<${Sheet} title=${`${tr.name}：どこまで見た？`} onClose=${onClose}>
+    <div class="form">
+      <p class="mv-auto">${mins ? `${fmtMin(mins)}たちました。` : ''}いまは <b>${cur}本目</b>から。何本見ましたか？</p>
+      <div class="back-grid">${[1, 2, 3, 4, 5, 6].filter((k) => k <= Math.max(1, left)).map((k) => html`<button key=${k} class=${'btn' + (k === 1 ? ' primary' : '')} disabled=${busy} onClick=${() => go(k)}><b class="num">${k}本</b><small>${cur + k - 1}本目まで</small></button>`)}</div>
+      <button class="btn" disabled=${busy} onClick=${() => { onClose(); open({ type: 'move', id: tr.id, mode: m }); }}>途中で止めた・ほかの本まで(くわしく入れる)</button>
+      <button class="link" onClick=${onClose}>まだ見ている(あとで)</button>
+      <button class="link" onClick=${quit}>見なかった(記録しないでやめる)</button>
+    </div>
+  <//>`;
+}
+
 // 進み具合のマスを押したとき
 export function ItemSheet({ s, tr, n, onClose, toast, open }) {
   const it = tr.items.find((x) => x.n === n);
@@ -128,8 +163,8 @@ export function ItemSheet({ s, tr, n, onClose, toast, open }) {
     <div class="form">
       <p class="pre">${it.title}</p>
       <p class="muted">今の状態：<b>${STATE_LABEL[st]}</b>${byQuiz ? '(章の問題で合格)' : ''}</p>
-      ${it.url && open && html`<button class="btn primary" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n })}>アプリでこの動画から見る(${speedOf(tr)}倍)</button>`}
-      ${it.url && html`<a class="btn" href=${it.url} target="_blank" rel="noopener">YouTubeで開く</a>`}
+      ${it.url && html`<a class=${'btn' + (howOf(s, tr.id) === 'app' ? '' : ' primary')} href=${it.url} target="_blank" rel="noopener">YouTubeで開く</a>`}
+      ${it.url && open && html`<button class=${'btn' + (howOf(s, tr.id) === 'app' ? ' primary' : '')} onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n })}>アプリでこの動画から見る(${speedOf(tr)}倍)</button>`}
       ${!byQuiz && html`<button class=${'btn' + (set ? ' on' : '')} onClick=${master}>${set ? '✓ 身についた(押して外す)' : '身についた印を付ける'}</button>`}
       <button class="btn" onClick=${() => jump('focus')}>集中の「次はここ」にする</button>
       <button class="btn" onClick=${() => jump('listen')}>ながらの「次はここ」にする</button>
@@ -139,14 +174,14 @@ export function ItemSheet({ s, tr, n, onClose, toast, open }) {
 
 export function RecordSheet({ s, rec, subjectId, onClose, toast }) {
   const isNew = !rec;
-  const [v, setV] = useState({ subject_id: rec?.subject_id || subjectId || s.subjects[0]?.id || '', day: rec?.day || today(), minutes: rec?.minutes || '', mode: rec?.mode || 'focus', note: rec?.note || '' });
+  const [v, setV] = useState({ subject_id: rec?.subject_id || subjectId || s.subjects[0]?.id || '', day: rec?.day || today(), minutes: rec?.minutes || '', mode: rec?.mode || 'focus', note: rec?.note || '', way: rec?.way || '' });
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault();
     const m = Number(v.minutes);
     if (!Number.isInteger(m) || m < 1 || m > 1440) { toast({ text: '1〜1440 の分で入れてください' }); return; }
     try {
-      await store.record({ ...(rec || {}), id: rec?.id || uuid(), kind: 'daily', ...v, minutes: m });
+      await store.record({ ...(rec || {}), id: rec?.id || uuid(), kind: 'daily', ...v, way: waysOf(s, v.subject_id).some((w) => w.name === v.way) ? v.way : '', minutes: m });
       onClose(); toast({ text: '保存しました' });
     } catch (err) { toast({ text: err.message }); }
   };
@@ -160,6 +195,7 @@ export function RecordSheet({ s, rec, subjectId, onClose, toast }) {
     <form class="form" onSubmit=${save}>
       <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${s.subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
       <div class="two"><label>日付<input type="date" max=${today()} value=${v.day} onChange=${up('day')} /></label><label>分<input type="number" inputmode="numeric" min="1" value=${v.minutes} onChange=${up('minutes')} /></label></div>
+      ${waysOf(s, v.subject_id).length > 0 && html`<label>やり方<select value=${v.way || ''} onChange=${up('way')}><option value="">なし</option>${waysOf(s, v.subject_id).map((w) => html`<option key=${w.name} value=${w.name}>${w.name}</option>`)}</select></label>`}
       <div class="seg">${[['focus', '集中'], ['listen', 'ながら']].map(([k, l]) => html`<button type="button" key=${k} class=${v.mode === k ? 'on' : ''} aria-pressed=${v.mode === k} onClick=${() => setV({ ...v, mode: k })}>${l}</button>`)}</div>
       <label>ひとこと<input value=${v.note} onChange=${up('note')} /></label>
       <button class="btn primary">保存する</button>
@@ -187,9 +223,11 @@ export function GoalSheet({ s, onClose, toast }) {
 }
 
 // 続きカードを足す・直す。動画は再生リストの URL を貼ると中身を読み込む(複数なら順につなぐ)
-export function EditTrack({ tr, subjects, onClose, toast }) {
+export function EditTrack({ tr, subjects, onClose, toast, s }) {
   const isNew = !tr.id;
   const [v, setV] = useState({ name: tr.name || '', subject_id: tr.subject_id || subjects[0]?.id || '', kind: tr.kind || 'video', source_url: tr.source_url || '' });
+  const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : 'yt'));
+  const [speed, setSpeedV] = useState(() => speedOf(tr));
   const [lists, setLists] = useState(null); // 読み込んだ再生リスト [{title, items, chapter_id}]
   const [busy, setBusy] = useState(false);
   const sub = subjects.find((x) => x.id === v.subject_id);
@@ -219,6 +257,10 @@ export function EditTrack({ tr, subjects, onClose, toast }) {
     }
     try {
       await store.saveTrack(a);
+      if (v.kind === 'video') {
+        if (how !== howOf(s, a.id)) await store.savePref('study_setup', withTrackHow(s, a.id, how));
+        if (speed !== speedOf(tr)) await store.setSpeed(a.id, speed);
+      }
       onClose();
       toast({ text: hidden ? '一覧から外しました' : '保存しました' });
     } catch (err) { toast({ text: err.message }); }
@@ -230,6 +272,11 @@ export function EditTrack({ tr, subjects, onClose, toast }) {
       <label>名前<input value=${v.name} onChange=${up('name')} placeholder=${v.kind === 'video' ? '例：キズナアカリの音楽理論' : v.kind === 'book' ? '例：みんなが欲しかった FPの教科書' : v.kind === 'drill' ? '例：みんなが欲しかった FPの問題集' : '例：FP2級過去問道場'} /></label>
       <label>${v.kind === 'video' ? '再生リストの URL(いくつでも。順につなぎます)' : 'リンク(なくてよい)'}
         <textarea rows="3" value=${v.source_url} onChange=${up('source_url')} placeholder="https://www.youtube.com/playlist?list=…"></textarea></label>
+      ${v.kind === 'video' && html`<div class="form-sec"><p class="fine">この動画の開き方</p>
+        <div class="seg">${[['yt', 'YouTubeへ飛ぶ'], ['app', 'アプリの中で流す']].map(([k, l]) => html`<button type="button" key=${k} class=${how === k ? 'on' : ''} aria-pressed=${how === k} onClick=${() => setHow(k)}>${l}</button>`)}</div>
+        ${how === 'app' ? html`<p class="fine">広告が出ます(iPhone・iPad は「広告なしにする」で Premium をつなげます)。速さは流す前に決められ、次の本でも変わりません。</p>
+          <div class="chips wrap" role="group" aria-label="速さ">${SPEEDS.map((v2) => html`<button type="button" key=${v2} class=${'chip' + (speed === v2 ? ' on' : '')} aria-pressed=${speed === v2} onClick=${() => setSpeedV(v2)}>${v2}倍</button>`)}</div>`
+          : html`<p class="fine">広告なしで見たいならこちら。速さは YouTube 側で選びます(戻ったとき「どこまで見た？」が出ます)。</p>`}</div>`}
       ${v.kind === 'video' && html`<button type="button" class="btn" onClick=${fetchLists} disabled=${busy}>${busy ? '読み込み中…' : isNew ? '再生リストを読み込む' : '再生リストを読み込み直す'}</button>`}
       ${lists && html`<div>${lists.map((l, i) => html`<div class="chrow" key=${l.list}><span class="grow">${l.title || l.list}<br /><span class="fine">${l.items.length}本</span></span>
         ${chapters.length > 0 && html`<select value=${l.chapter_id} aria-label="当てる章" onChange=${(e) => setLists(lists.map((x, j) => (j === i ? { ...x, chapter_id: e.target.value } : x)))}>
@@ -242,9 +289,9 @@ export function EditTrack({ tr, subjects, onClose, toast }) {
   <//>`;
 }
 
-export function EditSubject({ sub, onClose, toast }) {
+export function EditSubject({ sub, onClose, toast, s }) {
   const isNew = !sub.id;
-  const [v, setV] = useState({ name: sub.name || '', tag: sub.tag || '', kind: sub.kind || 'chapters', start_date: sub.start_date || '', exam_date: sub.exam_date || '', material: sub.material || '', chapters: (sub.chapters || []).map((c) => c.name).join('\n') });
+  const [v, setV] = useState({ name: sub.name || '', tag: sub.tag || '', kind: sub.kind || 'chapters', start_date: sub.start_date || '', exam_date: sub.exam_date || '', material: sub.material || '', chapters: (sub.chapters || []).map((c) => c.name).join('\n'), ways: waysText(waysOf(s, sub.id)) });
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e, hidden = false) => {
     e?.preventDefault();
@@ -259,7 +306,10 @@ export function EditSubject({ sub, onClose, toast }) {
       return { id, name };
     });
     try {
-      await store.saveSubject({ id: sub.id || uuid(), name: v.name.trim(), kind: v.kind, tag: v.tag, start_date: v.start_date, exam_date: v.exam_date, material: v.material, chapters, sort: sub.sort ?? 100, hidden });
+      const id = sub.id || uuid();
+      const ways = parseWays(v.ways);
+      if (JSON.stringify(ways) !== JSON.stringify(waysOf(s, id))) await store.savePref('study_setup', withSubjectWays(s, id, ways));
+      await store.saveSubject({ id, name: v.name.trim(), kind: v.kind, tag: v.tag, start_date: v.start_date, exam_date: v.exam_date, material: v.material, chapters, sort: sub.sort ?? 100, hidden });
       onClose();
       toast({ text: hidden ? `「${v.name}」を一覧から外しました` : '保存しました', ...(hidden ? { undo: () => store.saveSubject({ ...sub, hidden: false }).catch((err) => toast({ text: err.message })) } : {}) });
     } catch (err) { toast({ text: err.message }); }
@@ -271,6 +321,10 @@ export function EditSubject({ sub, onClose, toast }) {
       <label>呼び名(集中①・長期など)<input value=${v.tag} onChange=${up('tag')} /></label>
       <div class="two"><label>始める日<input type="date" value=${v.start_date} onChange=${up('start_date')} /></label><label>目標日(受検日)<input type="date" value=${v.exam_date} onChange=${up('exam_date')} /></label></div>
       ${v.kind === 'chapters' && html`<label>章(1行に1つ。目次を貼れます)<textarea rows="9" value=${v.chapters} onChange=${up('chapters')}></textarea></label>`}
+      <label>勉強のしかた(1行に1つ。後ろに1日の目安の分を入れられます)
+        <textarea rows="4" value=${v.ways} onChange=${up('ways')} placeholder=${'例：\n動画 30\n単語 15\n文法 15'}></textarea></label>
+      <div class="chips wrap" role="group" aria-label="やり方を足す">${PRESET_WAYS.filter((w) => !parseWays(v.ways).some((x) => x.name === w)).map((w) => html`<button type="button" key=${w} class="chip" onClick=${() => setV({ ...v, ways: (v.ways.trim() ? v.ways.trim() + '\n' : '') + w })}>＋${w}</button>`)}</div>
+      <p class="fine">「きょう」の画面でこの科目の上に並び、押すとそのやり方で時間を測れます。記録にもやり方が付きます。</p>
       <label>教材<textarea rows="2" value=${v.material} onChange=${up('material')}></textarea></label>
       <button class="btn primary">保存する</button>
       ${!isNew && html`<button type="button" class="btn danger" onClick=${() => save(null, true)}>この科目を一覧から外す(記録は残る)</button>`}

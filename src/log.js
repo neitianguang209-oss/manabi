@@ -21,7 +21,7 @@ function Row({ s, e, open }) {
   const body = html`
     ${e.book ? html`<${Cover} s=${s} b=${e.book} />` : html`<span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>`}
     <span class="grow"><span class="ttl">${e.book ? e.book.title : nameOf(s, e.key)}</span>
-      <span class="fine">${e.book ? `本の学び(${genreOf(e.book)})` : html`<span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${what || (e.r.kind === 'daily' && !tr ? '教材なし' : '')}`}</span>
+      <span class="fine">${e.book ? `本の学び(${genreOf(e.book)})` : html`<span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.r?.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (e.r.kind === 'daily' && !tr && !e.r.way ? '教材なし' : '')}`}</span>
       ${note && html`<span class="fine note">「${note}」</span>`}</span>
     <span class=${'when num' + (e.mode === 'listen' ? ' listen' : '')}>${fmtMin(e.min)}</span>`;
   return e.r

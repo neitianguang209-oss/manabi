@@ -10,7 +10,7 @@ import { ProgressView } from './progress.js';
 import { LogView } from './log.js';
 import { RunningBar, TimerScreen } from './parts.js';
 import { Player } from './player.js';
-import { MoveSheet, ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } from './sheets.js';
+import { BackSheet, MoveSheet, ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } from './sheets.js';
 
 const TABS = [
   { id: 'today', label: 'きょう', icon: 'home', view: TodayView },
@@ -84,7 +84,18 @@ function App() {
     const f = () => { setTab(parse()); setSheet(null); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', f);
     const un = store.subscribe(setS);
-    const back = () => { if (document.visibilityState === 'visible') store.load(false); };
+    let leftAt = 0;
+    const back = () => {
+      if (document.visibilityState === 'hidden') { leftAt = Date.now(); return; }
+      if (document.visibilityState !== 'visible') return;
+      store.load(false);
+      // YouTube を見に行って1分以上たって戻ったら、動画を測っているカードの「どこまで見た？」を出す
+      if (leftAt && Date.now() - leftAt > 60e3) {
+        const tr = store.getState().tracks.find((x) => x.started_at && !x.paused_at && x.kind === 'video' && x.items?.length);
+        if (tr) setSheet((cur) => cur || { type: 'back', id: tr.id, mode: tr.started_mode || 'focus' });
+      }
+      leftAt = 0;
+    };
     document.addEventListener('visibilitychange', back);
     return () => { window.removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', back); un(); };
   }, []);
@@ -111,12 +122,13 @@ function App() {
       <span class="pill"><${Icon} name=${x.icon} /></span>${x.label}</a>`)}</nav>
     ${sheet?.type === 'timer' && html`<${TimerScreen} s=${s} id=${sheet.key} toast=${toast} open=${setSheet} onClose=${close} />`}
     ${sheet?.type === 'play' && track && html`<${Player} key=${track.id + (sheet.n || '')} s=${s} tr=${track} mode=${sheet.mode || 'focus'} n=${sheet.n} toast=${toast} open=${setSheet} onClose=${close} />`}
+    ${sheet?.type === 'back' && track && html`<${BackSheet} key=${track.id} tr=${track} mode=${sheet.mode} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} pos=${sheet.pos} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'record' && html`<${RecordSheet} key=${sheet.id || 'new'} s=${s} rec=${s.records.find((r) => r.id === sheet.id)} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}
-    ${sheet?.type === 'track' && html`<${EditTrack} key=${sheet.id || 'new'} tr=${track || {}} subjects=${s.subjects} onClose=${close} toast=${toast} />`}
-    ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'track' && html`<${EditTrack} key=${sheet.id || 'new'} s=${s} tr=${track || {}} subjects=${s.subjects} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} onClose=${close} toast=${toast} />`}
     ${toastView}
   </div>`;
 }

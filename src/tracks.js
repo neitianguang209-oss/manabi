@@ -7,6 +7,7 @@ import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast }
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
 import { spanOf, speedOf, nextSpeed, vidOf } from './player.js';
+import { howOf } from './setup.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -83,8 +84,10 @@ export function Material({ tr, s, mode, toast, open }) {
   const todayN = logs.filter((l) => l.day === t && (l.mode === 'listen') === (m === 'listen')).reduce((a, l) => a + Math.max(0, (l.to_n || 0) - (l.from_n || 0)), 0);
   const span = video ? spanOf(tr, m) : null;
   const rate = speedOf(tr);
+  const app = howOf(s, tr.id) === 'app';
   const play = () => open({ type: 'play', id: tr.id, mode: m });
   const canPlay = video && !p.finished && vidOf(lane(tr, m).url || tr.items.find((x) => x.n === p.n)?.url);
+  const yt = html`<${Icon} name=${m === 'listen' ? 'ear' : 'play'} size=${15} />`;
   return html`<div class=${'mat' + (running ? ' running' : '') + (m === 'listen' ? ' listen' : '')}>
     <div class="mat-h"><span class="tag">${KIND[tr.kind] || '動画'}</span><b class="grow">${tr.name}</b>
       <button class="link" onClick=${() => open({ type: 'track', id: tr.id })}>直す</button></div>
@@ -95,19 +98,22 @@ export function Material({ tr, s, mode, toast, open }) {
       ${span?.now && html`<p class="mat-span">この端末で <b>${span.now}</b> まで見ています(まだ記録していません)</p>`}</div>
     ${running
       ? html`<div class="btnrow">
-        ${canPlay && html`<button class="btn primary" onClick=${play}><${Icon} name="play" size=${15} />動画にもどる</button>`}
+        ${canPlay && (app
+          ? html`<button class="btn primary" onClick=${play}>${yt}動画にもどる</button>`
+          : html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener">${yt}YouTubeを開き直す</a>`)}
         <p class="mat-run grow">${MODE[tr.started_mode || 'focus']}で測っています(上のカードで止められます)</p></div>`
       : canPlay
         ? html`<div class="btnrow">
-          ${m === 'listen'
-            ? html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener" onClick=${begin}><${Icon} name="ear" size=${15} />YouTubeで聞く</a>
-              <button class="btn" onClick=${play}>アプリで</button>`
-            : html`<button class="btn primary" onClick=${play}><${Icon} name="play" size=${15} />${span?.now ? '見ていた所から' : '続きから見る'}</button>`}
-          <button class="btn speed" onClick=${() => store.setSpeed(tr.id, nextSpeed(rate))} aria-label=${`速さ ${rate}倍。押すと変わります`}><small>速さ</small><b class="num">${rate}</b></button>
+          ${app && m !== 'listen'
+            ? html`<button class="btn primary" onClick=${play}>${yt}${span?.now ? '見ていた所から' : '続きから見る'}</button>
+              <button class="btn speed" onClick=${() => store.setSpeed(tr.id, nextSpeed(rate))} aria-label=${`速さ ${rate}倍。押すと変わります`}><small>速さ</small><b class="num">${rate}</b></button>`
+            : html`<a class="btn primary" href=${p.url} target="_blank" rel="noopener" onClick=${begin}>${yt}${m === 'listen' ? 'YouTubeで聞く' : 'YouTubeで続きから'}</a>`}
         </div>
         <div class="btnrow sub">
           <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${m === 'listen' ? 'ここまで聞いた' : 'ここまで見た'}</button>
-          ${m !== 'listen' && html`<a class="btn" href=${p.url} target="_blank" rel="noopener" onClick=${begin}>YouTubeで開く</a>`}
+          ${app && m !== 'listen'
+            ? html`<a class="btn" href=${p.url} target="_blank" rel="noopener" onClick=${begin}>YouTubeで開く</a>`
+            : html`<button class="btn" onClick=${play}>アプリで流す</button>`}
         </div>`
         : html`<div class="btnrow">
         ${p.url && !p.finished
@@ -116,7 +122,6 @@ export function Material({ tr, s, mode, toast, open }) {
         <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${m === 'listen' ? 'ここまで聞いた' : video ? 'ここまで見た' : 'ここまで進んだ'}</button>
         ${p.url && !p.finished && html`<button class="btn small icon" onClick=${copy} aria-label="リンクをコピー"><${Icon} name="copy" size=${16} /></button>`}
       </div>`}
-    ${canPlay && !running && m === 'listen' && html`<p class="fine">YouTube アプリで聞くときの速さは、YouTube 側で選びます(アプリで流すと ${rate}倍 で始まります)。</p>`}
     ${ask.map((l) => html`<${AskMinutes} key=${l.id} tr=${tr} log=${l} toast=${toast} />`)}
     ${last && html`<p class="mat-last">前回 ${dateShort(last.day)} ${last.mode === 'listen' ? '(ながら)' : ''}${moved(tr, last) || '時間だけ'}${last.minutes ? ` ・ ${fmtMin(last.minutes)}` : ''}${last.note ? ` ・「${last.note}」` : ''}</p>`}
   </div>`;
