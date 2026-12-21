@@ -8,25 +8,11 @@ import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
 import { vidOf } from './player.js';
 import { howOf } from './setup.js';
+import { bookOf, coverOf } from './book.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 export const isVideo = (tr) => tr.kind === 'video' && tr.items?.length > 0;
-
-function AskMinutes({ tr, log, toast }) {
-  const [m, setM] = useState('');
-  const put = async (e) => {
-    e.preventDefault();
-    const n = Number(m);
-    if (!Number.isInteger(n) || n < 1 || n > 1440) { toast({ text: '1〜1440 の分で入れてください' }); return; }
-    try { await store.setMinutes(tr.id, log.id, n); toast({ text: `${n}分を記録しました` }); } catch (err) { toast({ text: err.message }); }
-  };
-  return html`<form class="askmin" onSubmit=${put}>
-    <span class="grow">${dateShort(log.day)} ${log.mode === 'listen' ? 'ながら ' : ''}${moved(tr, log) || '前回の分'}。何分だった？</span>
-    <input type="number" inputmode="numeric" min="1" value=${m} onChange=${(e) => setM(e.target.value)} placeholder="分" aria-label="かかった分" />
-    <button class="btn small primary">入れる</button>
-  </form>`;
-}
 
 // どこまで来たか: 動画は「見た / 聞いた / 身についた」、参考書は章、金のフレーズは語数
 export function progressOf(s, tr) {
@@ -34,6 +20,11 @@ export function progressOf(s, tr) {
   if (total) {
     const c = countStates(s, tr);
     return { done: c.seen + c.mastered, total, unit: '本', c };
+  }
+  const meta = bookOf(s, tr.id);
+  if (meta?.pages && tr.kind !== 'web') {
+    const { page } = bookPlace(tr);
+    return { done: Math.min(meta.pages, Math.max(0, (page || 1) - 1)), total: meta.pages, unit: 'ページ' };
   }
   if (tr.kind === 'book') {
     const words = WORDS[tr.id];
@@ -66,6 +57,13 @@ export function ProgLine({ s, tr, withForecast = true }) {
   </div>`;
 }
 
+// 表紙(読めなければ本の絵にもどす)
+function CoverThumb({ s, tr, src }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return html`<span class="thumb plain book" style=${{ '--c': colorOf(s, tr.subject_id) }}><${Icon} name="book" size=${22} /></span>`;
+  return html`<span class="thumb book"><img src=${src} alt="" loading="lazy" onError=${() => setBad(true)} /></span>`;
+}
+
 // 教材の絵: 動画は「次はここ」のサムネイル、ほかは種類の絵
 export function Thumb({ s, tr, mode = 'focus' }) {
   if (isVideo(tr)) {
@@ -73,6 +71,8 @@ export function Thumb({ s, tr, mode = 'focus' }) {
     const id = vidOf(tr.items[Math.min(tr.items.length, p.n || 1) - 1]?.url);
     if (id) return html`<span class="thumb"><img src=${`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" /></span>`;
   }
+  const cv = coverOf(bookOf(s, tr.id));
+  if (cv) return html`<${CoverThumb} s=${s} tr=${tr} src=${cv} />`;
   return html`<span class="thumb plain" style=${{ '--c': colorOf(s, tr.subject_id) }}><${Icon} name=${tr.kind === 'video' ? 'play' : tr.kind === 'web' ? 'web' : tr.kind === 'drill' ? 'pen' : 'book'} size=${22} /></span>`;
 }
 
@@ -95,39 +95,6 @@ const agoLabel = (u, t) => {
 };
 const jstDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date(iso));
 export const usedLabel = (s, u) => agoLabel(u, today());
-
-// 教材1つ。たたんだ1行を押すと開く(いちばん最近使ったものは初めから開いている)
-export function Material({ tr, s, mode, toast, open, opened, onToggle }) {
-  const t = today();
-  const video = isVideo(tr);
-  const m = video ? mode : 'focus';
-  const p = lane(tr, m);
-  const running = !!tr.started_at;
-  const logs = s.logs.filter((l) => l.track_id === tr.id);
-  const ask = logs.filter((l) => l.minutes == null && l.from_n !== l.to_n && daysBetween(l.day, t) <= 3).slice(0, 2);
-  const last = logs[0];
-  const todayN = logs.filter((l) => l.day === t && (l.mode === 'listen') === (m === 'listen')).reduce((a, l) => a + Math.max(0, (l.to_n || 0) - (l.from_n || 0)), 0);
-  const used = agoLabel(lastUsed(s, tr), t);
-  const where = p.finished ? '全部おわり' : video ? `${p.n}本目から${p.t ? ` ${mmss(p.t)}` : ''}` : shortTitle(p.title) ? `${shortTitle(p.title)}から` : 'はじめから';
-  return html`<div class=${'mat' + (opened ? ' open' : '') + (running ? ' running' : '')}>
-    <button class="mat-top" aria-expanded=${opened} onClick=${onToggle}><${Thumb} s=${s} tr=${tr} mode=${m} />
-      <span class="grow"><b>${tr.name}</b><span class="fine">${KIND[tr.kind] || '動画'} ・ ${where}${used ? ` ・ ${used}` : ''}</span></span><span class="chev" aria-hidden="true"></span></button>
-    ${opened && html`<div class="mat-b">
-      ${video && !p.finished && html`<p class="mat-title">${shortTitle(p.title)}${m === 'listen' && p.fresh ? '(まだ聞いていません)' : ''}</p>`}
-      <${ProgLine} s=${s} tr=${tr} />
-      ${running ? html`<p class="mat-run">${MODE[tr.started_mode || 'focus']}で測っています(いちばん上のカードで止められます)</p>`
-        : html`<div class="btnrow">
-          ${p.finished
-            ? html`<button class="btn" onClick=${() => open({ type: 'item', id: tr.id, n: 1, mode: m })}>もう一度 最初から</button>`
-            : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary"><${Icon} name=${!video ? 'flag' : m === 'listen' ? 'ear' : 'play'} size=${16} />${!video ? (p.url ? '開いて始める' : '測って始める') : m === 'listen' ? '続きを聞く' : '続きを見る'}<//>`}
-          <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>${video ? 'まとめて記録' : '記録する'}</button></div>`}
-      ${ask.map((l) => html`<${AskMinutes} key=${l.id} tr=${tr} log=${l} toast=${toast} />`)}
-      ${last && html`<p class="mat-last">前回 ${dateShort(last.day)} ${last.mode === 'listen' ? 'ながら ' : ''}${moved(tr, last) || ''}${last.minutes ? ` ${fmtMin(last.minutes)}` : ''}${last.note ? `「${last.note}」` : ''}${todayN > 0 ? ` ・ 今日 ${todayN}本` : ''}</p>`}
-      <div class="mat-links">${video && html`<button class="link" onClick=${() => open({ type: 'items', id: tr.id, mode: m })}>動画の一覧から選ぶ</button>`}
-        <button class="link" onClick=${() => open({ type: 'track', id: tr.id })}>${video ? '動画を足す・直す' : '直す'}</button></div>
-    </div>`}
-  </div>`;
-}
 
 // 動画の一覧(好きな動画から流す)
 export function ItemsSheet({ s, tr, mode, onClose, open }) {

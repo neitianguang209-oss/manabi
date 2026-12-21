@@ -1,9 +1,9 @@
 // いくつもの画面で使う部品: グラフ・測っている時間の帯・始める/止める
-import React, { useEffect, useState } from 'react';
-import { html, today, uuid } from './core.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { html, today, uuid, lsGet, lsSet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { sum, fmtMin, shortTitle, lane, colorOf } from './logic.js';
+import { sum, fmtMin, shortTitle, lane, colorOf, entries, counted, goalOf } from './logic.js';
 import { spanOf, clearPos, vidOf } from './player.js';
 import { howOf } from './setup.js';
 
@@ -125,6 +125,24 @@ export function RunningBar({ s, toast, open, big }) {
   })}</div>`;
 }
 
+// 区切りの音(小さく2回)。音が出せない端末ではふるえだけ
+function chime() {
+  try { navigator.vibrate?.([200, 120, 200]); } catch { /* なくてよい */ }
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ac = new Ctx();
+    [0, 0.35].forEach((at) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime + at);
+      g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + at + 0.3);
+      o.start(ac.currentTime + at); o.stop(ac.currentTime + at + 0.32);
+    });
+    setTimeout(() => ac.close(), 1200);
+  } catch { /* 音なし */ }
+}
+
 // 全画面の時計。閉じても計測は続く。開いている間は画面が暗くならないようにする
 export function TimerScreen({ s, id, toast, open, onClose }) {
   const x = runningList(s).find((r) => r.key === id);
@@ -140,16 +158,39 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
     return () => { gone = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', ask); };
   }, [awake]);
   useEffect(() => { if (!x) onClose(); }, [!x]);
+  // ポモドーロ: 0=ストップウォッチ / 25 / 50(分)。区切りで音とふるえで知らせる(計測は止めない)
+  const [pomo, setPomoS] = useState(() => Number(lsGet('manabi:pomo')) || 0);
+  const setPomo = (v) => { setPomoS(v); lsSet('manabi:pomo', v ? String(v) : null); };
+  const round = useRef(null);
+  const ms = x ? x.ms() : 0;
+  const nowRound = pomo ? Math.floor(ms / (pomo * 60e3)) : 0;
+  useEffect(() => {
+    if (round.current != null && nowRound > round.current) chime();
+    round.current = nowRound;
+  }, [nowRound, pomo]);
   if (!x) return null;
-  const early = x.ms() < EARLY_MS;
+  const early = ms < EARLY_MS;
   const quit = async () => { if (await finish(x, false)) onClose(); };
+  const t0 = today();
+  const goal = goalOf(s).day;
+  const done = sum(entries(s).filter((e) => e.day === t0 && counted(e)));
+  const pct = pomo ? (ms % (pomo * 60e3)) / (pomo * 60e3) : Math.min(1, (done + (x.mode === 'listen' ? 0 : ms / 60e3)) / Math.max(1, goal));
+  const R = 118, L = 2 * Math.PI * R;
+  const left = pomo ? pomo * 60e3 - (ms % (pomo * 60e3)) : 0;
+  const rest = pomo && ms % (pomo * 60e3) < 5 * 60e3 && nowRound > 0;
   return html`<div class="timer" style=${{ '--tc': colorOf(s, x.subject_id) }} role="dialog" aria-label="勉強の時間">
     <button class="timer-x" onClick=${onClose}>閉じる(計測は続きます)</button>
     ${early && html`<button class="timer-oops" onClick=${quit}>まちがえて始めた？ → 記録しないでやめる</button>`}
-    <p class="timer-state">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}</p>
     <h2>${x.name}</h2>
     ${whereOf(x) && html`<p class="timer-where">${whereOf(x)}</p>`}
-    <b class="timer-clock num">${clock(x.ms())}</b>
+    <div class="tring">
+      <svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r=${R} class="bg" /><circle cx="130" cy="130" r=${R} class="fg" stroke-dasharray=${`${L * pct} ${L}`} transform="rotate(-90 130 130)" /></svg>
+      <div class="tring-c"><span class="timer-state">${x.paused ? '一時停止中' : rest ? 'ひと休みしてもOK' : `${MODE[x.mode]}で勉強中`}</span>
+        <b class="timer-clock num">${clock(ms)}</b>
+        <span class="tring-s num">${pomo ? `${nowRound + 1}回目 ・ 区切りまで ${clock(left)}` : `今日 ${fmtMin(done + Math.floor(x.mode === 'listen' ? 0 : ms / 60e3))} / 目標 ${fmtMin(goal)}`}</span></div>
+    </div>
+    ${pomo > 0 && html`<div class="pomo-dots" aria-label=${`${nowRound}回おわり`}>${[0, 1, 2, 3].map((i) => html`<i key=${i} class=${i < nowRound % 4 ? 'on' : ''}></i>`)}</div>`}
+    <div class="seg timer-seg" role="group" aria-label="区切り">${[[0, '区切りなし'], [25, '25分ごと'], [50, '50分ごと']].map(([v, l]) => html`<button key=${v} class=${pomo === v ? 'on' : ''} aria-pressed=${pomo === v} onClick=${() => setPomo(v)}>${l}</button>`)}</div>
     <div class="timer-btns">
       <button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
       ${x.tr

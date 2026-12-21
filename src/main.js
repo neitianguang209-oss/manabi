@@ -15,6 +15,7 @@ import { ItemsSheet, isVideo } from './tracks.js';
 import { byRecent } from './logic.js';
 import { activeSubjects } from './plan.js';
 import { ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } from './sheets.js';
+import { BookSheet } from './book.js';
 
 const TABS = [
   { id: 'today', label: 'きょう', icon: 'home', view: TodayView },
@@ -140,7 +141,8 @@ function App() {
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} mode=${sheet.mode} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'record' && html`<${RecordSheet} key=${sheet.id || 'new'} s=${s} rec=${s.records.find((r) => r.id === sheet.id)} subjectId=${sheet.subject_id} mode=${sheet.mode} pick=${sheet.pick} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}
-    ${sheet?.type === 'track' && html`<${EditTrack} key=${sheet.id || 'new'} s=${s} tr=${track || {}} subjects=${s.subjects} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'track' && html`<${EditTrack} key=${sheet.id || 'new'} s=${s} tr=${track || (sheet.kind ? { kind: sheet.kind } : {})} subjects=${s.subjects} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} open=${setSheet} />`}
+    ${sheet?.type === 'book' && html`<${BookSheet} s=${s} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} onClose=${close} toast=${toast} />`}
     ${toastView}
   </div>`;

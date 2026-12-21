@@ -203,3 +203,26 @@ export function guessTo(tr, from, minutes, { startT = 0, speed = 1 } = {}) {
   for (; n <= items.length; n += 1) { const d = items[n - 1].d || 600; if (left < d * 0.5) break; left -= d; }
   return Math.min(items.length, Math.max(from, n - 1));
 }
+
+/* ---- 動画の題の中の番号(v8)。「（完全F17）」「part13」「#5」「第3回」などを取り出す ---- */
+export function codeOf(title) {
+  const t = String(title || '');
+  let m = t.match(/[（(【\[]\s*(?:完全|講義|第)?\s*([A-Z])[-‐ー]?(\d{1,3})\s*[）)】\]]/);
+  if (m) return { code: `${m[1]}${m[2]}`, letter: m[1], num: +m[2] };
+  m = t.match(/\b([A-Z])[-‐]?(\d{1,3})\b/);
+  if (m) return { code: `${m[1]}${m[2]}`, letter: m[1], num: +m[2] };
+  m = t.match(/part\s*\.?\s*(\d{1,3})/i) || t.match(/(?:#|＃|第|Lesson\s*|Day\s*|No\.?\s*)(\d{1,3})(?:回|話|講)?/i);
+  if (m) return { code: m[0].replace(/\s+/g, '').replace(/^＃/, '#'), num: +m[1] };
+  return null;
+}
+// いまの動画の「区切りの中での位置」: FP の講義なら F=6つめの章(相続)の 17/22 本目
+export function sectionOf(s, tr, n) {
+  const it = tr.items?.[Math.min(tr.items.length, n || 1) - 1];
+  const c = codeOf(it?.title);
+  if (!c) return null;
+  if (!c.letter) return { ...c };
+  const same = tr.items.filter((x) => codeOf(x.title)?.letter === c.letter);
+  const at = same.findIndex((x) => x.n === it.n) + 1;
+  const ch = s.subjects.find((x) => x.id === tr.subject_id)?.chapters?.[c.letter.charCodeAt(0) - 65];
+  return { ...c, at, of: same.length, chapter: ch?.name?.replace(/^\d+[.．、\s]*/, '') || '' };
+}

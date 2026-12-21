@@ -61,6 +61,7 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
   return html`<${Sheet} title=${isNew ? '記録する' : '記録を直す'} onClose=${onClose}>
     ${pick && html`<${Switcher} s=${s} id="" mode=${v.mode} open=${open} />`}
     <form class="form" onSubmit=${save}>
+      ${isNew && (v.kind === 'book' || v.kind === 'drill') && open && html`<button type="button" class="btn wide" onClick=${() => open({ type: 'book', subject_id: v.subject_id })}>バーコードで読む(表紙とページ数が入ります)</button>`}
       <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${s.subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
       <${TimePick} auto=${0} value=${Number(v.minutes) || 0} onChange=${(m) => setV({ ...v, minutes: m || '' })} />
       <${DayPick} day=${v.day} onChange=${(d) => setV({ ...v, day: d })} />
@@ -92,7 +93,7 @@ export function GoalSheet({ s, onClose, toast }) {
 }
 
 // 続きカードを足す・直す。動画は再生リストの URL を貼ると中身を読み込む(複数なら順につなぐ)
-export function EditTrack({ tr, subjects, subjectId, onClose, toast, s }) {
+export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) {
   const isNew = !tr.id;
   const [v, setV] = useState({ name: tr.name || '', subject_id: tr.subject_id || subjectId || subjects[0]?.id || '', kind: tr.kind || 'video', source_url: tr.source_url || '' });
   const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : 'yt'));
@@ -183,11 +184,13 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s }) {
   <//>`;
 }
 
+// よく言われる合格までの勉強時間の目安(入れるときの例として出すだけ)
+const HOURS_HINT = { FP2: '例：150(FP2級の目安)', 'FP1': '例：450', 簿記2: '例：250(簿記2級の目安)', 簿記3: '例：100', ITパスポート: '例：100', 中小企業診断士: '例：1000', TOEIC: '例：200' };
 const PRESET_SUBJECTS = ['TOEIC', '英検', '簿記2級', '簿記3級', 'ITパスポート', '基本情報技術者', 'FP1級', '中小企業診断士', '宅建', 'MOS', '統計検定2級', 'ウェブ解析士'];
 export function EditSubject({ sub, onClose, toast, s }) {
   const isNew = !sub.id;
   const [status, setStatus] = useState('next');
-  const [v, setV] = useState({ name: sub.name || '', tag: sub.tag || '', kind: sub.kind || 'chapters', start_date: sub.start_date || '', exam_date: sub.exam_date || '', material: sub.material || '', chapters: (sub.chapters || []).map((c) => c.name).join('\n'), ways: waysText(waysOf(s, sub.id)) });
+  const [v, setV] = useState({ name: sub.name || '', tag: sub.tag || '', kind: sub.kind || 'chapters', start_date: sub.start_date || '', exam_date: sub.exam_date || '', material: sub.material || '', chapters: (sub.chapters || []).map((c) => c.name).join('\n'), ways: waysText(waysOf(s, sub.id)), hours: String(s.prefs?.study_setup?.subjects?.[sub.id]?.hours || '') });
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e, hidden = false) => {
     e?.preventDefault();
@@ -205,6 +208,11 @@ export function EditSubject({ sub, onClose, toast, s }) {
       const id = sub.id || uuid();
       const ways = parseWays(v.ways);
       if (JSON.stringify(ways) !== JSON.stringify(waysOf(s, id))) await store.savePref('study_setup', withSubjectWays(store.getState(), id, ways));
+      const hours = Math.min(3000, Math.max(0, Math.round(Number(v.hours) || 0)));
+      if (hours !== (Number(s.prefs?.study_setup?.subjects?.[id]?.hours) || 0)) {
+        const cur = store.getState().prefs?.study_setup || {};
+        await store.savePref('study_setup', { ...cur, subjects: { ...cur.subjects, [id]: { ...cur.subjects?.[id], hours } } });
+      }
       if (isNew) await store.savePref('study_setup', withStatus(store.getState(), id, status));
       await store.saveSubject({ id, name: v.name.trim(), kind: v.kind, tag: v.tag, start_date: v.start_date, exam_date: v.exam_date, material: v.material, chapters, sort: sub.sort ?? 100, hidden });
       onClose();
@@ -219,6 +227,7 @@ export function EditSubject({ sub, onClose, toast, s }) {
       ${isNew && html`<div class="chips wrap">${[['chapters', '章を進める'], ['daily', '毎日少しずつ']].map(([k, l]) => html`<button type="button" key=${k} class=${'chip' + (v.kind === k ? ' on' : '')} onClick=${() => setV({ ...v, kind: k })}>${l}</button>`)}</div>`}
       <label>呼び名(集中①・長期など)<input value=${v.tag} onChange=${up('tag')} /></label>
       <div class="two"><label>始める日<input type="date" value=${v.start_date} onChange=${up('start_date')} /></label><label>目標日(受検日)<input type="date" value=${v.exam_date} onChange=${up('exam_date')} /></label></div>
+      <label>目標の勉強時間(時間。なくてよい)<input type="number" inputmode="numeric" value=${v.hours} onChange=${up('hours')} placeholder=${HOURS_HINT[Object.keys(HOURS_HINT).find((k) => v.name.includes(k))] || '例：150'} /></label>
       ${v.kind === 'chapters' && html`<label>章(1行に1つ。目次を貼れます)<textarea rows="9" value=${v.chapters} onChange=${up('chapters')}></textarea></label>`}
       <label>勉強のしかた(1行に1つ。後ろに1日の目安の分を入れられます)
         <textarea rows="4" value=${v.ways} onChange=${up('ways')} placeholder=${'例：\n動画 30\n単語 15\n文法 15'}></textarea></label>

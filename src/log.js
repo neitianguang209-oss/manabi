@@ -78,6 +78,41 @@ function slices(s, list, by) {
   return [...rows.slice(0, 6), { key: 'rest', name: `ほか${rows.length - 6}つ`, color: 'var(--ink3)', min: rows.slice(6).reduce((a, x) => a + x.min, 0) }];
 }
 
+// カレンダー(月): 科目の色の点と、目標に届いた日の花まる。日を押すとその日のレポートへ
+function Calendar({ s, all, anchor, t, goal, onDay }) {
+  const ym = anchor.slice(0, 7);
+  const first = `${ym}-01`;
+  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7; // 月曜はじまり
+  const days = [];
+  for (let d = first; d.slice(0, 7) === ym; d = addDays(d, 1)) days.push(d);
+  const by = new Map();
+  all.filter((e) => e.day.startsWith(ym) && studied(e)).forEach((e) => { const x = by.get(e.day) || { min: 0, focus: 0, keys: new Map() }; x.min += e.min; if (counted(e)) x.focus += e.min; x.keys.set(e.key, (x.keys.get(e.key) || 0) + e.min); by.set(e.day, x); });
+  return html`<div class="cal8"><div class="cal8-w">${['月', '火', '水', '木', '金', '土', '日'].map((w) => html`<span key=${w}>${w}</span>`)}</div>
+    <div class="cal8-g">${Array.from({ length: lead }, (_, i) => html`<span key=${'p' + i}></span>`)}
+      ${days.map((d) => {
+        const x = by.get(d);
+        const ok = x && x.focus >= goal.day;
+        return html`<button key=${d} class=${'cal8-d' + (d === t ? ' today' : '') + (ok ? ' ok' : '') + (d > t ? ' future' : '')} disabled=${d > t} onClick=${() => onDay(d)} aria-label=${`${+d.slice(8)}日 ${x ? fmtMin(Math.round(x.min)) : '記録なし'}`}>
+          <b class="num">${+d.slice(8)}</b>
+          <span class="cal8-dots">${x ? [...x.keys].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => html`<i key=${k} style=${{ background: colorOf(s, k) }}></i>`) : ''}</span>
+          ${x && html`<small class="num">${x.min >= 60 ? `${Math.floor(x.min / 60)}h${Math.round(x.min % 60) ? Math.round(x.min % 60) : ''}` : `${Math.round(x.min)}m`}</small>`}</button>`;
+      })}</div>
+    <p class="fine">花まるは、集中の時間が1日の目標(${fmtMin(goal.day)})に届いた日。</p></div>`;
+}
+
+// 1日平均・いちばんやった日
+function Stats({ list, unit, anchor, t }) {
+  const days = new Map();
+  list.forEach((e) => days.set(e.day, (days.get(e.day) || 0) + e.min));
+  if (!days.size) return null;
+  const best = [...days].sort((a, b) => b[1] - a[1])[0];
+  const total = [...days.values()].reduce((a, b) => a + b, 0);
+  const span = unit === 'week' ? 7 : unit === 'month' ? (anchor.slice(0, 7) === t.slice(0, 7) ? +t.slice(8) : +addDays(`${addMonth(anchor.slice(0, 7), 1)}-01`, -1).slice(8)) : unit === 'year' ? Math.max(1, Math.round((Math.min(Date.parse(t), Date.parse(`${anchor.slice(0, 4)}-12-31`)) - Date.parse(`${anchor.slice(0, 4)}-01-01`)) / 864e5) + 1) : days.size;
+  return html`<div class="stats8"><div><span>1日平均</span><b class="num">${fmtMin(Math.round(total / span))}</b></div>
+    <div><span>やった日</span><b class="num">${days.size}<small>日</small></b></div>
+    <div><span>いちばん多い日</span><b class="num">${fmtMin(Math.round(best[1]))}</b><small>${dateShort(best[0])}</small></div></div>`;
+}
+
 export function LogView({ s, open }) {
   const t = today();
   const [unit, setUnitS] = useState(() => lsGet('manabi:unit') || 'week');
@@ -112,6 +147,8 @@ export function LogView({ s, open }) {
       <div class="chips center-chips" role="group" aria-label="分け方">${[['subject', '科目ごと'], ['track', '教材ごと']].map(([k, l]) => html`<button key=${k} class=${'chip' + (by === k ? ' on' : '')} aria-pressed=${by === k} onClick=${() => setBy(k)}>${l}</button>`)}</div>
     </section>
 
+    ${unit === 'month' && html`<section class="card"><h3><span class="dot"></span>カレンダー</h3><${Calendar} s=${s} all=${all} anchor=${anchor} t=${t} goal=${goal} onDay=${(d) => { setUnitS('day'); setAnchor(d); window.scrollTo(0, 0); }} /></section>`}
+    ${unit !== 'day' && html`<${Stats} list=${shown} unit=${unit} anchor=${anchor} t=${t} />`}
     ${data && html`<section class="card"><h3><span class="dot"></span>${unit === 'year' ? '月ごと' : '日ごと'}</h3><${StackChart} data=${data} series=${seriesOf(s)} />
       ${unit === 'week' && html`<button class="g7-b" onClick=${() => open({ type: 'goal' })} aria-label="目標を変える"><div class="gl"><span>目標</span><span class="bar"><i style=${{ width: `${Math.min(100, (focus / goal.week) * 100)}%` }}></i></span><b class="num">${fmtMin(focus)}<small> / ${fmtMin(goal.week)}</small></b></div></button><p class="fine">目標に数えるのは「集中」だけです。</p>`}
       ${cmp?.ready && html`<p class="fine">直近30日 ${fmtMin(cmp.now)} ／ その前の30日 ${fmtMin(cmp.before)}</p>`}</section>`}

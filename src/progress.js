@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss, byRecent, isHobby } from './logic.js';
+import { entries, counted, heard, sum, PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss, byRecent, isHobby } from './logic.js';
 import { memosOf, memoUrl, withMemo, withoutMemo, howOf, withStatus, doneOn } from './setup.js';
 import { ProgLine, KIND, progressOf } from './tracks.js';
 import { Countdown } from './parts.js';
@@ -139,6 +139,7 @@ function SubjectCard({ sub, s, toast, open }) {
       <div class="grow">${sub.tag && !/候補|積み|次の/.test(sub.tag) && html`<span class="tag tc">${sub.tag}</span>`}<h2>${sub.name}</h2></div>
       ${sub.exam_date && html`<${Countdown} sub=${sub} t=${t} daysBetween=${daysBetween} />`}
     </div>
+    <${Hours} s=${s} sub=${sub} />
     ${(items > 0 || total > 0) && html`<div class="trio">
       ${items > 0 && html`<div><span>見た</span><b class="num">${all.seen + all.mastered}<small>/${items}本</small></b></div>`}
       ${items > 0 && html`<div><span>聞いただけ</span><b class="num">${all.heard}<small>本</small></b></div>`}
@@ -163,6 +164,21 @@ function SubjectCard({ sub, s, toast, open }) {
     ${sub.material && html`<p class="fine">教材：${sub.material}</p>`}
     <button class="link" onClick=${() => open({ type: 'subject', id: sub.id })}>名前・目標日・章・やり方を直す</button>
   </section>`;
+}
+
+// これまでの時間と、目標の勉強時間(設定で決める。例: FP2級 150時間)
+function Hours({ s, sub }) {
+  const list = entries(s).filter((e) => e.key === sub.id);
+  const focus = sum(list.filter(counted)), ear = sum(list.filter(heard));
+  const goal = Number(s.prefs?.study_setup?.subjects?.[sub.id]?.hours) || 0;
+  const t = today();
+  const left = sub.exam_date ? daysBetween(t, sub.exam_date) : null;
+  const need = goal && left > 0 ? Math.max(0, goal * 60 - focus) / left : 0;
+  return html`<div class="hours8">
+    <div class="hours8-n"><span>これまで(集中)</span><b class="num">${Math.floor(focus / 60)}<small>時間</small>${focus % 60}<small>分</small></b>${goal ? html`<span class="num">/ ${goal}時間</span>` : ''}</div>
+    ${goal > 0 && html`<span class="bar" style=${{ '--c': colorOf(s, sub.id) }}><i style=${{ width: `${Math.min(100, (focus / (goal * 60)) * 100)}%` }}></i></span>`}
+    <p class="fine">${[ear ? `ながら ${fmtMin(ear)}は別` : '', need ? `目標まで 1日 ${fmtMin(Math.ceil(need))}ずつ` : '', !goal ? '目標の勉強時間は「名前・目標日…を直す」で決められます' : ''].filter(Boolean).join(' ・ ')}</p>
+  </div>`;
 }
 
 // 状態(これから / 勉強中 / 合格)を変える
