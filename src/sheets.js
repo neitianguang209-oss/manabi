@@ -5,6 +5,7 @@ import * as store from './store.js';
 import { itemState, STATE_LABEL, goalOf, chapterPassed, mmss } from './logic.js';
 import { MODE, startTrack } from './parts.js';
 import { Switcher, TimePick, DayPick } from './record.js';
+import { bookOf, withBook, findByIsbn, normalizeIsbn, BookCover } from './book.js';
 import { KIND } from './tracks.js';
 import { speedOf, SPEEDS, vidOf } from './player.js';
 import { howOf, waysText, parseWays, withSubjectWays, withTrackHow, withStatus, PRESET_WAYS, waysOf } from './setup.js';
@@ -99,6 +100,16 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) 
   const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : 'yt'));
   const [speed, setSpeedV] = useState(() => speedOf(tr));
   const [lists, setLists] = useState(null); // 読み込んだ再生リスト [{title, items, chapter_id}]
+  const [bk, setBk] = useState(() => ({ isbn: '', pages: '', cover: '', ...(tr.id ? bookOf(s, tr.id) : {}) }));
+  const lookIsbn = async () => {
+    const isbn = normalizeIsbn(bk.isbn);
+    if (!isbn) { toast({ text: 'ISBN は 978 から始まる13けたです' }); return; }
+    setBusy(true);
+    const b = await findByIsbn(isbn).catch(() => null);
+    setBusy(false);
+    if (!b) { toast({ text: '見つかりませんでした' }); return; }
+    setBk({ ...bk, ...b, pages: bk.pages || b.pages || '' });
+  };
   const [busy, setBusy] = useState(false);
   const sub = subjects.find((x) => x.id === v.subject_id);
   const chapters = sub?.chapters || [];
@@ -150,6 +161,10 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) 
     }
     try {
       await store.saveTrack(a);
+      if (!isNew && v.kind !== 'video' && v.kind !== 'web') {
+        const nb = { ...(bookOf(s, a.id) || {}), isbn: normalizeIsbn(bk.isbn) || '', pages: Number(bk.pages) || 0, cover: bk.cover || '', author: bk.author || '', publisher: bk.publisher || '' };
+        if (JSON.stringify(nb) !== JSON.stringify(bookOf(s, a.id) || {})) await store.savePref('study_setup', withBook(store.getState(), a.id, nb));
+      }
       if (v.kind === 'video') {
         if (how !== howOf(s, a.id)) await store.savePref('study_setup', withTrackHow(s, a.id, how));
         if (speed !== speedOf(tr)) await store.setSpeed(a.id, speed);
@@ -167,6 +182,9 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) 
       <label>名前${isNew && v.kind === 'video' ? '(空なら動画の題が入ります)' : ''}<input value=${v.name} onChange=${up('name')} placeholder=${v.kind === 'video' ? '例：英語フレーズの聞き流し' : v.kind === 'book' ? '例：みんなが欲しかった FPの教科書' : v.kind === 'drill' ? '例：みんなが欲しかった FPの問題集' : '例：FP2級過去問道場'} /></label>
       <label>${v.kind === 'video' ? 'YouTube の URL(動画でも再生リストでも。1行に1つ、いくつでも)' : 'リンク(なくてよい)'}
         <textarea rows="3" value=${v.source_url} onChange=${up('source_url')} placeholder="https://youtu.be/…"></textarea></label>
+      ${!isNew && (v.kind === 'book' || v.kind === 'drill') && html`<div class="form-sec book-found"><${BookCover} b=${bk} /><div class="grow">
+        <div class="row-in"><input value=${bk.isbn} inputmode="numeric" onChange=${(e) => setBk({ ...bk, isbn: e.target.value })} placeholder="ISBN(本の裏の978…)" aria-label="ISBN" /><button type="button" class="btn" disabled=${busy} onClick=${lookIsbn}>表紙を出す</button></div>
+        <label>ページ数<input type="number" inputmode="numeric" value=${bk.pages || ''} onChange=${(e) => setBk({ ...bk, pages: e.target.value })} placeholder="進み具合の帯に使います" /></label></div></div>`}
       ${v.kind === 'video' && html`<div class="form-sec"><p class="fine">この動画の開き方</p>
         <div class="seg">${[['yt', 'YouTubeへ飛ぶ'], ['app', 'アプリの中で流す']].map(([k, l]) => html`<button type="button" key=${k} class=${how === k ? 'on' : ''} aria-pressed=${how === k} onClick=${() => setHow(k)}>${l}</button>`)}</div>
         ${how === 'app' ? html`<p class="fine">広告が出ます(iPhone・iPad は「広告なしにする」で Premium をつなげます)。速さは流す前に決められ、次の本でも変わりません。</p>

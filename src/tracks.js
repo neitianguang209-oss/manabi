@@ -22,7 +22,7 @@ export function progressOf(s, tr) {
     return { done: c.seen + c.mastered, total, unit: '本', c };
   }
   const meta = bookOf(s, tr.id);
-  if (meta?.pages && tr.kind !== 'web') {
+  if (meta?.pages && tr.kind !== 'web' && !WORDS[tr.id]) {
     const { page } = bookPlace(tr);
     return { done: Math.min(meta.pages, Math.max(0, (page || 1) - 1)), total: meta.pages, unit: 'ページ' };
   }
