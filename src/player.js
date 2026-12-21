@@ -8,7 +8,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { html, lsJson, lsSet, today } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, colorOf, withT } from './logic.js';
+import { lane, shortTitle, mmss, colorOf, withT, labelOf } from './logic.js';
+import { Code, ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
 import { normaOf } from './plan.js';
 import { withMemo } from './setup.js';
@@ -21,7 +22,7 @@ export const speedText = (v) => `${v}倍`;
 export const nextSpeed = (v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length] || DEFAULT_SPEED;
 export const vidOf = (url) => (String(url || '').match(/(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/) || [])[1] || '';
 const sec = (t) => Math.max(0, Math.floor(t || 0));
-const at = (n, t) => `${n}本目${sec(t) ? ` ${mmss(sec(t))}` : ''}`;
+const at = (tr, n, t) => `${labelOf(tr, n).text}${sec(t) ? ` ${mmss(sec(t))}` : ''}`;
 
 /* ---- 見ている場所の控え(端末だけ) ---- */
 const POS = (id, mode) => `manabi:pos:${id}:${mode}`;
@@ -40,10 +41,10 @@ const savePos = (id, mode, p) => lsSet(POS(id, mode), JSON.stringify({ ...p, t: 
 export function spanOf(tr, mode, pos = getPos(tr, mode)) {
   const st = lane(tr, mode);
   const total = tr.items?.length || 0;
-  const from = at(st.n || 1, st.t);
+  const from = at(tr, st.n || 1, st.t);
   if (!pos) return { from, now: '', moved: 0 };
   const end = pos.done ? pos.n + 1 : pos.n;
-  const now = end > total ? '全部見終わり' : pos.done ? `${pos.n}本目 見終わり` : at(pos.n, pos.t);
+  const now = end > total ? '全部見終わり' : pos.done ? `${labelOf(tr, pos.n).text} 見終わり` : at(tr, pos.n, pos.t);
   return { from, now, moved: Math.max(0, end - (st.n || 1)) };
 }
 
@@ -119,7 +120,7 @@ function useAwake(on) {
 }
 
 // 本の並び(今日の範囲を色で): スタートより前は薄く、今日見た所は塗り、いま見ている本は枠
-function Dots({ total, from, cur, done, onPick }) {
+function Dots({ tr, total, from, cur, done, onPick }) {
   const a = Math.max(1, Math.min(from, cur) - 1);
   const b = Math.min(total, Math.max(from, cur) + 4);
   const list = [];
@@ -129,7 +130,7 @@ function Dots({ total, from, cur, done, onPick }) {
     ${list.map((k) => {
       const today = k >= from && (k < cur || (k === cur && done));
       return html`<button key=${k} class=${'pl-dot' + (k < from ? ' past' : '') + (today ? ' today' : '') + (k === cur ? ' cur' : '') + (k === from ? ' from' : '')}
-        aria-label=${`${k}本目${k === from ? '(今日のスタート)' : ''}${k === cur ? '(いま)' : ''}`} onClick=${() => onPick(k)}>${k}</button>`;
+        aria-label=${`${labelOf(tr, k).text}${k === from ? '(今日のスタート)' : ''}${k === cur ? '(いま)' : ''}`} onClick=${() => onPick(k)}>${labelOf(tr, k).code ? labelOf(tr, k).text : k}</button>`;
     })}
     ${b < total && html`<span class="pl-more">…${total}</span>`}
   </div>`;
@@ -217,7 +218,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
                 setN(k + 1); setT(0); setDone(false); setDur(0);
                 remember({ n: k + 1, t: 0, done: false });
                 try { p.loadVideoById({ videoId: vidOf(nx?.url), startSeconds: 0 }); } catch { /* 無視 */ }
-                toast({ text: `${k}本目おわり。${k + 1}本目へ進みます` });
+                toast({ text: `${labelOf(tr, k).text} おわり。${labelOf(tr, k + 1).text}へ進みます` });
               } else {
                 r.current.done = true; setDone(true); setAllDone(true);
                 remember({ done: true });
@@ -299,7 +300,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     const m = { id: uuid(), n: r.current.n, t: sec(r.current.t), text: memo.trim().slice(0, 100), day: today() };
     store.savePref('study_setup', withMemo(store.getState(), tr.id, m)).then(() => {
       setMemo('');
-      toast({ text: `${at(m.n, m.t)}をメモしました` });
+      toast({ text: `${at(tr, m.n, m.t)}をメモしました` });
     }).catch((err) => toast({ text: err.message }));
   };
   const finish = () => {
@@ -345,7 +346,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       ${err && html`<p class="pl-load err">${err}</p>`}</div>
 
     <div class="pl-body">
-      <p class="pl-title"><b class="num">${n}<small>/${total}本</small></b>${shortTitle(it?.title)}</p>
+      <p class="pl-title"><${Code} tr=${tr} n=${n} /><span>${shortTitle(it?.title)}<small class="num">${n}/${total}本目</small></span></p>
 
       <div class="pl-ctrl">
         <button class="pl-b" onClick=${() => go(n - 1)} disabled=${n <= 1} aria-label="前の本"><${Icon} name="prev" size=${20} /></button>
@@ -370,19 +371,18 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
           <i aria-hidden="true">→</i>
           <div class="now"><span>いま</span><b>${allDone ? '全部見終わり' : span.now}</b></div>
         </div>
-        <${Dots} total=${total} from=${from} cur=${n} done=${done} onPick=${(k) => go(k, 0, playing)} />
+        <${Dots} tr=${tr} total=${total} from=${from} cur=${n} done=${done} onPick=${(k) => go(k, 0, playing)} />
         <p class="pl-span-foot"><span>${span.moved > 0 ? html`今日 <b>${span.moved}本</b> 進んだ` : 'スタートの本を見ています'}</span>
           ${normaLeft != null && html`<span class=${'pl-norma' + (normaLeft ? '' : ' ok')}>${normaLeft ? `ノルマまで あと${normaLeft}本` : 'ノルマ達成'}</span>`}</p>
       </section>
 
-      <button class="btn primary wide" onClick=${finish}><${Icon} name="flag" size=${16} />ここで終わる(${done || allDone ? `${n}本目まで見た` : `${at(n, t)}まで`}を記録)</button>
+      <button class="btn primary wide" onClick=${finish}><${Icon} name="flag" size=${16} />${r.current.played ? `ここで終わる(${done || allDone ? `${labelOf(tr, n).text}まで見た` : `${at(tr, n, t)}まで`}を記録)` : 'どこまで見たかを記録する'}</button>
 
       <button class="link pl-listbtn" onClick=${() => setList(!list)} aria-expanded=${list}>${list ? '一覧をしまう' : `全${total}本の一覧から選ぶ`}</button>
-      ${list && html`<div class="picklist">${items.map((x) => html`<button key=${x.n} class=${'pick' + (x.n === n ? ' on' : '') + (x.n < from ? ' past' : '')} onClick=${() => { go(x.n, 0, playing); setList(false); }}>
-        <span class="num">${x.n}</span><span class="grow">${shortTitle(x.title)}${x.n === from ? html`<small class="pl-tag">今日のスタート</small>` : ''}</span></button>`)}</div>`}
+      ${list && html`<${ItemList} tr=${tr} cur=${n} onPick=${(k) => { go(k, 0, playing); setList(false); }} />`}
 
       <div class="pl-foot">
-        ${it?.url && html`<a class="btn small" href=${ytUrl} target="_blank" rel="noopener" onClick=${outside}>YouTubeで開く(${at(n, t)}から)</a>`}
+        ${it?.url && html`<a class="btn small" href=${ytUrl} target="_blank" rel="noopener" onClick=${outside}>YouTubeで開く(${at(tr, n, t)}から)</a>`}
         ${ios && !linked && prem !== true && html`<button class="btn small" onClick=${() => { if (!linkYouTube(() => { setNonce((x) => x + 1); toast({ text: 'つなぎました。▶ を押してください' }); })) toast({ text: 'YouTube を開けませんでした。もう一度押してください' }); }}>広告なしにする</button>`}
       </div>
       ${ios && !linked && prem === false && html`<p class="fine">広告が出るときは「広告なしにする」→ 開いた YouTube の何も無いところを1回タップ → ${isApp() ? '左上の「完了」' : 'このタブに戻る'}。Premium がこの画面に届きます(この画面を開くたびに1回)。</p>`}

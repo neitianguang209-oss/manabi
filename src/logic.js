@@ -7,7 +7,7 @@ import { addDays, daysBetween, weekStart } from './core.js';
 export const PASS = 60; // 過去問の合格の目安(%)
 export const MASTER = 80; // 章の問題がこの割合以上なら「身についた」
 
-// 色は科目の並び順で固定(絞り込んでも塗り直さない)。紫(--s7)は本の学びに取っておく
+// 色は科目の並び順で固定(絞り込んでも塗り直さない)。--s7 は本の学びに取っておく
 const SLOTS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s8'];
 export const colorOf = (s, key) => {
   if (key === 'books') return 'var(--s7)';
@@ -146,16 +146,23 @@ export function lane(tr, mode) {
   return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : it?.title || tr.next_title || '', finished: items.length > 0 && n > items.length, lap: lapOf(tr, mode) };
 }
 
-// 進んだ範囲を言葉にする(続きカードの記録 1件)
+// 進んだ範囲を言葉にする(続きカードの記録 1件)。番号がある再生リストは「A03〜A05」、なければ「3〜5本目」
+export function spanText(tr, a, b) {
+  const x = labelOf(tr, a), y = labelOf(tr, b);
+  if (a === b) return x.text;
+  return x.code || y.code ? `${x.text}〜${y.text}` : `${a}〜${b}本目`;
+}
 export function moved(tr, l) {
   const { from_n: from, to_n: to } = l;
   if (from == null || to == null) return '';
   if (tr?.kind !== 'video') return from !== to ? `${from}→${to}` : '';
-  const end = l.t ? `${to}本目の${mmss(l.t)}まで` : '';
-  if (to === from) return end || `${from}本目の途中まで`;
-  if (to < from) return `${to}本目に戻した`;
   const total = tr.items?.length || 0;
-  const done = total && to > total ? `${from === total ? from : `${from}〜${total}`}本目(最後まで)` : from === to - 1 ? `${from}本目` : `${from}〜${to - 1}本目`;
+  const name = (n) => labelOf(tr, n).text;
+  const end = l.t ? `${name(to)}の${mmss(l.t)}まで` : '';
+  if (to === from) return end || `${name(from)}の途中まで`;
+  if (to < from) return `${name(to)}に戻した`;
+  const last = total && to > total ? total : to - 1;
+  const done = `${spanText(tr, Math.min(from, last), last)}${total && to > total ? '(最後まで)' : ''}`;
   return end ? `${done} → ${end}` : done;
 }
 
@@ -213,6 +220,8 @@ export function estMinutes(tr, from, to, { startT = 0, endT = null, speed = 1 } 
   for (let n = from; n <= to; n += 1) { const d = items[n - 1]?.d || avg; sec += n === to && endT != null ? Math.min(endT, d) : d; }
   return Math.max(1, Math.round(Math.max(0, sec - (startT || 0)) / speed / 60));
 }
+// 概算は5分きざみにそろえる(細かい数字を気にしなくていいように)
+export const roundMin = (m) => (m == null ? null : m >= 10 ? Math.round(m / 5) * 5 : m);
 // 測った時間なら、何本目まで見たはずか(半分以上入っていれば、その本まで見たとみなす)
 export function guessTo(tr, from, minutes, { startT = 0, speed = 1 } = {}) {
   const items = tr.items || [];
@@ -222,27 +231,72 @@ export function guessTo(tr, from, minutes, { startT = 0, speed = 1 } = {}) {
   return Math.min(items.length, Math.max(from, n - 1));
 }
 
-/* ---- 動画の題の中の番号(v8)。「（完全F17）」「part13」「#5」「第3回」などを取り出す ---- */
-export function codeOf(title) {
-  const t = String(title || '');
-  let m = t.match(/[（(【\[]\s*(?:完全|講義|第)?\s*([A-Z])[-‐ー]?(\d{1,3})\s*[）)】\]]/);
-  if (m) return { code: `${m[1]}${m[2]}`, letter: m[1], num: +m[2] };
-  m = t.match(/\b([A-Z])[-‐]?(\d{1,3})\b/);
-  if (m) return { code: `${m[1]}${m[2]}`, letter: m[1], num: +m[2] };
-  m = t.match(/part\s*\.?\s*(\d{1,3})/i) || t.match(/(?:#|＃|第|Lesson\s*|Day\s*|No\.?\s*)(\d{1,3})(?:回|話|講)?/i);
-  if (m) return { code: m[0].replace(/\s+/g, '').replace(/^＃/, '#'), num: +m[1] };
-  return null;
+/* ---- 動画の題の中の番号(v11) ----
+   「（完全A02）」「part13」「#5」「第3回」などを、再生リスト全体を見て決める。
+   どの動画にも同じ記号が付いている(「N1」「Part5」など)ときは番号とみなさず、「3本目」と出す */
+const WORDS_NUM = ['part', 'lesson', 'day', 'chapter', 'unit', 'vol', 'ep', 'episode', 'no'];
+const CODE_RE = [
+  /[(【[「]\s*(?:完全|講義|第)?\s*([A-Z])[-ー]?(\d{1,3})\s*[)】\]」]/,
+  /(?:^|[^A-Za-z0-9])([A-Z])-?(\d{1,3})(?![A-Za-z0-9])/,
+  ...WORDS_NUM.map((w) => new RegExp(`(?:^|[^A-Za-z])(${w})\\s*[.\\-]?\\s*(\\d{1,3})(?!\\d)`, 'i')),
+  /(#)\s*(\d{1,3})(?!\d)/,
+  /(第)\s*(\d{1,3})\s*(回|話|講|章|弾|夜|課)/,
+  /(その)\s*(\d{1,3})(?!\d)/,
+  /()(\d{1,3})\s*(回目|日目|時間目|限目|本目)/,
+  /^()(\d{1,3})(?=[.:_、)\]\s-])/,
+  /[(【[]()(\d{1,3})(?:\s*\/\s*\d{1,3})?[)】\]]/,
+  /()(\d{1,3})\s*$/,
+];
+const codeCache = new WeakMap();
+function codesOf(items) {
+  if (codeCache.has(items)) return codeCache.get(items);
+  const titles = items.map((x) => String(x.title || '').normalize('NFKC'));
+  let best = null;
+  CODE_RE.forEach((re) => {
+    const got = titles.map((t) => {
+      const m = t.match(re);
+      if (!m) return null;
+      const pre = m[1] || '', post = m[3] || (pre ? '' : '番');
+      return { text: `${pre}${m[2]}${post}`, pre, no: m[2], post, letter: /^[A-Z]$/.test(pre) ? pre : '', num: +m[2] };
+    });
+    const count = {};
+    got.forEach((c) => { if (c) count[c.text] = (count[c.text] || 0) + 1; });
+    const score = got.filter((c) => c && count[c.text] === 1).length; // どれだけ番号が重ならないか
+    const seen = new Set();
+    const list = got.map((c) => (c && !seen.has(c.text) && seen.add(c.text) ? c : null)); // かぶったら最初の1つだけ番号を残す
+    if (score > (best?.score || 0)) best = { score, list };
+  });
+  const out = best && best.score >= Math.max(2, items.length * 0.5) ? best.list : items.map(() => null);
+  codeCache.set(items, out);
+  return out;
+}
+// n 本目の呼び名。{text:'A02', pre:'A', no:'02', post:'', code:true} / 番号がなければ {text:'3本目', no:'3', post:'本目'}
+export function labelOf(tr, n) {
+  const items = tr?.items || [];
+  const i = Math.min(Math.max(1, n || 1), Math.max(1, items.length)) - 1;
+  const c = items.length ? codesOf(items)[i] : null;
+  return c ? { ...c, code: true } : { text: `${i + 1}本目`, pre: '', no: String(i + 1), post: '本目', letter: '', num: i + 1, code: false };
+}
+export const hasCodes = (tr) => (tr?.items || []).length > 0 && codesOf(tr.items).some(Boolean);
+// 一覧で飛べる見出し: A・B・C… のように分かれていればその記号、なければ10本ごと
+export function jumpsOf(tr) {
+  const items = tr.items || [];
+  const letters = [];
+  items.forEach((x, i) => { const l = labelOf(tr, i + 1).letter; if (l && !letters.some((y) => y.text === l)) letters.push({ text: l, n: i + 1 }); });
+  if (letters.length > 1) return letters;
+  if (items.length <= 15) return [];
+  return Array.from({ length: Math.ceil(items.length / 10) }, (_, i) => ({ text: `${i * 10 + 1}〜`, n: i * 10 + 1 }));
 }
 // いまの動画の「区切りの中での位置」: FP の講義なら F=6つめの章(相続)の 17/22 本目
 export function sectionOf(s, tr, n) {
-  const it = tr.items?.[Math.min(tr.items.length, n || 1) - 1];
-  const c = codeOf(it?.title);
-  if (!c) return null;
-  if (!c.letter) return { ...c };
-  const same = tr.items.filter((x) => codeOf(x.title)?.letter === c.letter);
-  const at = same.findIndex((x) => x.n === it.n) + 1;
-  const ch = s.subjects.find((x) => x.id === tr.subject_id)?.chapters?.[c.letter.charCodeAt(0) - 65];
-  return { ...c, at, of: same.length, chapter: ch?.name?.replace(/^\d+[.．、\s]*/, '') || '' };
+  const c = labelOf(tr, n);
+  if (!c.letter) return null;
+  const same = tr.items.map((x, i) => labelOf(tr, i + 1)).filter((x) => x.letter === c.letter);
+  if (same.length === tr.items.length) return null;
+  const chapters = s.subjects.find((x) => x.id === tr.subject_id)?.chapters || [];
+  const own = tr.items[Math.min(tr.items.length, n || 1) - 1]?.chapter_id;
+  const ch = chapters.find((x) => x.id === own) || (jumpsOf(tr).length === chapters.length ? chapters[c.letter.charCodeAt(0) - 65] : null);
+  return { letter: c.letter, at: same.findIndex((x) => x.text === c.text) + 1, of: same.length, chapter: ch?.name?.replace(/^\d+[.．、\s]*/, '') || '' };
 }
 
 /* ---- 教材ごとの合計(v10): 細かい記録を見なくても「この教材にどれだけ」が分かる ---- */

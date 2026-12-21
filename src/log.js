@@ -24,7 +24,7 @@ function Row({ s, e, open }) {
   return html`<div><button class="mini" onClick=${go} aria-expanded=${many ? more : undefined}>
     <span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>
     <span class="grow"><span class="ttl">${nameOf(s, e.key)}</span>
-      <span class="fine"><span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag listen">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}${many ? html`<span class="mtag lap">${e.group.length}回分の合計</span>` : ''}</span>
+      <span class="fine"><span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}${many ? html`<span class="mtag lap">${e.group.length}回分の合計</span>` : ''}</span>
       ${note && html`<span class="fine note">「${note}」</span>`}</span>
     <span class="when num">${fmtMin(e.min)}</span></button>
     ${many && more && html`<div class="sub9">${e.group.map((x) => html`<${Row} key=${x.r.id} s=${s} e=${x} open=${open} />`)}</div>`}</div>`;
@@ -101,7 +101,7 @@ function Calendar({ s, all, anchor, t, goal, onDay }) {
           <span class="cal8-dots">${x ? [...x.keys].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => html`<i key=${k} style=${{ background: colorOf(s, k) }}></i>`) : ''}</span>
           ${x && html`<small class="num">${x.min >= 60 ? `${Math.floor(x.min / 60)}h${Math.round(x.min % 60) ? Math.round(x.min % 60) : ''}` : `${Math.round(x.min)}m`}</small>`}</button>`;
       })}</div>
-    <p class="fine">花まるは、集中の時間が1日の目標(${fmtMin(goal.day)})に届いた日。</p></div>`;
+    <p class="fine">黄色は、集中の時間が1日の目標(${fmtMin(goal.day)})に届いた日です。</p></div>`;
 }
 
 // 1日平均・いちばんやった日
@@ -138,7 +138,7 @@ export function LogView({ s, open }) {
   const rec = list.filter((e) => e.r && (e.hobby ? kind === 'all' : ok(e)));
   return html`<div>
     <div class="seg top-seg" role="group" aria-label="期間">${[['day', '日'], ['week', '週'], ['month', '月'], ['year', '年'], ['all', '全部']].map(([k, l]) => html`<button key=${k} class=${unit === k ? 'on' : ''} aria-pressed=${unit === k} onClick=${() => setUnit(k)}>${l}</button>`)}</div>
-    <section class="card rep">
+    <section class="rep">
       <div class="pnav"><button class="iconbtn flip" disabled=${unit === 'all'} onClick=${() => setAnchor(shift(unit, anchor, -1))} aria-label="前へ"><${Icon} name="right" /></button>
         <b class="grow">${periodLabel(unit, anchor, t)}</b>
         <button class="iconbtn" disabled=${unit === 'all' || shift(unit, anchor, 1) > t} onClick=${() => setAnchor(shift(unit, anchor, 1))} aria-label="次へ"><${Icon} name="right" /></button></div>
@@ -151,14 +151,13 @@ export function LogView({ s, open }) {
       <div class="chips center-chips" role="group" aria-label="分け方">${[['subject', '科目ごと'], ['track', '教材ごと']].map(([k, l]) => html`<button key=${k} class=${'chip' + (by === k ? ' on' : '')} aria-pressed=${by === k} onClick=${() => setBy(k)}>${l}</button>`)}</div>
     </section>
 
-    ${unit === 'month' && html`<section class="card"><h3><span class="dot"></span>カレンダー</h3><${Calendar} s=${s} all=${all} anchor=${anchor} t=${t} goal=${goal} onDay=${(d) => { setUnitS('day'); setAnchor(d); window.scrollTo(0, 0); }} /></section>`}
+    ${unit === 'month' && html`<section class="sec"><h3>カレンダー</h3><${Calendar} s=${s} all=${all} anchor=${anchor} t=${t} goal=${goal} onDay=${(d) => { setUnitS('day'); setAnchor(d); window.scrollTo(0, 0); }} /></section>`}
     ${unit !== 'day' && html`<${Stats} list=${shown} unit=${unit} anchor=${anchor} t=${t} />`}
-    ${data && html`<section class="card"><h3><span class="dot"></span>${unit === 'year' ? '月ごと' : '日ごと'}</h3><${StackChart} data=${data} series=${seriesOf(s)} />
+    ${data && html`<section class="sec"><h3>${unit === 'year' ? '月ごと' : '日ごと'}</h3><${StackChart} data=${data} series=${seriesOf(s)} />
       ${unit === 'week' && html`<button class="g7-b" onClick=${() => open({ type: 'goal' })} aria-label="目標を変える"><div class="gl"><span>目標</span><span class="bar"><i style=${{ width: `${Math.min(100, (focus / goal.week) * 100)}%` }}></i></span><b class="num">${fmtMin(focus)}<small> / ${fmtMin(goal.week)}</small></b></div></button><p class="fine">目標に数えるのは「集中」だけです。</p>`}
       ${cmp?.ready && html`<p class="fine">直近30日 ${fmtMin(cmp.now)} ／ その前の30日 ${fmtMin(cmp.before)}</p>`}</section>`}
 
-    <section class="card"><h3><span class="dot"></span>やったこと
-      <button class="link more-link" onClick=${() => open({ type: 'new' })}>記録を足す</button></h3>
+    <section class="sec"><h3>やったこと</h3>
       ${rec.length ? html`<${RecordList} s=${s} list=${rec.slice(-60)} open=${open} withDay=${true} />` : html`<p class="empty">この期間の記録はありません。</p>`}
       ${rec.length > 60 && html`<p class="fine">新しい60件を出しています。</p>`}
     </section>

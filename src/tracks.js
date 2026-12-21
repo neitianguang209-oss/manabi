@@ -1,9 +1,9 @@
-// 教材(きょうの画面)。1行にたたんでおき、押すと開く。上で選んだ見方(集中 / ながら)の続きを出す
+// 教材まわりの共通の部品: 進み具合・絵・始めるボタン・動画を選ぶ窓
 import React, { useState } from 'react';
-import { html, today, daysBetween, dateShort, Sheet } from './core.js';
+import { html, today, daysBetween, Sheet } from './core.js';
 import { Icon } from './icons.js';
-import * as store from './store.js';
-import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast, lastUsed, lapLine } from './logic.js';
+import { lane, shortTitle, countStates, colorOf, forecast, lapLine, labelOf } from './logic.js';
+import { ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
 import { vidOf } from './player.js';
@@ -87,23 +87,19 @@ export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {
   return html`<button class=${cls} aria-label=${label} onClick=${() => { begin(); open({ type: 'timer', key: tr.id }); }}>${children}</button>`;
 }
 
-const agoLabel = (u, t) => {
-  if (!u) return '';
-  if (u === '9') return 'いま';
-  const d = u.length > 10 ? jstDay(u) : u;
-  const n = daysBetween(d, t);
-  return n <= 0 ? '今日' : n === 1 ? '昨日' : n < 14 ? `${n}日前` : md(d);
-};
-const jstDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date(iso));
-export const usedLabel = (s, u) => agoLabel(u, today());
+// 「次はここ」を短く: 動画は番号、本はページ
+export function placeText(tr, mode) {
+  if (isVideo(tr)) { const p = lane(tr, mode); return p.finished ? '完走' : labelOf(tr, p.n || 1).text; }
+  const { page } = bookPlace(tr);
+  if (page) return WORDS[tr.id] ? `No.${page}` : `p.${page}`;
+  return tr.next_title ? shortTitle(tr.next_title) : 'はじめ';
+}
 
 // 動画の一覧(好きな動画から流す)
-export function ItemsSheet({ s, tr, mode, onClose, open }) {
-  const cur = lane(tr, mode).n || 1;
-  const scroll = (el) => { if (el && !el.dataset.at) { el.dataset.at = 1; const on = el.querySelector('.on'); if (on) el.scrollTop = on.offsetTop - el.offsetTop - 60; } };
-  return html`<${Sheet} title=${tr.name} onClose=${onClose}>
-    <div class="picklist tall" ref=${scroll}>${tr.items.map((it) => html`<button key=${it.n} class=${'pick vid' + (it.n === cur ? ' on' : '')} onClick=${() => open({ type: 'item', id: tr.id, n: it.n, mode })}>
-      <span class="thumb s"><img src=${`https://i.ytimg.com/vi/${vidOf(it.url)}/default.jpg`} alt="" loading="lazy" /></span>
-      <span class="grow"><b class="num">${it.n}本目</b>${it.n === cur ? html`<small class="pl-tag">次はここ</small>` : ''}<span>${shortTitle(it.title)}</span></span>${it.d && html`<span class="len num">${mmss(it.d)}</span>`}</button>`)}</div>
+export function ItemsSheet({ tr, mode, onClose, open }) {
+  const p = lane(tr, mode);
+  return html`<${Sheet} title="動画を選ぶ" onClose=${onClose}>
+    <p class="fine">${tr.name} ・ ${MODE[mode]}</p>
+    <${ItemList} tr=${tr} cur=${p.finished ? 0 : p.n || 1} onPick=${(n) => open({ type: 'item', id: tr.id, n, mode })} />
   <//>`;
 }

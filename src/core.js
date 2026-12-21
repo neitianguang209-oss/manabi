@@ -136,6 +136,9 @@ export const weekStart = (s) => {
 };
 export const addDays = (s, n) => new Date(toUTC(s) + n * 864e5).toISOString().slice(0, 10);
 
+// 登録の画面は、窓ではなくページとして出す(page)
+export const Frame = ({ page, title, onClose, children }) => (page ? html`<div class="page">${children}</div>` : html`<${Sheet} title=${title} onClose=${onClose}>${children}<//>`);
+
 export function Sheet({ title, onClose, children }) {
   React.useEffect(() => {
     document.body.classList.add('noscroll');
@@ -158,8 +161,8 @@ export function Fold({ id, title, right, count, open: defOpen = true, tc, childr
     setOpen(next);
     lsSet(FOLD_KEY, JSON.stringify({ ...lsJson(FOLD_KEY, {}), [id]: next }));
   };
-  return html`<section class=${'card fold' + (open ? ' open' : '')} style=${tc ? { '--tc': tc } : null}>
-    <div class="fold-h"><button class="fold-t" aria-expanded=${open} onClick=${toggle}><span class="dot"></span><span class="grow">${title}${count != null && html`<small class="num">${count}</small>`}</span><span class="chev" aria-hidden="true"></span></button>${right}</div>
+  return html`<section class=${'fold' + (open ? ' open' : '')} style=${tc ? { '--tc': tc } : null}>
+    <div class="fold-h"><button class="fold-t" aria-expanded=${open} onClick=${toggle}><span class="grow">${title}${count != null && html`<small class="num">${count}</small>`}</span><span class="chev" aria-hidden="true"></span></button>${right}</div>
     ${open && html`<div class="fold-b">${children}</div>`}
   </section>`;
 }

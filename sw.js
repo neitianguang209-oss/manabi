@@ -1,9 +1,9 @@
 // Service Worker(手書き・ビルド不要)。全パスは相対。アプリを更新して公開するたび CACHE_NAME の数字を上げる
-const CACHE_NAME = 'manabi-v14';
+const CACHE_NAME = 'manabi-v15';
 const APP_SHELL = [
   './', './index.html', './aikotoba.js', './manifest.json', './styles.css',
   './src/main.js', './src/core.js', './src/icons.js', './src/outbox.js', './src/store.js', './src/logic.js',
-  './src/parts.js', './src/today.js', './src/tracks.js', './src/progress.js', './src/log.js', './src/sheets.js', './src/plan.js', './src/player.js', './src/setup.js', './src/record.js', './src/book.js',
+  './src/parts.js', './src/today.js', './src/tracks.js', './src/progress.js', './src/log.js', './src/sheets.js', './src/plan.js', './src/player.js', './src/setup.js', './src/record.js', './src/book.js', './src/items.js', './src/shelf.js',
   './icons/icon-192.png', './icons/icon-180.png', './icons/favicon-32.png',
 ].map((p) => new URL(p, self.registration.scope).toString());
 const INDEX_URL = new URL('./index.html', self.registration.scope).toString();

@@ -1,8 +1,9 @@
 // 下から出る入力の窓
 import React, { useState } from 'react';
-import { html, today, uuid, Sheet } from './core.js';
+import { html, today, uuid, Sheet, Frame, daysBetween, dateJa } from './core.js';
 import * as store from './store.js';
-import { itemState, STATE_LABEL, goalOf, chapterPassed, mmss } from './logic.js';
+import { itemState, STATE_LABEL, goalOf, chapterPassed, mmss, labelOf } from './logic.js';
+import { REVIEW_DAYS } from './plan.js';
 import { MODE, startTrack } from './parts.js';
 import { Switcher, TimePick, DayPick } from './record.js';
 import { bookOf, withBook, findByIsbn, normalizeIsbn, BookCover } from './book.js';
@@ -19,7 +20,7 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
   const set = !!tr.mastered?.[n];
   const master = () => store.master(tr.id, n, !set).then(() => toast({ text: set ? '印を外しました' : '身についた印を付けました' })).catch((err) => toast({ text: err.message }));
   const jump = async (mode) => {
-    try { await store.progressTrack({ id: tr.id, next_n: n, mode, quiet: true }); onClose(); toast({ text: `${MODE[mode]}は${n}本目からにしました` }); } catch (err) { toast({ text: err.message }); }
+    try { await store.progressTrack({ id: tr.id, next_n: n, mode, quiet: true }); onClose(); toast({ text: `${MODE[mode]}は${labelOf(tr, n).text}からにしました` }); } catch (err) { toast({ text: err.message }); }
   };
   // この動画から流す: ながらは「次はここ」も動かす。集中は見直しかもしれないので場所は動かさない
   const begin = async (md) => {
@@ -27,13 +28,13 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
     if (md === 'listen') { try { await store.progressTrack({ id: tr.id, next_n: n, mode: md, quiet: true }); } catch { /* 場所は記録するときに直せる */ } }
     startTrack(tr, md, toast);
   };
-  return html`<${Sheet} title=${`${n}本目`} onClose=${onClose}>
+  return html`<${Sheet} title=${labelOf(tr, n).text} onClose=${onClose}>
     <div class="form">
       <p class="pre">${it.title}</p>
-      <p class="muted">${it.d ? `${mmss(it.d)} ・ ` : ''}今の状態：<b>${STATE_LABEL[st]}</b>${byQuiz ? '(章の問題で合格)' : ''}</p>
+      <p class="fine">${n}/${tr.items.length}本目 ・ ${it.d ? `${mmss(it.d)} ・ ` : ''}<b>${STATE_LABEL[st]}</b>${byQuiz ? '(章の問題で合格)' : ''}</p>
       ${it.url && html`<div class="btnrow">${[['focus', '集中して見る'], ['listen', 'ながらで聞く']].map(([k, l]) => html`<a key=${k} class=${'btn' + (mode === k ? ' primary' : '')} href=${it.url} target="_blank" rel="noopener" onClick=${() => begin(k)}>${l}</a>`)}</div>`}
       ${it.url && open && html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n })}>アプリでこの動画から見る(${speedOf(tr)}倍)</button>`}
-      ${!byQuiz && html`<button class=${'btn' + (set ? ' on' : '')} onClick=${master}>${set ? '✓ 身についた(押して外す)' : '身についた印を付ける'}</button>`}
+      ${!byQuiz && html`<button class=${'btn' + (set ? ' on' : '')} onClick=${master}>${set ? '身についた(押して外す)' : '身についた印を付ける'}</button>`}
       <button class="btn" onClick=${() => jump('focus')}>集中の「次はここ」にする</button>
       <button class="btn" onClick=${() => jump('listen')}>ながらの「次はここ」にする</button>
     </div>
@@ -62,7 +63,6 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
   return html`<${Sheet} title=${isNew ? '記録する' : '記録を直す'} onClose=${onClose}>
     ${pick && html`<${Switcher} s=${s} id="" mode=${v.mode} open=${open} />`}
     <form class="form" onSubmit=${save}>
-      ${isNew && (v.kind === 'book' || v.kind === 'drill') && open && html`<button type="button" class="btn wide" onClick=${() => open({ type: 'book', subject_id: v.subject_id })}>バーコードで読む(表紙とページ数が入ります)</button>`}
       <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${s.subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
       <${TimePick} auto=${0} value=${Number(v.minutes) || 0} onChange=${(m) => setV({ ...v, minutes: m || '' })} />
       <${DayPick} day=${v.day} onChange=${(d) => setV({ ...v, day: d })} />
@@ -71,6 +71,42 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
       <label>ひとこと<input value=${v.note} onChange=${up('note')} /></label>
       <button class="btn primary">保存する</button>
       ${!isNew && html`<button type="button" class="btn danger" onClick=${remove}>この記録を消す</button>`}
+    </form>
+  <//>`;
+}
+
+// 今日から n か月後の同じ日(その日がない月は月末)
+const monthsLater = (n) => {
+  const [y, m, d] = today().split('-').map(Number);
+  const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+};
+// 目標日: 1回押すか、日付を選ぶ。その場で残り日数が出る
+export function DateQuick({ value, onChange }) {
+  const left = value ? daysBetween(today(), value) : null;
+  return html`<div class="dq"><label>目標日(受ける日)<input type="date" value=${value || ''} onChange=${(e) => onChange(e.target.value)} /></label>
+    <div class="chips wrap" role="group" aria-label="すぐ選ぶ">${[[1, '1か月後'], [2, '2か月後'], [3, '3か月後'], [6, '半年後'], [12, '1年後']].map(([n, l]) => html`<button type="button" key=${n} class=${'chip' + (value === monthsLater(n) ? ' on' : '')} onClick=${() => onChange(monthsLater(n))}>${l}</button>`)}</div>
+    ${left != null && html`<p class="dq-r">${left > 0 ? html`${dateJa(value)}まで あと<b class="num">${left}</b>日` : left === 0 ? '今日が目標日です' : `${-left}日過ぎています`}</p>`}</div>`;
+}
+export function ExamSheet({ s, sub, onClose, toast }) {
+  const [d, setD] = useState(sub.exam_date || '');
+  const left = d ? daysBetween(today(), d) : null;
+  const tr = s.tracks.find((x) => x.subject_id === sub.id && x.kind === 'video' && x.items?.length);
+  const rest = tr ? Math.max(0, tr.items.length - (tr.next_n || 1) + 1) : 0;
+  const days = left - REVIEW_DAYS;
+  const put = async (v) => {
+    try {
+      await store.saveSubject({ ...sub, exam_date: v || '', hidden: false });
+      onClose();
+      toast({ text: v ? `目標日を${dateJa(v)}にしました` : '目標日を外しました', undo: () => store.saveSubject({ ...sub, exam_date: sub.exam_date || '', hidden: false }).catch((err) => toast({ text: err.message })) });
+    } catch (err) { toast({ text: err.message }); }
+  };
+  return html`<${Sheet} title=${`${sub.name}の目標日`} onClose=${onClose}>
+    <form class="form" onSubmit=${(e) => { e.preventDefault(); if (d) put(d); else toast({ text: '日付を選んでください' }); }}>
+      <${DateQuick} value=${d} onChange=${setD} />
+      ${rest > 0 && left > 0 && html`<p class="hint">${days > 0 ? html`動画は残り${rest}本。<b>1日${Math.ceil(rest / days)}本</b>なら、過去問の2週間を残して見終わります。` : html`動画は残り${rest}本。過去問の2週間を残せないので、<b>1日${Math.ceil(rest / left)}本</b>で目標日ちょうどです。`}</p>`}
+      <button class="btn primary">この日にする</button>
+      ${sub.exam_date && html`<button type="button" class="btn" onClick=${() => put('')}>目標日を外す</button>`}
     </form>
   <//>`;
 }
@@ -87,14 +123,14 @@ export function GoalSheet({ s, onClose, toast }) {
     <form class="form" onSubmit=${save}>
       <label>1日(分)<input type="number" inputmode="numeric" min="1" value=${v.day} onChange=${(e) => setV({ ...v, day: e.target.value })} /></label>
       <label>1週間(分)<input type="number" inputmode="numeric" min="1" value=${v.week} onChange=${(e) => setV({ ...v, week: e.target.value })} /></label>
-      <p class="fine">数えるのは、資格・英語などを集中して勉強した時間です(ながら・趣味・読書は別)。</p>
+      <p class="fine">数えるのは集中した時間だけです。ながら・趣味・読書は入りません。</p>
       <button class="btn primary">保存する</button>
     </form>
   <//>`;
 }
 
 // 続きカードを足す・直す。動画は再生リストの URL を貼ると中身を読み込む(複数なら順につなぐ)
-export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) {
+export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) {
   const isNew = !tr.id;
   const [v, setV] = useState({ name: tr.name || '', subject_id: tr.subject_id || subjectId || subjects[0]?.id || '', kind: tr.kind || 'video', source_url: tr.source_url || '' });
   const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : 'yt'));
@@ -169,35 +205,36 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, open }) 
         if (how !== howOf(s, a.id)) await store.savePref('study_setup', withTrackHow(s, a.id, how));
         if (speed !== speedOf(tr)) await store.setSpeed(a.id, speed);
       }
-      onClose();
-      toast({ text: hidden ? '一覧から外しました' : '保存しました' });
+      onClose(a.id);
+      toast({ text: hidden ? '一覧から外しました' : isNew ? `「${name}」を登録しました` : '保存しました', ...(hidden ? { undo: () => store.saveTrack({ ...a, hidden: false }).catch((err) => toast({ text: err.message })) } : {}) });
     } catch (err) { toast({ text: err.message }); }
   };
-  return html`<${Sheet} title=${isNew ? '教材・動画を足す' : tr.name} onClose=${onClose}>
+  const subjectBox = html`<label key="subject">科目<select value=${v.subject_id} onChange=${up('subject_id')}>${subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>`;
+  const nameBox = html`<label key="name">名前${isNew && v.kind === 'video' ? '(空なら動画の題)' : ''}<input value=${v.name} onChange=${up('name')} placeholder=${v.kind === 'video' ? '例：英語フレーズの聞き流し' : v.kind === 'book' ? '例：みんなが欲しかった FPの教科書' : v.kind === 'drill' ? '例：みんなが欲しかった FPの問題集' : '例：FP2級過去問道場'} /></label>`;
+  const urlBox = html`<label key="url">${v.kind === 'video' ? 'YouTube の URL(動画か再生リスト。いくつでも)' : 'リンク(なくてよい)'}
+        <textarea rows=${v.kind === 'video' ? 3 : 1} value=${v.source_url} onChange=${up('source_url')} placeholder=${v.kind === 'video' ? 'https://youtu.be/…' : 'https://…'}></textarea></label>`;
+  return html`<${Frame} page=${page} title=${isNew ? '教材を登録' : '教材を直す'} onClose=${onClose}>
     <div class="form">
-      <div class="chips wrap">${Object.entries(KIND).map(([k, l]) => html`<button type="button" key=${k} class=${'chip' + (v.kind === k ? ' on' : '')} onClick=${() => setV({ ...v, kind: k })}>${l}</button>`)}</div>
-      <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
+      ${!isNew && html`<label>種類<select value=${v.kind} onChange=${up('kind')}>${Object.entries(KIND).map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></label>`}
       ${!isNew && v.kind === 'video' && html`<div class="form-sec"><label>この教材に動画を足す<textarea rows="2" value=${more} onChange=${(e) => setMore(e.target.value)} placeholder="動画か再生リストの URL(いくつでも)"></textarea></label>
         <button type="button" class="btn wide" disabled=${busy || !more.trim()} onClick=${addMore}>${busy ? '読み込み中…' : '足す(いまの続きはそのまま)'}</button></div>`}
-      <label>名前${isNew && v.kind === 'video' ? '(空なら動画の題が入ります)' : ''}<input value=${v.name} onChange=${up('name')} placeholder=${v.kind === 'video' ? '例：英語フレーズの聞き流し' : v.kind === 'book' ? '例：みんなが欲しかった FPの教科書' : v.kind === 'drill' ? '例：みんなが欲しかった FPの問題集' : '例：FP2級過去問道場'} /></label>
-      <label>${v.kind === 'video' ? 'YouTube の URL(動画でも再生リストでも。1行に1つ、いくつでも)' : 'リンク(なくてよい)'}
-        <textarea rows="3" value=${v.source_url} onChange=${up('source_url')} placeholder="https://youtu.be/…"></textarea></label>
+      ${isNew && v.kind === 'video' ? [urlBox, nameBox, subjectBox] : isNew ? [nameBox, urlBox, subjectBox] : [subjectBox, nameBox, urlBox]}
       ${!isNew && (v.kind === 'book' || v.kind === 'drill') && html`<div class="form-sec book-found"><${BookCover} b=${bk} /><div class="grow">
         <div class="row-in"><input value=${bk.isbn} inputmode="numeric" onChange=${(e) => setBk({ ...bk, isbn: e.target.value })} placeholder="ISBN(本の裏の978…)" aria-label="ISBN" /><button type="button" class="btn" disabled=${busy} onClick=${lookIsbn}>表紙を出す</button></div>
         <label>ページ数<input type="number" inputmode="numeric" value=${bk.pages || ''} onChange=${(e) => setBk({ ...bk, pages: e.target.value })} placeholder="進み具合の帯に使います" /></label></div></div>`}
       ${v.kind === 'video' && html`<div class="form-sec"><p class="fine">この動画の開き方</p>
         <div class="seg">${[['yt', 'YouTubeへ飛ぶ'], ['app', 'アプリの中で流す']].map(([k, l]) => html`<button type="button" key=${k} class=${how === k ? 'on' : ''} aria-pressed=${how === k} onClick=${() => setHow(k)}>${l}</button>`)}</div>
-        ${how === 'app' ? html`<p class="fine">広告が出ます(iPhone・iPad は「広告なしにする」で Premium をつなげます)。速さは流す前に決められ、次の本でも変わりません。</p>
+        ${how === 'app' ? html`<p class="fine">広告が出ます。速さは流す前に決められ、次の動画でも変わりません。</p>
           <div class="chips wrap" role="group" aria-label="速さ">${SPEEDS.map((v2) => html`<button type="button" key=${v2} class=${'chip' + (speed === v2 ? ' on' : '')} aria-pressed=${speed === v2} onClick=${() => setSpeedV(v2)}>${v2}倍</button>`)}</div>`
-          : html`<p class="fine">広告なしで見たいならこちら。速さは YouTube 側で選びます(戻ったとき「どこまで見た？」が出ます)。</p>`}</div>`}
+          : html`<p class="fine">戻ってきたときに「どこまで見た？」が出ます。</p>`}</div>`}
       ${v.kind === 'video' && html`<button type="button" class="btn" onClick=${fetchLists} disabled=${busy}>${busy ? '読み込み中…' : isNew ? '先に中身を確かめる' : '上の URL を全部読み込み直す'}</button>`}
       ${lists && html`<div>${lists.map((l, i) => html`<div class="chrow" key=${l.list}><span class="grow">${l.title || l.list}<br /><span class="fine">${l.items.length}本</span></span>
         ${chapters.length > 0 && !l.single && html`<select value=${l.chapter_id} aria-label="当てる章" onChange=${(e) => setLists(lists.map((x, j) => (j === i ? { ...x, chapter_id: e.target.value } : x)))}>
           <option value="">章なし</option>${chapters.map((c) => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}</select>`}</div>`)}
         <p class="fine">全${lists.reduce((a, l) => a + l.items.length, 0)}本。章を当てると、その章の動画を見終わったとき「読んだ」が付きます。</p></div>`}
       ${!isNew && tr.items?.length > 0 && !lists && html`<p class="fine">いまの中身：${tr.items.length}本(読み込み直しても、次の番号はそのまま)</p>`}
-      <button class="btn primary" onClick=${() => save()} disabled=${busy}>${busy ? '読み込み中…' : isNew ? '追加する' : '保存する'}</button>
-      ${!isNew && html`<button type="button" class="btn danger" onClick=${() => save(true)}>このカードを一覧から外す(記録は残る)</button>`}
+      <button class="btn primary" onClick=${() => save()} disabled=${busy}>${busy ? '読み込み中…' : isNew ? '登録する' : '保存する'}</button>
+      ${!isNew && html`<button type="button" class="btn danger" onClick=${() => save(true)}>この教材を一覧から外す(記録は残る)</button>`}
     </div>
   <//>`;
 }
@@ -242,16 +279,17 @@ export function EditSubject({ sub, onClose, toast, s }) {
       ${isNew && html`<div class="chips wrap" role="group" aria-label="よくある資格">${PRESET_SUBJECTS.filter((x) => !s.subjects.some((y) => y.name.includes(x))).map((x) => html`<button type="button" key=${x} class=${'chip' + (v.name === x ? ' on' : '')} onClick=${() => setV({ ...v, name: x })}>${x}</button>`)}</div>`}
       <label>資格・科目の名前<input value=${v.name} onChange=${up('name')} placeholder="例：日商簿記2級" /></label>
       ${isNew && html`<div class="seg">${[['next', 'これから取りたい'], ['now', 'いま勉強する']].map(([k, l]) => html`<button type="button" key=${k} class=${status === k ? 'on' : ''} aria-pressed=${status === k} onClick=${() => setStatus(k)}>${l}</button>`)}</div>`}
-      ${isNew && html`<div class="chips wrap">${[['chapters', '章を進める'], ['daily', '毎日少しずつ']].map(([k, l]) => html`<button type="button" key=${k} class=${'chip' + (v.kind === k ? ' on' : '')} onClick=${() => setV({ ...v, kind: k })}>${l}</button>`)}</div>`}
-      <label>呼び名(集中①・長期など)<input value=${v.tag} onChange=${up('tag')} /></label>
-      <div class="two"><label>始める日<input type="date" value=${v.start_date} onChange=${up('start_date')} /></label><label>目標日(受検日)<input type="date" value=${v.exam_date} onChange=${up('exam_date')} /></label></div>
-      <label>目標の勉強時間(時間。なくてよい)<input type="number" inputmode="numeric" value=${v.hours} onChange=${up('hours')} placeholder=${HOURS_HINT[Object.keys(HOURS_HINT).find((k) => v.name.includes(k))] || '例：150'} /></label>
-      ${v.kind === 'chapters' && html`<label>章(1行に1つ。目次を貼れます)<textarea rows="9" value=${v.chapters} onChange=${up('chapters')}></textarea></label>`}
-      <label>勉強のしかた(1行に1つ。後ろに1日の目安の分を入れられます)
-        <textarea rows="4" value=${v.ways} onChange=${up('ways')} placeholder=${'例：\n動画 30\n単語 15\n文法 15'}></textarea></label>
-      <div class="chips wrap" role="group" aria-label="やり方を足す">${PRESET_WAYS.filter((w) => !parseWays(v.ways).some((x) => x.name === w)).map((w) => html`<button type="button" key=${w} class="chip" onClick=${() => setV({ ...v, ways: (v.ways.trim() ? v.ways.trim() + '\n' : '') + w })}>＋${w}</button>`)}</div>
-      <p class="fine">「きょう」の画面でこの科目の上に並び、押すとそのやり方で時間を測れます。記録にもやり方が付きます。</p>
-      <label>教材<textarea rows="2" value=${v.material} onChange=${up('material')}></textarea></label>
+      <${DateQuick} value=${v.exam_date} onChange=${(d) => setV({ ...v, exam_date: d })} />
+      ${v.kind === 'chapters' && html`<label>章(1行に1つ。目次を貼れます)<textarea rows=${isNew ? 4 : 7} value=${v.chapters} onChange=${up('chapters')}></textarea></label>`}
+      <details class="more"><summary>くわしい設定</summary><div class="form">
+        ${isNew && html`<label>進め方<select value=${v.kind} onChange=${up('kind')}><option value="chapters">章を進める</option><option value="daily">毎日少しずつ</option></select></label>`}
+        <div class="two"><label>始める日<input type="date" value=${v.start_date} onChange=${up('start_date')} /></label>
+          <label>目標の時間<input type="number" inputmode="numeric" value=${v.hours} onChange=${up('hours')} placeholder=${HOURS_HINT[Object.keys(HOURS_HINT).find((k) => v.name.includes(k))] || '例：150(時間)'} /></label></div>
+        <label>呼び名(「趣味」と入れると、勉強の時間に数えません)<input value=${v.tag} onChange=${up('tag')} placeholder="例：集中①・長期" /></label>
+        <label>勉強のしかた(1行に1つ。後ろに1日の目安の分)
+          <textarea rows="4" value=${v.ways} onChange=${up('ways')} placeholder=${'例：\n動画 30\n単語 15\n文法 15'}></textarea></label>
+        <div class="chips wrap" role="group" aria-label="やり方を足す">${PRESET_WAYS.filter((w) => !parseWays(v.ways).some((x) => x.name === w)).map((w) => html`<button type="button" key=${w} class="chip" onClick=${() => setV({ ...v, ways: (v.ways.trim() ? v.ways.trim() + '\n' : '') + w })}>＋${w}</button>`)}</div>
+        <label>教材のメモ<textarea rows="2" value=${v.material} onChange=${up('material')}></textarea></label></div></details>
       <button class="btn primary">保存する</button>
       ${!isNew && html`<button type="button" class="btn danger" onClick=${() => save(null, true)}>この科目を一覧から外す(記録は残る)</button>`}
     </form>

@@ -1,7 +1,7 @@
 // 参考書・問題集をバーコードで足す(v8)。読書記録と同じ読み取り(html5-qrcode)と調べ先(openBD → 国会図書館 → Google)。
 // 本の情報(表紙・ページ数・ISBN)は hub_prefs.study_setup.tracks[教材id].book に置く(全端末で同じ)
 import React, { useEffect, useRef, useState } from 'react';
-import { html, Sheet } from './core.js';
+import { html, Frame } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { setupOf } from './setup.js';
@@ -51,11 +51,11 @@ async function fromOpenBd(isbn) {
     pages: parseInt((det.Extent || []).find((x) => x.ExtentType === '11')?.ExtentValue, 10) || 0,
   };
 }
-async function fromNdl(params, again = true) {
+async function fromNdl(params, again = 2) {
   const res = await withTimeout(fetch(`${NDL}?${new URLSearchParams(params)}`), 12000);
-  // 混み合っているときは少し待って1回だけやり直す
-  if (res.status === 429 && again) { await new Promise((ok) => setTimeout(ok, 1500)); return fromNdl(params, false); }
-  if (!res.ok) return [];
+  // 混み合っているときは少し待ってやり直す(2回まで)
+  if (res.status === 429 && again) { await new Promise((ok) => setTimeout(ok, again === 2 ? 1500 : 3500)); return fromNdl(params, again - 1); }
+  if (!res.ok) throw new Error('busy');
   const xml = new DOMParser().parseFromString(await res.text(), 'application/xml');
   const DC = 'http://purl.org/dc/elements/1.1/', DCNDL = 'http://ndl.go.jp/dcndl/terms/', XSI = 'http://www.w3.org/2001/XMLSchema-instance';
   return [...xml.getElementsByTagName('item')].map((it) => {
@@ -65,12 +65,12 @@ async function fromNdl(params, again = true) {
     const typed = (type) => ids.find((x) => x.getAttributeNS(XSI, 'type') === type)?.textContent.trim() || '';
     const isbn = normalizeIsbn(typed('dcndl:ISBN13') || typed('dcndl:ISBN'));
     const vol = text(DCNDL, 'volume');
-    return { isbn, title: cleanTitle(text(DC, 'title')) + (vol ? ` ${vol}` : ''), author: (text(DC, 'creator').split(/\s*,\s*/).slice(0, 2).join('')).replace(/[\s　]+/g, ''), publisher: text(DC, 'publisher'), cover: '', pages: pagesOf(text(DC, 'extent')) };
+    return { isbn, title: cleanTitle(text(DC, 'title')) + (vol ? ` ${vol}` : ''), author: (text(DC, 'creator').split(/\s*,\s*/).slice(0, 2).join('')).replace(/[\s　]+/g, ''), publisher: text(DC, 'publisher'), cover: '', pages: pagesOf(text(DC, 'extent')), year: Number((text('http://purl.org/dc/terms/', 'issued') || text(DC, 'date')).match(/\d{4}/)?.[0]) || 0 };
   }).filter((b) => b.title);
 }
 async function fromGoogle(q) {
   const res = await withTimeout(fetch(`https://www.googleapis.com/books/v1/volumes?${new URLSearchParams({ q, maxResults: '12', printType: 'books' })}`));
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('busy');
   return ((await res.json()).items || []).map((v) => {
     const i = v.volumeInfo || {};
     const ids = i.industryIdentifiers || [];
@@ -91,7 +91,11 @@ export async function findByIsbn(isbn) {
   return book ? { ...book, isbn } : null;
 }
 export async function searchTitle(q) {
-  const [a, b] = await Promise.all([fromNdl({ title: q, cnt: 12 }).catch(() => []), fromGoogle(q).catch(() => [])]);
+  const got = await Promise.allSettled([fromNdl({ title: q, cnt: 50 }), fromGoogle(q)]);
+  const [a, b] = got.map((x) => x.value || []);
+  a.sort((x, y) => y.year - x.year); // 新しい版を上に
+  // どちらかが混んでいて1冊も出ないときは「ない」ではなく「混んでいる」と伝える
+  if (!a.length && !b.length && got.some((x) => x.status === 'rejected')) return null;
   const seen = new Set();
   return [...a, ...b].filter((x) => x.isbn && !seen.has(x.isbn) && seen.add(x.isbn)).slice(0, 12);
 }
@@ -140,13 +144,14 @@ function Scanner({ onIsbn, onClose }) {
 }
 
 // 参考書を足す窓: バーコード → 本が出る → 科目を選んで足す
-export function BookSheet({ s, subjectId, onClose, toast }) {
+export function BookSheet({ s, subjectId, onClose, toast, page }) {
   const t = today();
   const subs = s.subjects.filter((x) => statusOf(s, x, t) !== 'done');
-  const [scan, setScan] = useState(true);
+  const [scan, setScan] = useState(false);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
   const [hits, setHits] = useState(null);
+  const [crowded, setCrowded] = useState(false); // 調べ先が混み合っていた
   const [book, setBook] = useState(null);
   const [sid, setSid] = useState(subjectId || subs[0]?.id || '');
   const [kind, setKind] = useState('book');
@@ -163,10 +168,9 @@ export function BookSheet({ s, subjectId, onClose, toast }) {
     const isbn = normalizeIsbn(q);
     if (isbn) { pick(isbn); return; }
     if (!q.trim()) return;
-    setScan(false); setBusy('探しています…');
-    const l = await searchTitle(q.trim()).catch(() => []);
-    setBusy(''); setHits(l);
-    if (!l.length) toast({ text: '見つからないか、調べ先が混み合っています。バーコードか ISBN だと確実です' });
+    setScan(false); setHits(null); setBusy('探しています…');
+    const l = await searchTitle(q.trim()).catch(() => null);
+    setBusy(''); setCrowded(!l); setHits(l || []);
   };
   const save = async () => {
     if (!book?.title?.trim()) { toast({ text: '題を入れてください' }); return; }
@@ -175,27 +179,26 @@ export function BookSheet({ s, subjectId, onClose, toast }) {
     try {
       await store.saveTrack({ id, subject_id: sid, name: book.title.trim().slice(0, 80), kind, source_url: '', sort: 100, hidden: false, items: [] });
       await store.savePref('study_setup', withBook(store.getState(), id, { isbn: book.isbn || '', cover: book.cover || '', pages: Number(book.pages) || 0, author: book.author || '', publisher: book.publisher || '' }));
-      onClose(); toast({ text: `「${book.title}」を足しました` });
+      onClose(id); toast({ text: `「${book.title}」を登録しました` });
     } catch (err) { toast({ text: err.message }); }
   };
-  return html`<${Sheet} title="参考書・問題集を足す" onClose=${onClose}>
+  return html`<${Frame} page=${page} title="参考書・問題集を登録" onClose=${onClose}>
     ${!book && html`<div class="form">
-      ${scan ? html`<${Scanner} onIsbn=${pick} onClose=${() => setScan(false)} />` : html`<button type="button" class="btn wide" onClick=${() => { setHits(null); setScan(true); }}><${Icon} name="scan" size=${18} />バーコードを読む</button>`}
+      ${scan ? html`<${Scanner} onIsbn=${pick} onClose=${() => setScan(false)} />` : html`<button type="button" class="scanbtn" onClick=${() => { setHits(null); setScan(true); }}><${Icon} name="scan" size=${40} /><b>バーコードを読む</b><small>本の裏の「978」から始まる方</small></button><p class="or">または</p>`}
       <form class="row-in" onSubmit=${find}><input value=${q} onChange=${(e) => setQ(e.target.value)} placeholder="ISBN か 題(例：FPの教科書 2級)" aria-label="ISBN か題" /><button class="btn">探す</button></form>
       ${busy && html`<p class="fine center">${busy}</p>`}
-      ${hits && (hits.length ? html`<div class="picklist">${hits.map((b) => html`<button key=${b.isbn} class="pick book-hit" onClick=${() => pick(b.isbn)}><${BookCover} b=${b} /><span class="grow"><b>${b.title}</b><span class="fine">${[b.author, b.publisher].filter(Boolean).join(' ・ ')}</span></span></button>`)}</div>`
-        : html`<p class="fine center">見つかりませんでした。<button class="link" onClick=${() => setBook({ isbn: '', title: q, pages: 0 })}>この題のまま足す</button></p>`)}
+      ${hits && (hits.length ? html`<div class="picklist">${hits.map((b) => html`<button key=${b.isbn} class="pick book-hit" onClick=${() => pick(b.isbn)}><${BookCover} b=${b} /><span class="grow"><b>${b.title}</b><span class="fine">${[b.year ? `${b.year}年` : '', b.author, b.publisher].filter(Boolean).join(' ・ ')}</span></span></button>`)}</div>`
+        : html`<div class="nohit"><p>${crowded ? '本の調べ先が混み合っていて、探せませんでした。バーコードならすぐ見つかります。' : '見つかりませんでした。'}</p><button class="btn wide" onClick=${() => setBook({ isbn: '', title: q, pages: 0 })}>「${q}」のまま登録する</button></div>`)}
     </div>`}
     ${book && html`<div class="form">
       <div class="book-found"><${BookCover} b=${book} big=${true} /><div class="grow">
-        <label>題<input value=${book.title} onChange=${(e) => setBook({ ...book, title: e.target.value })} /></label>
+        <label>題<textarea rows="2" value=${book.title} onChange=${(e) => setBook({ ...book, title: e.target.value })}></textarea></label>
         <p class="fine">${[book.author, book.publisher, book.isbn && `ISBN ${book.isbn}`].filter(Boolean).join(' ・ ')}</p></div></div>
-      <label>ページ数(進み具合の帯に使います。分からなければ空)<input type="number" inputmode="numeric" value=${book.pages || ''} onChange=${(e) => setBook({ ...book, pages: e.target.value })} /></label>
+      <label>ページ数(分からなければ空)<input type="number" inputmode="numeric" value=${book.pages || ''} onChange=${(e) => setBook({ ...book, pages: e.target.value })} /></label>
       <div class="seg">${[['book', '参考書'], ['drill', '問題集']].map(([k, l]) => html`<button type="button" key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}>${l}</button>`)}</div>
-      <p class="fine">どの科目の本？</p>
-      <div class="chips wrap">${subs.map((x) => html`<button type="button" key=${x.id} class=${'chip' + (sid === x.id ? ' on' : '')} aria-pressed=${sid === x.id} onClick=${() => setSid(x.id)}>${x.name}</button>`)}</div>
-      <button class="btn primary" onClick=${save}>この本を足す</button>
-      <button type="button" class="link" onClick=${() => { setBook(null); setScan(true); }}>ちがう本にする</button>
+      <label>科目<select value=${sid} onChange=${(e) => setSid(e.target.value)}>${subs.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
+      <button class="btn primary" onClick=${save}>この本を登録する</button>
+      <button type="button" class="link" onClick=${() => { setBook(null); setScan(false); }}>ちがう本にする</button>
     </div>`}
   <//>`;
 }

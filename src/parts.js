@@ -41,7 +41,7 @@ const whereOf = (x) => {
     if (p.finished) return '全部見終わり';
     // プレーヤーで見ていれば「スタート → いま」、YouTube で見ているときはスタートだけ
     const sp = spanOf(x.tr, x.mode);
-    return sp.now ? `${sp.from}から → いま ${sp.now}${sp.moved ? `(${sp.moved}本進んだ)` : ''}` : `${sp.from}から ${shortTitle(p.title)}`;
+    return sp.now ? `${sp.from}から → いま ${sp.now}` : `${sp.from}から`;
   }
   return shortTitle(p.title) ? `${shortTitle(p.title)}から` : '';
 };
@@ -102,25 +102,23 @@ export function RunningBar({ s, toast, open, big }) {
   return html`<div>${list.map((x) => {
     const early = x.ms() < EARLY_MS;
     const sub = s.subjects.find((y) => y.id === x.subject_id);
-    const quit = html`<button class=${'btn small quit' + (early ? ' early' : '')} onClick=${() => finish(x, false)}>${early ? 'まちがえた・やめる' : '記録しないでやめる'}</button>`;
     const next = x.tr
-      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)} → 記録する</button>`
+      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}・記録する</button>`
       : html`<button class="btn primary" onClick=${() => finish(x, true)}>終わる(記録する)</button>`;
     if (!big) {
       return html`<div class=${'run' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--tc': colorOf(s, x.subject_id) }}>
-        <button class="runhead" onClick=${() => open({ type: 'timer', key: x.key })}><b class="num">${clock(x.ms())}</b><span class="grow">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}<span class="fine">${x.name}</span></span><span class="fine">大きく見る</span></button>
-        <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
-        <div class="run-next">${next}</div></div>`;
+        <button class="runhead" onClick=${() => open({ type: 'timer', key: x.key })}><b class="num">${clock(x.ms())}</b><span class="grow">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}<span class="fine">${x.name}</span></span><${Icon} name="right" size=${16} /></button></div>`;
     }
     return html`<section class=${'now' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--c': colorOf(s, x.subject_id) }} aria-label="いま勉強中">
-      <div class="now-h"><span class="now-k">${x.paused ? '一時停止中' : html`<i class="live"></i>いま ${MODE[x.mode]}で勉強中`}</span>${sub && html`<span class="now-sub">${sub.name}</span>`}</div>
+      <div class="now-h"><span>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}</span>${sub && x.tr && html`<span>${sub.name}</span>`}</div>
       <b class="now-name">${x.name}</b>
       ${whereOf(x) && html`<span class="now-where">${whereOf(x)}</span>`}
-      <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}<small>大きく見る</small></button>
-      <div class="btnrow">${quit}<button class="btn small" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button></div>
-      <div class="run-next">${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && (howOf(s, x.tr.id) === 'app'
-        ? html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}><${Icon} name="play" size=${15} />動画にもどる</button>`
-        : lane(x.tr, x.mode).url && html`<a class="btn" href=${lane(x.tr, x.mode).url} target="_blank" rel="noopener"><${Icon} name="play" size=${15} />YouTubeを開き直す</a>`)}${next}${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>場所は変えずに時間だけ記録</button>`}</div>
+      <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}</button>
+      ${next}
+      <div class="btnrow"><button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && (howOf(s, x.tr.id) === 'app'
+        ? html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}>動画にもどる</button>`
+        : lane(x.tr, x.mode).url && html`<a class="btn" href=${lane(x.tr, x.mode).url} target="_blank" rel="noopener">動画を開き直す</a>`)}</div>
+      <div class="now-l">${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>時間だけ記録</button>`}<button class="link" onClick=${() => finish(x, false)}>${early ? 'まちがえた・やめる' : '記録しないでやめる'}</button></div>
     </section>`;
   })}</div>`;
 }
@@ -180,7 +178,7 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
   const rest = pomo && ms % (pomo * 60e3) < 5 * 60e3 && nowRound > 0;
   return html`<div class="timer" style=${{ '--tc': colorOf(s, x.subject_id) }} role="dialog" aria-label="勉強の時間">
     <button class="timer-x" onClick=${onClose}>閉じる(計測は続きます)</button>
-    ${early && html`<button class="timer-oops" onClick=${quit}>まちがえて始めた？ → 記録しないでやめる</button>`}
+    ${early && html`<button class="timer-oops" onClick=${quit}>まちがえて始めた(記録しないでやめる)</button>`}
     <h2>${x.name}</h2>
     ${whereOf(x) && html`<p class="timer-where">${whereOf(x)}</p>`}
     <div class="tring">
@@ -194,7 +192,7 @@ export function TimerScreen({ s, id, toast, open, onClose }) {
     <div class="timer-btns">
       <button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
       ${x.tr
-        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)} → 記録する</button>
+        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}・記録する</button>
           <button class="btn" onClick=${() => { finish(x, true); onClose(); }}>場所は変えずに時間だけ記録</button>`
         : html`<button class="btn primary" onClick=${() => { finish(x, true); onClose(); }}>終わる(記録する)</button>`}
       ${!early && html`<button class="btn" onClick=${quit}>記録しないでやめる</button>`}
@@ -238,10 +236,4 @@ export function Donut({ rows, total, center, sub }) {
       return html`<circle key=${x.key} cx=${c} cy=${c} r=${r} fill="none" stroke=${x.color} stroke-width=${w} stroke-dasharray=${`${d} ${len - d}`} stroke-dashoffset=${-o} />`;
     }) : html`<circle cx=${c} cy=${c} r=${r} fill="none" stroke="var(--bg2)" stroke-width=${w} />`}</g>
     <text x=${c} y=${c - 5} text-anchor="middle" class="donut-n">${center}</text><text x=${c} y=${c + 13} text-anchor="middle" class="donut-s">${sub}</text></svg>`;
-}
-
-export function Countdown({ sub, t, daysBetween }) {
-  const left = daysBetween(t, sub.exam_date);
-  return html`<div class="count"><span>${left > 0 ? '目標まで' : left === 0 ? '目標日' : '目標日を過ぎました'}</span>
-    <b class="num">${left > 0 ? left : left === 0 ? '今日' : -left}<small>${left === 0 ? '' : '日'}</small></b><span>${+sub.exam_date.slice(5, 7)}/${+sub.exam_date.slice(8)}</span></div>`;
 }

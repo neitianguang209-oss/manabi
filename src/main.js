@@ -1,7 +1,7 @@
-// まなび(勉強アプリ)。下のボタンは きょう・資格・＋記録・レポート・設定
+// まなび(勉強アプリ)。下のボタンは きょう・教材・記録・資格・レポート。設定は右上、教材の登録は「＋」から
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { html, today, takeKeyFromUrl, getKey, lsGet, lsSet, useToast } from './core.js';
+import { html, today, dateJa, takeKeyFromUrl, getKey, lsGet, lsSet, useToast } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import * as outbox from './outbox.js';
@@ -14,39 +14,42 @@ import { MoveSheet } from './record.js';
 import { ItemsSheet, isVideo } from './tracks.js';
 import { byRecent } from './logic.js';
 import { activeSubjects } from './plan.js';
-import { ItemSheet, RecordSheet, GoalSheet, EditTrack, EditSubject } from './sheets.js';
-import { BookSheet } from './book.js';
+import { ItemSheet, RecordSheet, GoalSheet, ExamSheet, EditTrack, EditSubject } from './sheets.js';
+import { ShelfView, AddView } from './shelf.js';
 
 const TABS = [
   { id: 'today', label: 'きょう', icon: 'home', view: TodayView },
-  { id: 'progress', label: '資格', icon: 'medal', view: ProgressView },
+  { id: 'shelf', label: '教材', icon: 'book', view: ShelfView },
+  { id: 'progress', label: '資格', icon: 'flag', view: ProgressView },
   { id: 'log', label: 'レポート', icon: 'chart', view: LogView },
-  { id: 'settings', label: '設定', icon: 'gear' },
 ];
-const THEMES = [['', '端末に合わせる'], ['light', 'ライト'], ['dark', 'ダーク']];
+// 下のボタンにない画面(右上や「＋」から開く)
+const PAGES = [{ id: 'settings', label: '設定' }, { id: 'add', label: '教材を登録', view: AddView }];
+const ALL = [...TABS, ...PAGES];
+const THEMES = [['', '端末と同じ'], ['light', '明るい'], ['dark', '暗い']];
 
 takeKeyFromUrl();
 function applyTheme(v) {
   document.documentElement.dataset.theme = v;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     const dark = v ? v === 'dark' : m.media.includes('dark');
-    m.content = dark ? '#151517' : '#ffffff';
+    m.content = dark ? '#14201b' : '#ffffff';
   });
 }
 applyTheme(lsGet('manabi:theme') || '');
 
 const parse = () => {
-  const [, tab] = location.hash.split('/');
+  const tab = (location.hash.split('/')[1] || '').split('?')[0];
   // v3 までの「続きから」はきょうにまとめた
   if (tab === 'next') return 'today';
-  return TABS.some((x) => x.id === tab) ? tab : 'today';
+  return ALL.some((x) => x.id === tab) ? tab : 'today';
 };
 
 function KeyGate({ onDone }) {
   const open = async () => { if (await window.Aikotoba?.ask({ app: 'まなび' })) onDone(); };
   useEffect(() => { open(); }, []);
-  return html`<div class="card gate"><h2>合言葉を入れてください</h2>
-    <p class="muted">どのアプリも同じ合言葉です。この端末で1回入れると覚えておきます。</p>
+  return html`<div class="blank gate"><h2>合言葉を入れてください</h2>
+    <p class="fine">どのアプリも同じ合言葉です。この端末で1回入れると覚えておきます。</p>
     <button class="btn primary" onClick=${open}>合言葉を入れる</button></div>`;
 }
 
@@ -63,17 +66,13 @@ function Settings({ s, open }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   return html`<div>
-    <section class="card"><h3><span class="dot"></span>資格・科目</h3>
-      ${s.subjects.map((x) => html`<button class="mini" key=${x.id} onClick=${() => open({ type: 'subject', id: x.id })}><span class="grow"><span class="ttl">${x.name}</span><span class="fine">${x.tag || ''}${x.exam_date ? ` ・ 目標日 ${x.exam_date}` : ''}</span></span><span class="when">直す</span></button>`)}
-      <button class="btn wide" onClick=${() => open({ type: 'subject' })}>資格・科目を足す</button>
-      <p class="fine">呼び名に「趣味」と入れた科目は、勉強の時間に入れずに別に数えます。</p></section>
-    <section class="card"><h3><span class="dot"></span>勉強時間の目標</h3><button class="btn" onClick=${() => open({ type: 'goal' })}>目標を変える</button></section>
-    <section class="card"><h3><span class="dot"></span>明るさ</h3><div class="chips wrap">${THEMES.map(([v, l]) => html`<button key=${v} class=${'chip' + (theme === v ? ' on' : '')} aria-pressed=${theme === v} onClick=${() => pickTheme(v)}>${l}</button>`)}</div></section>
-    ${q.length > 0 && html`<section class="card"><h3><span class="dot"></span>未送信 ${q.length}件</h3><p class="muted">電波がないときに押したことです。つながると自動で送ります。</p><button class="btn" onClick=${() => outbox.flush()}>いま送る</button></section>`}
-    <section class="card"><h3><span class="dot"></span>データ</h3><p class="muted">この端末にある控えをファイルにします。</p><button class="btn" onClick=${download}>JSONで書き出す</button></section>
-    <section class="card"><h3><span class="dot"></span>合言葉</h3><p class="muted">どのアプリも同じ合言葉です。端末の取り消しは「進捗管理」の設定でできます。</p>
+    <section class="sec"><h3>勉強時間の目標</h3><button class="btn" onClick=${() => open({ type: 'goal' })}>目標を変える</button></section>
+    <section class="sec"><h3>明るさ</h3><div class="seg">${THEMES.map(([v, l]) => html`<button key=${v} class=${theme === v ? 'on' : ''} aria-pressed=${theme === v} onClick=${() => pickTheme(v)}>${l}</button>`)}</div></section>
+    ${q.length > 0 && html`<section class="sec"><h3>未送信 ${q.length}件</h3><p class="fine">電波がないときに押したことです。つながると自動で送ります。</p><button class="btn" onClick=${() => outbox.flush()}>いま送る</button></section>`}
+    <section class="sec"><h3>データ</h3><p class="fine">この端末にある控えをファイルにします。</p><button class="btn" onClick=${download}>JSONで書き出す</button></section>
+    <section class="sec"><h3>合言葉</h3><p class="fine">どのアプリも同じ合言葉です。端末の取り消しは「進捗管理」の設定でできます。</p>
       <button class="btn" onClick=${() => window.Aikotoba?.relogin({ app: 'まなび' })}>合言葉を入れ直す</button></section>
-    <section class="card"><h3><span class="dot"></span>ほかのアプリ</h3>
+    <section class="sec"><h3>ほかのアプリ</h3>
       <a class="mini" href="../hub/"><span class="grow ttl">進捗管理(ToDo・買い物・掃除・健康)</span></a>
       <a class="mini" href="../mirumono/"><span class="grow ttl">みるもの(映画・ドラマ・アニメ)</span></a>
       <a class="mini" href="../reading-log-app/"><span class="grow ttl">読書記録</span></a></section>
@@ -107,7 +106,11 @@ function App() {
     return () => { window.removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', back); un(); };
   }, []);
   useEffect(() => { if (hasKey) outbox.flush().finally(() => store.load()); }, [hasKey]);
-  const cur = TABS.find((x) => x.id === tab);
+  const cur = ALL.find((x) => x.id === tab);
+  // 右上と左上: 1つ中に入った画面では「もどる」を出す
+  const deep = location.hash.split('?')[0].split('/')[2];
+  const up = tab === 'settings' ? '#/today' : tab === 'add' ? (deep ? `#/add${location.hash.includes('?') ? `?${location.hash.split('?')[1]}` : ''}` : '#/shelf') : deep ? `#/${tab}` : '';
+  const title = tab === 'today' ? dateJa(today()) : tab === 'add' && deep ? { book: '参考書・問題集を登録', video: '動画を登録', web: 'サイトなどを登録' }[deep] || cur.label : cur.label;
   const close = () => setSheet(null);
   // 「＋記録」: 測っているもの、なければ最後に使った教材の記録を開く(上の帯でほかの教材に変えられる)
   const openSheet = (x) => {
@@ -125,15 +128,16 @@ function App() {
   };
   return html`<div class="shell">
     <main class="main">
-      <header class="top"><h1>${cur.label}<small>まなび</small></h1>
-        <button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${19} /></button></header>
+      <header class="top">${up && html`<a class="iconbtn back" href=${up} aria-label="もどる"><${Icon} name="left" /></a>`}<h1>${title}</h1>
+        ${tab === 'shelf' && !deep && html`<a class="plus9" href="#/add" aria-label="教材を登録する"><${Icon} name="plus" size=${22} /></a>`}
+        ${tab === 'today' && html`<button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${20} /></button><a class="iconbtn" href="#/settings" aria-label="設定"><${Icon} name="gear" size=${22} /></a>`}</header>
       ${s.error && html`<p class="notice">${s.error}</p>`}
-      ${hasKey && html`<${RunningBar} s=${s} toast=${toast} open=${setSheet} big=${tab === 'today'} />`}
+      ${hasKey && tab !== 'add' && html`<${RunningBar} s=${s} toast=${toast} open=${setSheet} big=${tab === 'today'} />`}
       ${view()}
       <div class="bottom-space"></div>
     </main>
-    <nav class="tabbar five">${TABS.map((x, i) => html`${i === 2 && html`<button key="plus" class="plus7" disabled=${!hasKey} onClick=${() => openSheet({ type: 'new' })}><span><${Icon} name="plus" size=${26} /></span>記録</button>`}<a key=${x.id} href=${'#/' + x.id} class=${tab === x.id ? 'on' : ''} style=${{ '--tabc': 'var(--c-study)' }} aria-current=${tab === x.id ? 'page' : null}>
-      <span class="pill"><${Icon} name=${x.icon} /></span>${x.label}</a>`)}</nav>
+    <nav class="tabbar">${TABS.map((x, i) => html`<${React.Fragment} key=${x.id}>${i === 2 && html`<button class="rec9" disabled=${!hasKey} onClick=${() => openSheet({ type: 'new' })}><${Icon} name="pen" /><span>記録</span></button>`}<a href=${'#/' + x.id} class=${tab === x.id || (x.id === 'shelf' && tab === 'add') ? 'on' : ''} aria-current=${tab === x.id ? 'page' : null}>
+      <${Icon} name=${x.icon} /><span>${x.label}</span></a><//>`)}</nav>
     ${sheet?.type === 'timer' && html`<${TimerScreen} s=${s} id=${sheet.key} toast=${toast} open=${setSheet} onClose=${close} />`}
     ${sheet?.type === 'play' && track && html`<${Player} key=${track.id + (sheet.n || '') + (sheet.t || '')} s=${s} tr=${track} mode=${sheet.mode || 'focus'} n=${sheet.n} t=${sheet.t} toast=${toast} open=${setSheet} onClose=${close} />`}
     ${sheet?.type === 'items' && track && isVideo(track) && html`<${ItemsSheet} s=${s} tr=${track} mode=${sheet.mode || 'focus'} onClose=${close} open=${setSheet} />`}
@@ -141,8 +145,8 @@ function App() {
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} mode=${sheet.mode} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'record' && html`<${RecordSheet} key=${sheet.id || 'new'} s=${s} rec=${s.records.find((r) => r.id === sheet.id)} subjectId=${sheet.subject_id} mode=${sheet.mode} pick=${sheet.pick} onClose=${close} toast=${toast} open=${setSheet} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}
-    ${sheet?.type === 'track' && html`<${EditTrack} key=${sheet.id || 'new'} s=${s} tr=${track || (sheet.kind ? { kind: sheet.kind } : {})} subjects=${s.subjects} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} open=${setSheet} />`}
-    ${sheet?.type === 'book' && html`<${BookSheet} s=${s} subjectId=${sheet.subject_id} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'track' && track && html`<${EditTrack} key=${sheet.id} s=${s} tr=${track} subjects=${s.subjects} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'exam' && s.subjects.some((x) => x.id === sheet.id) && html`<${ExamSheet} key=${sheet.id} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id)} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} onClose=${close} toast=${toast} />`}
     ${toastView}
   </div>`;
