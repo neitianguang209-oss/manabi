@@ -10,6 +10,7 @@ import { Thumb, isVideo } from './tracks.js';
 import { bookPlace, WORDS, statusOf } from './plan.js';
 import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
 import { withMemo } from './setup.js';
+import { bookOf } from './book.js';
 
 const isNum = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // 測りっぱなしと思われる長さ(分)。これを超えたら測った時間は使わない
@@ -178,10 +179,27 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   <//>`;
 }
 
+
+// ページをタップで進める(参考書・問題集)。text は「次はここ」のページ(空なら動かさない)。+1・+3・+5・+10 をタップで足せる
+export function PagePick({ base, max, text, onChange }) {
+  const v = text ? Number(text) : base || 0;
+  const put = (n) => onChange(String(Math.max(1, Math.min(max, Math.round(n || 0)))));
+  const moved = base && text && v !== base ? v - base : 0;
+  return html`<div class="timepick pagepick">
+    <div class="tp-main"><button type="button" class="step" onClick=${() => put(v - 1)} disabled=${v <= 1} aria-label="1ページもどす">−1</button>
+      <label class="tp-num"><span>p.</span><input type="number" inputmode="numeric" min="1" max=${max} value=${v || ''} placeholder=${base || '1'} onChange=${(e) => (e.target.value ? put(Number(e.target.value)) : onChange(''))} aria-label="次に読むページ" /></label>
+      <button type="button" class="step" onClick=${() => put(v + 1)} aria-label="1ページ進める">＋1</button></div>
+    <p class="tp-note">${moved > 0 ? html`<b>p.${base} → p.${v}</b>(${moved}ページ進んだ) ` : base ? `いまは p.${base} ` : ''}${text && v !== base ? html`<button type="button" class="link" onClick=${() => onChange('')}>${base ? `p.${base} に戻す` : 'ページを入れない'}</button>` : ''}</p>
+    <div class="chips wrap" role="group" aria-label="ページを足す">${[1, 3, 5, 10, 20].map((n) => html`<button type="button" key=${n} class="chip" onClick=${() => put((v || base || 0) + n)}>＋${n}ページ</button>`)}</div>
+  </div>`;
+}
+
 function BookMove({ s, tr, pick, onClose, toast, open }) {
   const words = WORDS[tr.id];
   const chapters = tr.kind === 'book' && !words ? s.subjects.find((x) => x.id === tr.subject_id)?.chapters || [] : [];
   const place = bookPlace(tr);
+  const maxPage = bookOf(s, tr.id)?.pages || 3000;
+  const paged = !words && tr.kind !== 'web';
   const [ch, setCh] = useState(place.chapter || 0);
   const [text, setText] = useState('');
   const [min, setMin] = useState(null);
@@ -192,7 +210,9 @@ function BookMove({ s, tr, pick, onClose, toast, open }) {
   const minutes = min ?? auto;
   const save = async () => {
     const x = text.trim();
-    const a = { id: tr.id, mode: 'focus', minutes, day, note: note.trim() };
+    const span = paged && place.page && /^\d+$/.test(x) && Number(x) > place.page ? `p.${place.page}${Number(x) - 1 > place.page ? `〜${Number(x) - 1}` : ''}を読んだ` : '';
+    const memo = [span, note.trim()].filter(Boolean).join(' ');
+    const a = { id: tr.id, mode: 'focus', minutes, day, note: memo };
     let move = false;
     if (words && x) {
       if (!isNum(Number(x), 1, words + 1)) { toast({ text: `単語の番号を 1〜${words} で入れてください` }); return; }
@@ -218,7 +238,7 @@ function BookMove({ s, tr, pick, onClose, toast, open }) {
         }
         toast({ text: `${minutes ? `${fmtMin(minutes)}を記録しました。` : ''}次は「${r.next_title || ''}」から` });
       } else {
-        await store.stopTrack(tr.id, minutes, { day, mode: 'focus', note: note.trim() });
+        await store.stopTrack(tr.id, minutes, { day, mode: 'focus', note: memo });
         toast({ text: `${tr.name}を${fmtMin(minutes)}記録しました` });
       }
       onClose();
@@ -230,7 +250,7 @@ function BookMove({ s, tr, pick, onClose, toast, open }) {
     <section class="rec"><h3>どれくらい？</h3><${TimePick} auto=${auto} note=${auto ? '測った時間' : ''} value=${min} onChange=${setMin} /></section>
     <section class="rec"><h3>次はどこから？<small>なくてよい${tr.next_title ? ` ・ いまは ${shortTitle(tr.next_title)}` : ''}</small></h3>
       ${chapters.length > 0 && html`<div class="chips wrap">${[...chapters.map((c, i) => [i + 1, `${i + 1}. ${c.name}`]), [chapters.length + 1, '全部読んだ']].map(([i, l]) => html`<button type="button" key=${i} class=${'chip' + (ch === i ? ' on' : '')} aria-pressed=${ch === i} onClick=${() => setCh(i)}>${l}</button>`)}</div>`}
-      <input value=${text} inputmode=${words || chapters.length ? 'numeric' : 'text'} onChange=${(e) => setText(e.target.value)} placeholder=${words ? '次に覚える単語の番号(例：121)' : chapters.length ? '次のページ(例：45)' : '次のページ・回・リンク(例：121)'} aria-label="次のところ" /></section>
+      ${paged ? html`<${PagePick} base=${place.page} max=${maxPage} text=${text} onChange=${setText} />` : html`<input value=${text} inputmode=${words || chapters.length ? 'numeric' : 'text'} onChange=${(e) => setText(e.target.value)} placeholder=${words ? '次に覚える単語の番号(例：121)' : chapters.length ? '次のページ(例：45)' : '次のページ・回・リンク(例：121)'} aria-label="次のところ" />`}</section>
     <section class="rec"><h3>いつ？</h3><${DayPick} day=${day} onChange=${setDay} /></section>
     <section class="rec"><h3>メモ<small>なくてよい</small></h3><input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：3章の例題をもう一度" aria-label="メモ" /></section>
     <div class="rec-save"><button class="btn primary" disabled=${busy} onClick=${save}>${minutes ? `${fmtMin(minutes)}を` : ''}記録する</button>
