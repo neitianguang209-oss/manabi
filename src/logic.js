@@ -244,3 +244,27 @@ export function sectionOf(s, tr, n) {
   const ch = s.subjects.find((x) => x.id === tr.subject_id)?.chapters?.[c.letter.charCodeAt(0) - 65];
   return { ...c, at, of: same.length, chapter: ch?.name?.replace(/^\d+[.．、\s]*/, '') || '' };
 }
+
+/* ---- 教材ごとの合計(v10): 細かい記録を見なくても「この教材にどれだけ」が分かる ---- */
+export function trackTotals(s, tr, t) {
+  const o = { focus: 0, listen: 0, todayFocus: 0, todayListen: 0, n: 0 };
+  s.records.forEach((r) => {
+    if (r.kind !== 'daily' || r.track_id !== tr.id || !(r.minutes > 0)) return;
+    const k = r.mode === 'listen' ? 'listen' : 'focus';
+    o[k] += r.minutes; o.n += 1;
+    if (r.day === t) o[k === 'listen' ? 'todayListen' : 'todayFocus'] += r.minutes;
+  });
+  return o;
+}
+// 1日の中の「ながら」を、科目×教材ごとに1つへまとめる(細かい分割記録は開くと見える)
+export function mergeListen(list) {
+  const out = [], at = new Map();
+  list.forEach((e) => {
+    if (e.mode !== 'listen' || !e.r) { out.push(e); return; }
+    const k = `${e.key}|${e.r.track_id || ''}|${e.r.way || ''}`;
+    const g = at.get(k);
+    if (!g) { const m = { ...e, group: [e] }; at.set(k, m); out.push(m); return; }
+    g.group.push(e); g.min += e.min;
+  });
+  return out;
+}

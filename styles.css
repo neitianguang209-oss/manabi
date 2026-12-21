@@ -1252,3 +1252,8 @@ body:has(.timer) .toast { top: calc(10px + var(--safe-t)); bottom: auto; }
 .laps9 li:last-child { border-bottom: 0; }
 .laps9 b { font-size: 15px; }
 .laps9 .now { color: var(--tc-ink); font-weight: 700; }
+
+/* v10: 教材ごとの合計・ながらのまとめ表示 */
+.totals9{margin:6px 0 2px;font-size:13px;color:var(--ink2,#555)}
+.totals9 b{margin-right:4px}
+.sub9{margin:0 0 6px 14px;padding-left:8px;border-left:2px solid var(--line,#e5ddd0)}

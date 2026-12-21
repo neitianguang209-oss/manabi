@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { html, today, addDays, addMonth, weekStart, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
-import { entries, counted, heard, studied, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved } from './logic.js';
+import { entries, counted, heard, studied, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved, mergeListen } from './logic.js';
 import { StackChart, Donut, MODE } from './parts.js';
 import { monthCompare } from './plan.js';
 
@@ -14,16 +14,20 @@ const Cover = ({ s, b }) => {
 
 // 記録の一覧。押すと直せる。withDay のときは日ごとにまとめて、その日の合計を見出しにする
 function Row({ s, e, open }) {
+  const [more, setMore] = useState(false);
   const tr = e.r.track_id && s.tracks.find((x) => x.id === e.r.track_id);
+  const many = e.group && e.group.length > 1;
   const log = s.logs.find((l) => l.record_id === e.r.id);
-  const what = tr ? [tr.name, log && moved(tr, log)].filter(Boolean).join(' ・ ') : '';
-  const note = e.r.note || log?.note;
-  return html`<button class="mini" onClick=${() => open({ type: 'record', id: e.r.id })}>
+  const what = tr ? [tr.name, !many && log && moved(tr, log)].filter(Boolean).join(' ・ ') : '';
+  const note = many ? '' : e.r.note || log?.note;
+  const go = () => (many ? setMore(!more) : open({ type: 'record', id: e.r.id }));
+  return html`<div><button class="mini" onClick=${go} aria-expanded=${many ? more : undefined}>
     <span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>
     <span class="grow"><span class="ttl">${nameOf(s, e.key)}</span>
-      <span class="fine"><span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag listen">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}</span>
+      <span class="fine"><span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag listen">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}${many ? html`<span class="mtag lap">${e.group.length}回分の合計</span>` : ''}</span>
       ${note && html`<span class="fine note">「${note}」</span>`}</span>
-    <span class="when num">${fmtMin(e.min)}</span></button>`;
+    <span class="when num">${fmtMin(e.min)}</span></button>
+    ${many && more && html`<div class="sub9">${e.group.map((x) => html`<${Row} key=${x.r.id} s=${s} e=${x} open=${open} />`)}</div>`}</div>`;
 }
 export function RecordList({ s, list, open, withDay }) {
   const rows = [...list].reverse();
@@ -31,7 +35,7 @@ export function RecordList({ s, list, open, withDay }) {
   const days = [];
   rows.forEach((e) => { const g = days.at(-1); if (g && g.day === e.day) g.list.push(e); else days.push({ day: e.day, list: [e] }); });
   return html`<div>${days.map((g) => html`<div class="dayg" key=${g.day}><div class="dayg-h"><b>${dateShort(g.day)}</b><span class="num">${fmtMin(sum(g.list.filter(studied)))}</span></div>
-    ${g.list.map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div>`)}</div>`;
+    ${mergeListen(g.list).map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div>`)}</div>`;
 }
 
 // 趣味・読書(勉強とは別)
