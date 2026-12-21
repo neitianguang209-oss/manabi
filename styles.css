@@ -40,20 +40,21 @@
 html, body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden; }
 body { font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; touch-action: manipulation; }
 body.noscroll { overflow: hidden; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
-button:disabled { opacity: 0.35; cursor: default; }
+/* 合言葉の窓(aikotoba.js。全アプリ共通で #root の外に出る)に効かないよう、部品の指定は #root の中だけにする */
+:where(#root) :is(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(#root) button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+:where(#root) button:disabled { opacity: 0.35; cursor: default; }
 a { color: inherit; text-decoration: none; }
 small { font-size: 12px; font-weight: 400; color: var(--ink3); }
-h1, h2, h3, p { margin: 0; }
+:where(#root) :is(h1, h2, h3, p) { margin: 0; }
 :focus-visible { outline: 2px solid var(--key-ink); outline-offset: 2px; }
-input, select, textarea { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; font-size: 16px; background: var(--bg); border: 1px solid var(--ink3); border-radius: var(--r); outline: none; }
-input::placeholder, textarea::placeholder { color: var(--ink3); opacity: 0.8; }
-input:focus, select:focus, textarea:focus { border-color: var(--key-ink); box-shadow: 0 0 0 1px var(--key-ink); }
+:where(#root) :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; font-size: 16px; background: var(--bg); border: 1px solid var(--ink3); border-radius: var(--r); outline: none; }
+:where(#root) :is(input, textarea)::placeholder { color: var(--ink3); opacity: 0.8; }
+:where(#root) :is(input, select, textarea):focus { border-color: var(--key-ink); box-shadow: 0 0 0 1px var(--key-ink); }
 input[type='date'] { appearance: none; -webkit-appearance: none; text-align: left; }
 input[type='date']::-webkit-date-and-time-value { text-align: left; }
-textarea { resize: vertical; line-height: 1.6; }
-select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink3) 50%), linear-gradient(135deg, var(--ink3) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; text-overflow: ellipsis; }
+:where(#root) textarea { resize: vertical; line-height: 1.6; }
+:where(#root) select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink3) 50%), linear-gradient(135deg, var(--ink3) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; text-overflow: ellipsis; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 .grow { flex: 1; min-width: 0; }
 .ic { display: block; flex: none; }
