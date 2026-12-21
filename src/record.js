@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { html, today, uuid, addDays, dateShort, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo } from './logic.js';
+import { lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo, lapOf } from './logic.js';
 import { Thumb, isVideo } from './tracks.js';
 import { bookPlace, WORDS, statusOf } from './plan.js';
 import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
@@ -34,6 +34,24 @@ export function Switcher({ s, id, mode, open }) {
     ${list.map((tr) => html`<button type="button" key=${tr.id} class=${'sw' + (tr.id === id ? ' on' : '')} style=${{ '--c': colorOf(s, tr.subject_id) }} aria-pressed=${tr.id === id} onClick=${() => open({ type: 'move', id: tr.id, mode, pick: true })}>
       <${Thumb} s=${s} tr=${tr} mode=${mode} /><span>${tr.name}</span></button>`)}
     <button type="button" class=${'sw' + (!id ? ' on' : '')} aria-pressed=${!id} onClick=${() => open({ type: 'record', pick: true, mode })}><span class="thumb plain"><${Icon} name="clock" size=${22} /></span><span>時間だけ記録</span></button>
+  </div>`;
+}
+
+// 動画の止めた位置を 分・秒 の数字で入れる(読書記録の時計と同じ考え方)。value は秒、max は動画の長さ(秒。分からなければ 0)
+export function TimeAt({ value, max, onChange }) {
+  const v = Math.max(0, Math.floor(value || 0));
+  const cap = max > 0 ? max : 6 * 3600 - 1;
+  const put = (sec) => onChange(Math.max(0, Math.min(cap, Math.round(sec) || 0)));
+  const m = Math.floor(v / 60), r = v % 60;
+  return html`<div class="timeat">
+    <div class="timeat-in">
+      <button type="button" class="step" onClick=${() => put(v - 10)} disabled=${!v} aria-label="10秒もどす">−10秒</button>
+      <label class="tp-num"><input type="number" inputmode="numeric" min="0" max="999" value=${v ? m : ''} placeholder="0" onChange=${(e) => put((Number(e.target.value) || 0) * 60 + r)} aria-label="止めた位置(分)" /><span>分</span></label>
+      <label class="tp-num"><input type="number" inputmode="numeric" min="0" max="59" value=${v ? r : ''} placeholder="0" onChange=${(e) => put(m * 60 + Math.min(59, Math.max(0, Number(e.target.value) || 0)))} aria-label="止めた位置(秒)" /><span>秒</span></label>
+      <button type="button" class="step" onClick=${() => put(v + 10)} aria-label="10秒すすめる">＋10秒</button>
+    </div>
+    <p class="tp-note">${v ? html`<b>${mmss(v)}</b> のところまで` : '分と秒を数字で入れてください'}${max ? ` ・ この動画は ${mmss(max)}` : ''}</p>
+    <div class="chips wrap">${[60, 300, 600, 900, 1200].filter((x) => !max || x < max).map((x) => html`<button type="button" key=${x} class="chip" onClick=${() => put(v + x)}>＋${x / 60}分</button>`)}</div>
   </div>`;
 }
 
@@ -84,7 +102,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   const [g, setG] = useState(() => firstGuess(tr, m, pos));
   const { from, to } = g;
   const [mid, setMid] = useState(!!g.mid); // 最後の本は途中で止めた
-  const [time, setTime] = useState(g.mid);
+  const [midSec, setMidSec] = useState(() => parseTime(g.mid) || 0); // 止めた位置(秒)
+  const [noTime, setNoTime] = useState(false); // 時間は記録せず、進んだ場所だけ残す
   const [min, setMin] = useState(null); // null = 自動の時間
   const [day, setDay] = useState(today());
   const [target, setTarget] = useState(''); // 一覧を開いているとき: from / to
@@ -94,28 +113,29 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   const st = lane(tr, m);
   const base = st.finished ? total + 1 : Math.min(st.n || 1, total);
   const startT = from === base ? st.t : 0;
-  const sec = mid ? parseTime(time) : null;
+  const sec = mid ? midSec : null;
   const speed = speedOf(tr);
   const raw = day === today() ? measured(tr, m) : 0;
   const est = estMinutes(tr, from, to, { startT, endT: mid ? sec || 0 : null, speed });
   // 測り始めるのを忘れて途中で押したときなど、動画の長さの4割にも届かなければ測った時間は使わない
   const got = est && raw < est * 0.4 ? 0 : raw;
   const auto = got || est;
-  const minutes = min ?? auto ?? 0;
+  const minutes = noTime ? 0 : min ?? auto ?? 0;
+  const lap = lapOf(tr, m);
   const n = mid ? to : to + 1; // 次はここ
+  const wrap = !mid && n > total; // 最後まで見る = 次の周へ
   const count = to - from + 1;
   const review = m === 'focus' && n < base;
   const title = (k) => shortTitle(items[k - 1]?.title);
-  const setMode = (k) => { const x = firstGuess(tr, k, null); setM(k); setG(x); setMid(!!x.mid); setTime(x.mid); setMin(null); setTarget(''); };
+  const setMode = (k) => { const x = firstGuess(tr, k, null); setM(k); setG(x); setMid(!!x.mid); setMidSec(parseTime(x.mid) || 0); setMin(null); setTarget(''); };
   const setCount = (c) => { setG({ from, to: Math.min(total, Math.max(from, from + c - 1)), why: '' }); setMid(false); };
   const pickOne = (k) => {
     if (target === 'from') setG({ from: k, to: Math.min(total, k + (to - from)), why: '' });
     else setG({ from: Math.min(from, k), to: k, why: '' });
     setMid(false); setTarget('');
   };
-  const what = mid && count === 1 ? `${to}本目の途中まで` : `${count}本`;
+  const what = mid && count === 1 ? `${to}本目の${sec ? mmss(sec) : '途中'}まで` : mid ? `${count}本(${to}本目は${sec ? `${mmss(sec)}まで` : '途中まで'})` : `${count}本`;
   const save = async () => {
-    if (mid && sec === undefined) { toast({ text: '止めた時間は 9:50 のように入れてください' }); return; }
     const hasMemo = memo.text.trim() || memo.time.trim();
     const ms = hasMemo ? parseTime(memo.time) : null;
     if (ms === undefined) { toast({ text: 'メモの時間は 9:50 のように入れてください' }); return; }
@@ -125,8 +145,11 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
       if (hasMemo) await store.savePref('study_setup', withMemo(store.getState(), tr.id, { id: uuid(), n: memo.n || to, t: ms || 0, text: memo.text.trim().slice(0, 100), day }));
       clearPos(tr.id, m);
       onClose();
-      const next = mv.review ? `見直しなので、次の場所はそのまま` : `次は${n > total ? '全部おわり' : `${n}本目から`}`;
-      toast({ text: `${what}${minutes ? `・${fmtMin(minutes)}` : ''}を記録しました。${next}`,
+      const lapped = mv.r?.lapped;
+      const next = mv.review ? `見直しなので、次の場所はそのまま`
+        : lapped ? `${lap}周目を見終わりました！次は${mv.r.lap}周目の1本目から`
+        : `次は${n > total ? '全部おわり' : `${n}本目${mid && sec ? ` ${mmss(sec)}` : ''}から`}`;
+      toast({ text: `${what}${minutes ? `・${fmtMin(minutes)}` : ''}を記録しました${noTime ? '(時間なし)' : ''}。${next}`,
         ...(mv.undo ? { undo: () => mv.undo().then(() => toast({ text: '取り消しました' })).catch((err) => toast({ text: err.message })) } : {}) });
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
@@ -152,14 +175,18 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
       ${target && html`<p class="fine">${target === 'from' ? '見始めた動画' : '最後に見た動画'}を選んでください</p>
         <div class="picklist mv-list" ref=${scroll}>${items.map((it) => html`<button type="button" key=${it.n} class=${'pick' + (it.n === sel ? ' on' : '') + (it.n >= from && it.n <= to ? ' span' : '')} onClick=${() => pickOne(it.n)}>
           <span class="num">${it.n}</span><span class="grow">${shortTitle(it.title)}</span>${it.d && html`<span class="len num">${mmss(it.d)}</span>`}</button>`)}</div>`}
-      <div class="midrow"><label class="check"><input type="checkbox" checked=${mid} onChange=${(e) => setMid(e.target.checked)} /><span>${to}本目は途中で止めた</span></label>
-        ${mid && html`<input class="mid-in" value=${time} onChange=${(e) => setTime(e.target.value)} placeholder="9:50" aria-label="止めた時間" />`}</div>
+      <div class="midrow"><label class="check"><input type="checkbox" checked=${mid} onChange=${(e) => setMid(e.target.checked)} /><span>${to}本目は途中で止めた</span></label></div>
+      ${mid && html`<${TimeAt} value=${midSec} max=${items[to - 1]?.d || 0} onChange=${setMidSec} />`}
+      ${wrap && html`<p class="fine lap-hint">最後まで見たので、記録すると <b>${lap}周目 完走</b>。次は <b>${lap + 1}周目</b>の1本目に戻ります。</p>`}
+      ${st.finished && html`<p class="fine lap-hint">全部見終わっているので、1本目から記録すると <b>${lap + 1}周目</b>になります。</p>`}
     </section>
 
     <section class="rec">
       <h3>どれくらい？</h3>
-      <${TimePick} auto=${auto} note=${got ? '測った時間' : est ? `動画の長さから(${speed}倍速)` : '分からなければ 0 のままで大丈夫'} value=${min} onChange=${setMin} />
-      ${!got && est && html`<div class="spd" role="group" aria-label="速さ"><span>速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div>`}
+      <label class="check notime"><input type="checkbox" checked=${noTime} onChange=${(e) => setNoTime(e.target.checked)} /><span>時間は記録しない(進んだ場所だけ残す)</span></label>
+      ${noTime ? html`<p class="fine">勉強時間には数えません。場所と、何周目かだけが残ります。</p>`
+        : html`<${TimePick} auto=${auto} note=${got ? '測った時間' : est ? `動画の長さから(${speed}倍速)` : '分からなければ 0 のままで大丈夫'} value=${min} onChange=${setMin} />`}
+      ${!noTime && !got && est && html`<div class="spd" role="group" aria-label="速さ"><span>速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div>`}
     </section>
 
     <section class="rec"><h3>いつ？</h3><${DayPick} day=${day} onChange=${setDay} /></section>
@@ -173,7 +200,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
 
     <div class="rec-save">
       ${review && html`<p class="fine">前の動画の見直しとして記録します。「次はここ」は動きません。</p>`}
-      <button class="btn primary" disabled=${busy} onClick=${save}>${what}${minutes ? `・${fmtMin(minutes)}` : ''}を記録する</button>
+      <button class="btn primary" disabled=${busy} onClick=${save}>${what}${minutes ? `・${fmtMin(minutes)}` : ''}${noTime ? 'の場所だけ' : ''}を記録する</button>
       ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだ見ている</button><button class="link" onClick=${quit}>記録しないでやめる</button></div>`}
     </div>
   <//>`;

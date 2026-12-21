@@ -3,7 +3,7 @@
 // 押したらすぐ画面に出して、電波がないときは未送信の控え(outbox)にためる
 import { rpc, lsSet, lsJson, today, getKey, SB_URL, SB_KEY } from './core.js';
 import * as outbox from './outbox.js';
-import { learns } from './logic.js';
+import { learns, lapOf } from './logic.js';
 
 const CACHE = 'manabi:study';
 const COVERS = 'manabi:covers';
@@ -113,6 +113,8 @@ export function startTrack(id, mode) {
 }
 export const stopTrack = (id, minutes, more = {}) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}), ...more });
 export const progressTrack = (args) => trackCall('progress', args);
+// もう一周する(いまの周を「見終わった周」に残して、次の周の1本目に戻す)
+export const newLap = (id, mode = 'focus') => trackCall('newlap', { id, mode });
 // 一時停止・再開(押した瞬間に画面を変えてから送る)
 export function pauseTrack(id, on) {
   set({ tracks: state.tracks.map((t) => {
@@ -149,8 +151,11 @@ export async function bulkMove({ from, ...args }) {
   const base = orig.n || tr.next_n || 1;
   const shifted = from !== base;
   const review = !listen && args.next_n < base;
-  const back = () => trackCall('progress', { id: args.id, mode: args.mode, quiet: true, next_n: base, ...(orig.t ? { t: orig.t } : {}) });
-  if (shifted) await rpc('study_api', 'progress', { id: args.id, mode: args.mode, quiet: true, next_n: from });
+  const origLap = lapOf(tr, args.mode);
+  const back = () => trackCall('progress', { id: args.id, mode: args.mode, quiet: true, next_n: base, lap: origLap, ...(orig.t ? { t: orig.t } : {}) });
+  // 全部見終わりで止まっていて、1本目から記録するときは、新しい周として始める
+  const finished = (tr.items?.length || 0) > 0 && base > tr.items.length;
+  if (shifted) await rpc('study_api', finished && from === 1 ? 'newlap' : 'progress', finished && from === 1 ? { id: args.id, mode: args.mode } : { id: args.id, mode: args.mode, quiet: true, next_n: from });
   let mv;
   try { mv = await moveTrack(args); } catch (e) { if (shifted) await back().catch(() => {}); throw e; }
   // 取り消しは、始めた時刻と元の場所まで戻す

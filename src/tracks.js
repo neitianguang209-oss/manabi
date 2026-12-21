@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, daysBetween, dateShort, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast, lastUsed } from './logic.js';
+import { lane, shortTitle, mmss, fmtMin, countStates, colorOf, moved, forecast, lastUsed, lapLine } from './logic.js';
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
 import { vidOf } from './player.js';
@@ -51,6 +51,7 @@ export function ProgLine({ s, tr, withForecast = true }) {
     <div class="prog-top"><b class="num">${pct}<small>%</small></b><span class="fine num">${p.done}/${p.total}${p.unit}${p.unit === '章' ? ' 終わり' : ''}${p.c?.heard ? ` ・ 聞いただけ ${p.c.heard}本` : ''}</span></div>
     <span class="bar multi" style=${{ '--c': colorOf(s, tr.subject_id) }}>
       ${p.c ? html`<i class="m" style=${{ width: w(p.c.mastered) }}></i><i class="s" style=${{ width: w(p.c.seen) }}></i><i class="h" style=${{ width: w(p.c.heard) }}></i>` : html`<i class="s" style=${{ width: w(p.done) }}></i>`}</span>
+    ${lapLine(tr) && html`<span class="fc lapline">${lapLine(tr)}</span>`}
     ${f && (f.rest === 0 ? html`<span class="fc ok">全部見終わりました</span>`
       : f.none ? html`<span class="fc">この2週間は集中で進んでいません(残り${f.rest}本)</span>`
       : html`<span class=${'fc' + (late ? ' late' : '')}>このペース(週${f.perWeek}本)なら <b>${f.eta.slice(0, 4) !== t.slice(0, 4) ? `${+f.eta.slice(0, 4)}年` : ''}${md(f.eta)}</b> に見終わる${exam ? (late ? ' ・ 過去問の時間が足りないかも' : ' ・ 間に合うペース') : ''}</span>`)}

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { html, today, daysBetween, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, heard, studied, sum, fmtMin, streak, goalOf, within, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, lastUsed } from './logic.js';
+import { entries, counted, heard, studied, sum, fmtMin, streak, goalOf, within, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, lastUsed, lapsDone } from './logic.js';
 import { activeSubjects, normaOf, bookPlace } from './plan.js';
 import { RecordList } from './log.js';
 import { PlayLink, Thumb, isVideo, progressOf, usedLabel, KIND } from './tracks.js';
@@ -87,13 +87,14 @@ function VideoCard({ s, tr, mode, toast, open, big }) {
         <div class="where8">
           ${sec?.code && html`<span class="code8">${sec.code}</span>`}
           ${sec?.of > 1 && html`<span class="sec8">${sec.chapter || sec.letter} <b class="num">${sec.at}</b>/${sec.of}</span>`}
-          <span class="n8 num"><b>${n}</b>/${tr.items.length}本目</span>${p.t ? html`<span class="n8 num">${mmss(p.t)}から</span>` : ''}</div>
-        <p class="vc8-t">${p.finished ? '全部見終わりました' : shortTitle(it?.title)}</p>
+          <span class="n8 num"><b>${n}</b>/${tr.items.length}本目</span>${p.t ? html`<span class="n8 num">${mmss(p.t)}から</span>` : ''}
+          ${(p.lap > 1 || lapsDone(tr, mode).length > 0) && html`<span class="lap8 num"><b>${p.lap}</b>周目</span>`}</div>
+        <p class="vc8-t">${p.finished ? `${p.lap}周目を全部見終わりました` : shortTitle(it?.title)}</p>
       </div></div>
     <${Bar} s=${s} tr=${tr} />
     <div class="btnrow">
       ${run ? html`<span class="mat-run">${mode === 'listen' ? 'ながら' : '集中'}で測っています(上のカードで止められます)</span>`
-        : p.finished ? html`<button class="btn" onClick=${() => open({ type: 'item', id: tr.id, n: 1, mode })}>もう一度 最初から</button>`
+        : p.finished ? html`<button class="btn primary" onClick=${() => store.newLap(tr.id, mode).then((r) => toast({ text: `${p.lap}周目を見終わり！${r.lap}周目の1本目からです` })).catch((err) => toast({ text: err.message }))}>もう一周する(${p.lap + 1}周目へ)</button>`
         : html`<${PlayLink} s=${s} tr=${tr} mode=${mode} toast=${toast} open=${open} cls="btn primary"><${Icon} name=${mode === 'listen' ? 'ear' : 'play'} size=${16} />${mode === 'listen' ? '続きを聞く' : '続きを見る'}<//>`}
       <button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode })}>まとめて記録</button></div>
     <div class="mat-links"><button class="link" onClick=${() => open({ type: 'items', id: tr.id, mode })}>一覧から選ぶ</button><button class="link" onClick=${() => open({ type: 'track', id: tr.id })}>動画を足す・直す</button></div>

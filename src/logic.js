@@ -85,15 +85,16 @@ export function buckets(list, unit, anchor) {
 
 /* ---- 進み具合と習得 ---- */
 export const chapterPassed = (s, subjectId, chapterId) => !!chapterId && s.records.some((r) => r.kind === 'score' && r.subject_id === subjectId && r.chapter_id === chapterId && r.total > 0 && (r.correct / r.total) * 100 >= MASTER);
-// ながらで いちばん先まで聞いたところ(2周目で頭に戻しても「聞いた」は消えない)
+// ながらで いちばん先まで聞いたところ(その周の分)
 const heardCache = new WeakMap();
 function heardTo(s, tr) {
   if (!heardCache.has(s.logs)) {
     const m = {};
-    s.logs.forEach((l) => { if (l.mode === 'listen') m[l.track_id] = Math.max(m[l.track_id] || 0, l.to_n || 0); });
+    s.logs.forEach((l) => { if (l.mode === 'listen') { const k = `${l.track_id}:${l.lap || 1}`; m[k] = Math.max(m[k] || 0, l.to_n || 0); } });
     heardCache.set(s.logs, m);
   }
-  return Math.max(tr.listen_n || 0, heardCache.get(s.logs)[tr.id] || 0);
+  // 周が変わったら「聞いた」も その周の分だけ数える
+  return Math.max(tr.listen_n || 0, heardCache.get(s.logs)[`${tr.id}:${lapOf(tr, 'listen')}`] || 0);
 }
 // 1本ごとの状態: mastered(身についた) > seen(集中で見た) > heard(聞いただけ) > none
 export function itemState(s, tr, it) {
@@ -142,7 +143,7 @@ export function lane(tr, mode) {
   const t = listen ? (fresh ? null : tr.listen_t) : tr.next_t;
   const it = items.find((x) => x.n === n);
   const url = withT(listen ? it?.url || (fresh ? tr.next_url : '') : it?.url || tr.next_url, t);
-  return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : it?.title || tr.next_title || '', finished: items.length > 0 && n > items.length };
+  return { n, t, fresh, url: url || '', title: listen ? it?.title || '' : it?.title || tr.next_title || '', finished: items.length > 0 && n > items.length, lap: lapOf(tr, mode) };
 }
 
 // 進んだ範囲を言葉にする(続きカードの記録 1件)
@@ -150,9 +151,26 @@ export function moved(tr, l) {
   const { from_n: from, to_n: to } = l;
   if (from == null || to == null) return '';
   if (tr?.kind !== 'video') return from !== to ? `${from}→${to}` : '';
-  if (to === from) return `${from}本目の途中まで`;
+  const end = l.t ? `${to}本目の${mmss(l.t)}まで` : '';
+  if (to === from) return end || `${from}本目の途中まで`;
   if (to < from) return `${to}本目に戻した`;
-  return from === to - 1 ? `${from}本目` : `${from}〜${to - 1}本目`;
+  const total = tr.items?.length || 0;
+  const done = total && to > total ? `${from === total ? from : `${from}〜${total}`}本目(最後まで)` : from === to - 1 ? `${from}本目` : `${from}〜${to - 1}本目`;
+  return end ? `${done} → ${end}` : done;
+}
+
+/* ---- 周回(v9) ---- */
+// いま何周目か(集中 / ながら別。ながらは聞き始めるまでは集中と同じ、聞き始めたあと周を決めていなければ1周目)
+export const lapOf = (tr, mode) => (mode === 'listen' ? tr.listen_lap ?? (tr.listen_n ? 1 : tr.lap) : tr.lap) || 1;
+// 見終わった周の記録(新しい周が上)
+export const lapsDone = (tr, mode) => (tr.laps || []).filter((x) => !mode || x.mode === mode).sort((a, b) => b.lap - a.lap);
+// 「集中 2周目(1周 見終わり)」のような言葉。周を回していない見方は出さない
+export function lapLine(tr) {
+  return ['focus', 'listen'].map((m) => {
+    const lap = lapOf(tr, m), n = lapsDone(tr, m).length;
+    if (lap <= 1 && !n) return '';
+    return `${m === 'listen' ? 'ながら' : '集中'} ${lap}周目${n ? `(${n}周 見終わり)` : ''}`;
+  }).filter(Boolean).join(' ・ ');
 }
 
 // 動画の続きカード: 直近14日の進み方から、見終わる日の見込み(読書記録の「読み終わる日」と同じ考え方)

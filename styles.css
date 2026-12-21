@@ -1232,3 +1232,23 @@ body:has(.sheet) .toast { top: calc(10px + var(--safe-t, env(safe-area-inset-top
 
 .timer .timer-oops { position: static; transform: none; margin: 0 0 10px; }
 body:has(.timer) .toast { top: calc(10px + var(--safe-t)); bottom: auto; }
+
+/* ===== v9(2026-12-21): 周回(ループ)・止めた位置を分と秒で・時間を付けない記録 ===== */
+.lap8 { padding: 2px 9px; border-radius: 8px; background: var(--ink); color: var(--card); font-size: 12px; font-weight: 700; }
+.lap8 b { font-size: 15px; }
+.fc.lapline { margin-top: 2px; font-weight: 700; color: var(--ink); }
+.timeat { padding: 4px 0 2px; }
+.timeat-in { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.timeat .step { width: 48px; height: 48px; font-size: 12px; line-height: 1.1; padding: 0; }
+.timeat .tp-num input { width: 2.1em; font-size: 30px; }
+.timeat .tp-note { margin: 6px 0; }
+.timeat .chips { justify-content: center; }
+.rec .check.notime { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; }
+.rec .check.notime input { flex: none; padding: 0; }
+.lap-hint { margin: 6px 0 0; padding: 7px 10px; border-radius: 10px; background: var(--tc-soft); color: var(--ink); }
+.mtag.lap { background: var(--ink); color: var(--card); }
+.laps9 { margin: 4px 0 8px; padding: 0; list-style: none; }
+.laps9 li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.laps9 li:last-child { border-bottom: 0; }
+.laps9 b { font-size: 15px; }
+.laps9 .now { color: var(--tc-ink); font-weight: 700; }

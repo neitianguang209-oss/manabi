@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, heard, sum, PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss, byRecent, isHobby } from './logic.js';
+import { entries, counted, heard, sum, PASS, MASTER, paceOf, countStates, itemState, chapterPassed, STATE_LABEL, colorOf, moved, fmtMin, mmss, byRecent, isHobby, lapOf, lapsDone } from './logic.js';
 import { memosOf, memoUrl, withMemo, withoutMemo, howOf, withStatus, doneOn } from './setup.js';
 import { ProgLine, KIND, progressOf } from './tracks.js';
 import { Countdown } from './parts.js';
@@ -101,6 +101,24 @@ function MemoRow({ s, m, tr, toast, open }) {
     <button class="delbtn" onClick=${del} aria-label="メモを消す"><${Icon} name="x" size=${16} /></button></div>`;
 }
 
+// 周回の振り返り(v9): 何周目か・見終わった周はいつからいつまで何時間かけたか
+function Laps({ tr }) {
+  const rows = ['focus', 'listen'].flatMap((m) => [
+    { m, lap: lapOf(tr, m), now: true },
+    ...lapsDone(tr, m).map((x) => ({ m, lap: x.lap, x })),
+  ]).filter((r) => (r.now ? r.lap > 1 || lapsDone(tr, r.m).length > 0 : true));
+  if (!rows.length) return null;
+  const total = tr.items?.length || 0;
+  return html`<${Fold} id=${'laps-' + tr.id} title="周回" count=${`${lapOf(tr, 'focus')}周目`} open=${true}>
+    <ol class="laps9">${rows.map((r) => html`<li key=${r.m + r.lap + (r.now ? 'n' : 'd')}>
+      <span class=${'mtag ' + (r.m === 'listen' ? 'listen' : 'focus')}>${r.m === 'listen' ? 'ながら' : '集中'}</span>
+      <b class="num">${r.lap}周目</b>
+      ${r.now ? html`<span class="now">いま ${Math.min(total, (r.m === 'listen' ? tr.listen_n ?? tr.next_n : tr.next_n) || 1)}/${total}本目</span>`
+        : html`<span class="fine num">${r.x.start ? `${md(r.x.start)}〜` : ''}${md(r.x.end)}${r.x.minutes ? ` ・ ${fmtMin(r.x.minutes)}` : ''} 見終わり</span>`}</li>`)}</ol>
+    <p class="fine">最後の動画まで記録すると、自動で次の周の1本目に戻ります。</p>
+  <//>`;
+}
+
 // 勉強ノート: 教材ごとの「いつ・どこからどこまで・何分・メモ」(読書記録の読書ノートと同じ見せ方)
 function Notebook({ s, tr }) {
   const logs = s.logs.filter((l) => l.track_id === tr.id);
@@ -109,7 +127,7 @@ function Notebook({ s, tr }) {
   logs.forEach((l) => { const g = days.at(-1); if (g && g.day === l.day) g.list.push(l); else days.push({ day: l.day, list: [l] }); });
   return html`<${Fold} id=${'note-' + tr.id} title="勉強ノート" count=${`${days.length}日`} open=${false}>
     <ol class="nb">${days.slice(0, 20).map((g) => html`<li key=${g.day}><span class="nb-d">${md(g.day)}</span><div class="grow">
-      ${g.list.map((l) => html`<p key=${l.id}><span class=${'mtag ' + (l.mode === 'listen' ? 'listen' : 'focus')}>${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}${l.minutes ? html` <span class="fine-in num">${fmtMin(l.minutes)}</span>` : ''}
+      ${g.list.map((l) => html`<p key=${l.id}><span class=${'mtag ' + (l.mode === 'listen' ? 'listen' : 'focus')}>${l.mode === 'listen' ? 'ながら' : '集中'}</span>${(l.lap || 1) > 1 || (tr.laps || []).length > 0 || (tr.lap || 1) > 1 ? html`<span class="mtag lap">${l.lap || 1}周目</span>` : ''}${moved(tr, l) || '時間だけ'}${l.minutes ? html` <span class="fine-in num">${fmtMin(l.minutes)}</span>` : ''}
         ${l.note && html`<span class="nb-note">「${l.note}」</span>`}</p>`)}</div></li>`)}</ol>
   <//>`;
 }
@@ -149,6 +167,7 @@ function SubjectCard({ sub, s, toast, open }) {
     ${mats.map((tr) => html`<div class="pmat" key=${tr.id}><h3 class="study-h"><span class="tag">${KIND[tr.kind] || '動画'}</span>${tr.name}</h3>
       <${ProgLine} s=${s} tr=${tr} />
       ${tr.items?.length > 0 && html`<div class="legend states"><span class="leg"><i class="masu st-none"></i>まだ</span><span class="leg"><i class="masu st-heard"></i>聞いただけ</span><span class="leg"><i class="masu st-seen"></i>集中で見た</span><span class="leg"><i class="masu st-mastered">✓</i>身についた</span></div><${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} />`}
+      <${Laps} tr=${tr} />
       <${Notebook} s=${s} tr=${tr} /></div>`)}
     ${(notes.length > 0 || memos.length > 0) && html`<${Fold} id=${'notes-' + sub.id} title="見直したいところ(メモ)" count=${notes.length + memos.length} open=${true}>
       ${memos.slice(0, 30).map(({ m, tr }) => html`<${MemoRow} key=${m.id} s=${s} m=${m} tr=${tr} toast=${toast} open=${open} />`)}
