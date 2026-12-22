@@ -5,7 +5,7 @@ import { html, today, uuid, lsGet, lsSet, lsJson, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { sum, fmtMin, lane, entries, counted, goalOf, byRecent, labelOf, mmss, parseTime, shortTitle } from './logic.js';
-import { MODE, EARLY_MS, useTick, clock, chime, runningList, useActions, startTrack } from './parts.js';
+import { MODE, EARLY_MS, useTick, clock, chime, runningList, useActions, startTrack, RunBtns, endOf } from './parts.js';
 import { PlayLink, Thumb, isVideo, KIND, placeText, urlOf } from './tracks.js';
 import { activeSubjects, bookPlace, WORDS, stepOf } from './plan.js';
 import { bookOf } from './book.js';
@@ -98,7 +98,7 @@ function Ready({ s, tr, toast, open, onClose }) {
     ${isPaged(tr) ? html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`
       : video ? html`<div class="read-page"><label>次はここから<small>${shortTitle(lane(tr, order[0]).title).slice(0, 34)}</small></label><button class="btn small" onClick=${() => open({ type: 'items', id: tr.id, mode: order[0] })}>変える</button></div>`
       : html`<div class="read-page"><label>次はここから<small>${placeText(tr, 'focus')}</small></label></div>`}
-    <p class="fine kind-hint">${video ? order[0] === 'listen' ? '押すと動画が開きます。ながらは時間を測りません' : '押すと動画が開いて、すぐ測り始めます' : ''}</p>
+    <p class="fine kind-hint">${video ? order[0] === 'listen' ? '押すと動画が開きます。ながらは時間を測りません' : '押すと動画が開いて測り始めます。止めるときは、ここに戻って「一時停止」' : ''}</p>
     ${start(order[0], true)}
     ${order[1] && html`<p class="fine kind-hint">ほかの見方で始める</p>`}
     <div class="substarts">${order[1] && start(order[1])}
@@ -163,11 +163,9 @@ function Running({ s, x, toast, open, onClose, covered }) {
   const p = tr && lane(tr, x.mode), sp = video && spanOf(tr, x.mode);
   const url = tr && (video ? p.url : urlOf(tr));
   const inApp = video && x.mode !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url);
-  const end = () => open(tr ? { type: 'move', id: tr.id, mode: x.mode, end: true } : { type: 'record', timer: true });
   const quit = async () => { if (await finish(x, false)) { if (tr) setStartPage(tr, null); onClose(); } };
-  const timeOnly = async () => { if (await finish(x, true)) onClose(); };
   const again = inApp ? html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: x.mode })}>動画にもどる</button>`
-    : url ? html`<a class="btn" href=${url} target="_blank" rel="noopener">${video ? '動画を開く' : '教材を開く'}</a>` : null;
+    : url ? html`<a class="btn" href=${url} target="_blank" rel="noopener" onClick=${() => x.paused && toggle(x)}>${x.paused ? `${video ? '動画' : '教材'}を開き直す` : video ? '動画を開く' : '教材を開く'}</a>` : null;
   return html`<div class="study" role="dialog" aria-label="勉強の時間" onPointerDown=${veil.wake}>
     <button class="btn quiet small study-x" onClick=${onClose}>${hear ? '閉じる（あとで記録できます）' : '閉じる（計測は続きます）'}</button>
     <div class="study-art"><${Mascot} rest=${x.paused} /></div>
@@ -177,11 +175,9 @@ function Running({ s, x, toast, open, onClose, covered }) {
     ${hear ? html`<p class="hear-note">時間は測りません。画面を消して大丈夫です。<br />聞き終わったら「どこまで聞いた？」だけ残します</p>` : html`<div class="reading-time num">${clock(ms)}</div>`}
     ${tr && isPaged(tr) && html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`}
     ${video && html`<div class="read-page"><label>始めた動画<small>${shortTitle(p.title).slice(0, 34)}</small></label><b class="code num">${sp?.now ? `いま ${sp.now}` : `${labelOf(tr, p.n || 1).text}${p.t ? ` ${mmss(p.t)}` : ''}`}</b></div>`}
+    <${RunBtns} x=${x} toast=${toast} onEnd=${() => open(endOf(x))} />
     <div class="study-btns">
-      ${(!hear || x.paused) && html`<button class=${'btn' + (x.paused ? ' primary' : '')} onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>`}
-      ${tr ? html`<button class="btn" onClick=${() => open({ type: 'memo', id: tr.id })}>メモ</button>` : html`<button class="btn" onClick=${quit}>やめる</button>`}
-      ${again}${again && !hear && html`<button class="btn" onClick=${timeOnly}>時間だけ記録</button>`}
-      <button class=${'btn wide' + (x.paused ? '' : ' primary')} onClick=${end}>${hear ? 'ここまで聞いた' : '勉強終了'}</button>
+      ${again}${tr ? html`<button class="btn" onClick=${() => open({ type: 'memo', id: tr.id })}>メモ</button>` : html`<button class="btn" onClick=${quit}>やめる</button>`}
     </div>
     <div class="study-l">${tr && html`<button class="link" onClick=${quit}>${early ? 'まちがえて始めた（記録しない）' : '記録しないでやめる'}</button>`}</div>
     ${!hear && html`<details class="study-more"><summary>区切りの合図${pomo ? `：${pomo}分ごと` : ''}</summary><div class="seg" role="group" aria-label="区切り">${[[0, 'なし'], [25, '25分ごと'], [50, '50分ごと']].map(([v, l]) => html`<button key=${v} class=${pomo === v ? 'on' : ''} aria-pressed=${pomo === v} onClick=${() => setPomo(v)}>${l}</button>`)}</div></details>`}
@@ -211,13 +207,16 @@ export function StudyScreen({ s, view, toast, open, onClose, covered }) {
 }
 
 /* ---- 下の帯: 測っている間、どの画面でも下に出る ---- */
-export function MiniBar({ s, open }) {
+export function MiniBar({ s, open, toast }) {
+  const { toggle } = useActions(toast);
   const list = runningList(s);
   useTick(list.some((x) => !x.paused));
   if (!list.length) return null;
-  return html`<div class="minis">${list.map((x) => html`<button class="mini-reading" key=${x.key} onClick=${() => open({ type: 'timer', key: x.key })}>
+  return html`<div class="minis">${list.map((x) => html`<div class="mini-reading" key=${x.key}><button class="mini-open" onClick=${() => open({ type: 'timer', key: x.key })} aria-label=${`${x.name}のタイマーを開く`}>
     ${x.tr ? html`<${Thumb} s=${s} tr=${x.tr} mode=${x.mode} />` : html`<span class="thumb plain"><${Icon} name="clock" size=${20} /></span>`}
-    <span class="grow"><small>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}・${x.name}</small><b class="num">${x.mode === 'listen' && x.tr ? '聞いています' : clock(x.ms())}</b></span><span class="btn small">開く</span></button>`)}</div>`;
+    <span class="grow"><small>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}・${x.name}</small><b class="num">${x.mode === 'listen' && x.tr ? '聞いています' : clock(x.ms())}</b></span></button>
+    ${x.mode === 'listen' && x.tr ? '' : html`<button class="mini-b go" onClick=${() => toggle(x)} aria-label=${x.paused ? '再開' : '一時停止'}><${Icon} name=${x.paused ? 'play' : 'pause'} size=${24} /></button>`}
+    <button class="mini-b" onClick=${() => open(endOf(x))} aria-label=${x.mode === 'listen' && x.tr ? 'ここまで聞いた' : '勉強終了'}><${Icon} name="stop" size=${22} /></button></div>`)}</div>`;
 }
 
 /* ---- メモ: 見直したい場面(動画)・ページ(参考書) ---- */

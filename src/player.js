@@ -10,7 +10,7 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import { lane, shortTitle, mmss, colorOf, withT, labelOf } from './logic.js';
 import { Code, ItemList } from './items.js';
-import { MODE, startTrack } from './parts.js';
+import { MODE, startTrack, RunBtns, runningList } from './parts.js';
 import { normaOf } from './plan.js';
 import { withMemo } from './setup.js';
 import { uuid } from './core.js';
@@ -162,7 +162,8 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const pRef = useRef(null);
   const r = useRef({});
   Object.assign(r.current, { n, t, rate, done, tr, mode });
-  const running = !!s.tracks.find((x) => x.id === tr.id)?.started_at;
+  const run = runningList(s).find((x) => x.key === tr.id);
+  const running = !!run;
   const itemAt = (k) => items.find((x) => x.n === k) || items[k - 1];
   const it = itemAt(n);
   useAwake(playing);
@@ -203,6 +204,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               try { const d = p.getDuration(); if (d) setDur(d); } catch { /* 無視 */ }
               const now = store.getState().tracks.find((x) => x.id === tr.id);
               if (now && !now.started_at) startTrack(tr, mode, toast, true);
+              else if (now?.paused_at) store.pauseTrack(tr.id, false).catch(() => {}); // 流し始めたら時計も動かす
               clearTimeout(check);
               check = setTimeout(() => {
                 try { const v = p.getVideoData?.()?.backgroundable; if (typeof v === 'boolean') setPrem(v); } catch { /* 分からない */ }
@@ -307,7 +309,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
     const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done } : null;
     remember();
-    open({ type: 'move', id: tr.id, mode, pos });
+    open({ type: 'move', id: tr.id, mode, pos, end: running });
   };
   const outside = () => { try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
 
@@ -357,6 +359,8 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       </div>
       <p class="pl-time num">${mmss(sec(t)) || '0:00'}${dur ? ` / ${mmss(sec(dur))}` : ''}${hint && html`<span class="pl-hint">${hint}</span>`}</p>
 
+      ${run && html`<${RunBtns} x=${run} toast=${toast} onEnd=${finish} onToggle=${(was) => { try { was ? pRef.current?.playVideo() : pRef.current?.pauseVideo(); } catch { /* 無視 */ } }} />`}
+
       <div class="pl-speed" role="group" aria-label="速さ"><span>速さ</span>
         ${SPEEDS.map((v) => html`<button key=${v} class=${rate === v ? 'on' : ''} aria-pressed=${rate === v} onClick=${() => setRate(v)}>${v}</button>`)}
       </div>
@@ -376,7 +380,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
           ${normaLeft != null && html`<span class=${'pl-norma' + (normaLeft ? '' : ' ok')}>${normaLeft ? `ノルマまで あと${normaLeft}本` : 'ノルマ達成'}</span>`}</p>
       </section>
 
-      <button class="btn primary wide" onClick=${finish}><${Icon} name="flag" size=${16} />${r.current.played ? `ここで終わる(${done || allDone ? `${labelOf(tr, n).text}まで見た` : `${at(tr, n, t)}まで`}を記録)` : 'どこまで見たかを記録する'}</button>
+      ${!run && html`<button class="btn primary wide" onClick=${finish}><${Icon} name="flag" size=${16} />${r.current.played ? `ここで終わる(${done || allDone ? `${labelOf(tr, n).text}まで見た` : `${at(tr, n, t)}まで`}を記録)` : 'どこまで見たかを記録する'}</button>`}
 
       <button class="link pl-listbtn" onClick=${() => setList(!list)} aria-expanded=${list}>${list ? '一覧をしまう' : `全${total}本の一覧から選ぶ`}</button>
       ${list && html`<${ItemList} tr=${tr} cur=${n} onPick=${(k) => { go(k, 0, playing); setList(false); }} />`}

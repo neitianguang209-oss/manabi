@@ -64,10 +64,11 @@ function App() {
       if (document.visibilityState === 'hidden') { leftAt = Date.now(); return; }
       if (document.visibilityState !== 'visible') return;
       store.load(false);
-      // YouTube を見に行って1分以上たって戻ったら、動画を測っているカードの「どこまで見た？」を出す
+      // YouTube を見に行って1分以上たって戻ったとき: 集中は 一時停止・勉強終了 の画面、ながらは「どこまで聞いた？」を出す
       if (leftAt && Date.now() - leftAt > 60e3) {
         const tr = store.getState().tracks.find((x) => x.started_at && !x.paused_at && x.kind === 'video' && x.items?.length);
-        if (tr) setSheet((cur) => cur || { type: 'move', back: true, end: true, id: tr.id, mode: tr.started_mode || 'focus' });
+        if (tr && tr.started_mode !== 'listen') setStudy((cur) => cur || { key: tr.id });
+        else if (tr) setSheet((cur) => cur || { type: 'move', back: true, end: true, id: tr.id, mode: tr.started_mode || 'focus' });
       }
       leftAt = 0;
     };
@@ -105,7 +106,7 @@ function App() {
       ${view()}
       <div class="bottom-space"></div>
     </main>
-    ${hasKey && html`<${MiniBar} s=${s} open=${openSheet} />`}
+    ${hasKey && html`<${MiniBar} s=${s} open=${openSheet} toast=${toast} />`}
     <nav class="tabbar">${TABS.map((x, i) => html`<${React.Fragment} key=${x.id}>${i === 2 && html`<button class="fab" disabled=${!hasKey} onClick=${() => setSheet({ type: 'quick' })} aria-label="勉強する・記録する"><i><${Icon} name="plus" size=${26} /></i></button>`}<a href=${'#/' + x.id} class=${tab === x.id || (x.id === 'shelf' && tab === 'add') ? 'on' : ''} aria-current=${tab === x.id ? 'page' : null}>
       <${Icon} name=${x.icon} /><span>${x.label}</span></a><//>`)}</nav>
     ${study && html`<${StudyScreen} key=${study.key} s=${s} view=${study} toast=${toast} open=${openSheet} onClose=${() => setStudy(null)} covered=${!!sheet} />`}

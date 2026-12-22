@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { html, today, uuid } from './core.js';
 import * as store from './store.js';
 import { sum, fmtMin, fmtSec, shortTitle, lane } from './logic.js';
+import { Icon } from './icons.js';
 import { spanOf, clearPos } from './player.js';
 
 export const MODE = { focus: '集中', listen: 'ながら' };
@@ -90,6 +91,18 @@ export function useActions(toast) {
     return true;
   };
   return { toggle, finish };
+}
+
+// 終了を押したときに出す窓。動画なら「どこまで見た？」、参考書なら「どこまで進んだ？」
+export const endOf = (x) => (x.tr ? { type: 'move', id: x.tr.id, mode: x.mode, end: true } : { type: 'record', timer: true });
+
+// 一時停止・勉強終了の大きなボタン(v18)。勉強中の画面・ホーム・プレーヤーで同じものを使う
+export function RunBtns({ x, toast, onEnd, onToggle }) {
+  const { toggle } = useActions(toast);
+  if (x.mode === 'listen' && x.tr && !x.paused) return html`<div class="runbtns one"><button class="runbtn go" onClick=${onEnd}><${Icon} name="stop" size=${26} /><b>ここまで聞いた</b></button></div>`;
+  return html`<div class="runbtns">
+    <button class="runbtn go" onClick=${() => { toggle(x); onToggle?.(x.paused); }}><${Icon} name=${x.paused ? 'play' : 'pause'} size=${30} /><b>${x.paused ? '再開' : '一時停止'}</b></button>
+    <button class="runbtn" onClick=${onEnd}><${Icon} name="stop" size=${26} /><b>勉強終了</b></button></div>`;
 }
 
 // 区切りの音(小さく2回)。音が出せない端末ではふるえだけ

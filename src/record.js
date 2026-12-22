@@ -199,9 +199,13 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
   const quit = async () => { try { await store.stopTrack(tr.id, 0); clearPos(tr.id, m); onClose(); toast({ text: '記録しないでやめました' }); } catch (err) { toast({ text: err.message }); } };
-  return html`<${Sheet} title=${back || (end && m === 'listen') ? `どこまで${m === 'listen' ? '聞いた' : '見た'}？` : end ? '勉強終了' : '記録する'} onClose=${onClose}>
+  // 時間だけ残す(見た場所は動かさない)
+  const timeOnly = async () => { setBusy(true); try { await store.stopTrack(tr.id, time.secs, { day, mode: 'focus', note: note.trim() }); clearPos(tr.id, m); onClose(); toast({ text: `${fmtSec(time.secs)}を記録しました。次の場所はそのまま` }); } catch (err) { setBusy(false); toast({ text: err.message }); } };
+  // 終わったときは「どこまで見た」を先に出し、見方の切り替えは下に置く
+  const modeSeg = html`<div class="seg">${[['focus', '集中して見た'], ['listen', 'ながらで聞いた']].map(([k, l]) => html`<button type="button" key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => k !== m && setMode(k)}>${l}</button>`)}</div>`;
+  return html`<${Sheet} title=${back || end ? `どこまで${m === 'listen' ? '聞いた' : '見た'}？` : '記録する'} onClose=${onClose}>
     ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode=${m} day=${day0} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, mode: m, pick: true })} />`}
-    <div class="seg">${[['focus', '集中して見た'], ['listen', 'ながらで聞いた']].map(([k, l]) => html`<button type="button" key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => k !== m && setMode(k)}>${l}</button>`)}</div>
+    ${!end && modeSeg}
 
     <section class="rec">
       <h3>${startPick ? '見始めの動画を選ぶ' : m === 'listen' ? 'ここまで聞いた' : 'ここまで見た'}${!startPick && g.why && html`<small>${g.why === 'player' ? '見ていた場所を入れました' : '測った時間から予想しました'}</small>`}</h3>
@@ -220,6 +224,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
 
     ${m === 'listen' ? est && html`<details class="rline memo-in"><summary><span>時間は入れなくて大丈夫<small>ふりかえりに「${about(est)}」と目安だけ出ます(${speed}倍速で計算)</small></span></summary><div class="form"><div class="spd" role="group" aria-label="見た速さ"><span>見た速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div></div></details>`
       : html`<${LongAsk} tr=${tr} mode=${m} at=${at} value=${min} onUse=${setMin} /><${TimeLine} auto=${auto} note=${auto ? '測った時間' : ''} value=${min} onChange=${setMin} none=${noTime} onNone=${setNoTime} />`}
+    ${end && modeSeg}
     <${DayLine} day=${day} onChange=${setDay} />
     <details class="rline memo-in"><summary>メモ・見直したい場面</summary><div class="form">
       <label>ひとこと<input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：係数のところがあやしい" /></label>
@@ -231,7 +236,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     <div class="rec-save">
       <p class="next-note">次回は <b>${afterText}</b></p>
       <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${mid ? '' : 'まで'}を記録する`}</button>
-      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
+      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button>${end && time.secs > 0 && html`<button class="link" disabled=${busy} onClick=${timeOnly}>時間だけ記録</button>`}<button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
     </div>
   <//>`;
 }

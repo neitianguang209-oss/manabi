@@ -389,7 +389,13 @@ details .form { padding-bottom: 12px; }
 .mini-reading { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 12px rgba(0, 0, 0, .16), 0 0 0 1px var(--key-line); }
 .mini-reading .thumb { width: 56px; } .mini-reading .thumb.book { width: 30px; } .mini-reading .thumb.plain { width: 40px; }
 .mini-reading small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; color: var(--ink2); } .mini-reading b { font-size: 18px; line-height: 1.2; }
-.mini-reading .btn.small { min-height: 36px; }
+.mini-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; text-align: left; } .mini-b { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid var(--key-line); color: var(--key-ink); } .mini-b.go { background: var(--key); border-color: var(--key); color: var(--on-key); } .mini-b:active { opacity: .75; } .mini-reading { gap: 8px; }
+/* 一時停止・勉強終了(v18)。歩きながらでも押せる大きさ */
+.runbtns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 14px; } .runbtns.one { grid-template-columns: 1fr; }
+.runbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 92px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--key-line); color: var(--key-ink); text-align: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .runbtn b { font-size: 17px; line-height: 1.3; } .runbtn.go { background: var(--key); border-color: var(--key); color: var(--on-key); } .runbtn:active { opacity: .75; } .runbtns.one .runbtn { flex-direction: row; gap: 10px; min-height: 76px; } .hero .runbtn { min-height: 76px; }
+.player .runbtns { margin: 0; } .player .runbtn { background: transparent; border-color: #95a79c; color: #fff; min-height: 80px; } .player .runbtn.go { background: #ffe45c; border-color: #ffe45c; color: #1b1f12; }
+.shell:has(.hero .runbtns) .mini-reading:only-child { display: none; }
+.run-t { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 10px; } .run-t small { flex: 1; font-size: 13px; font-weight: 700; color: var(--key-ink); } .run-t b { font-size: 28px; font-weight: 800; line-height: 1.2; }
 .shell:has(.minis) .bottom-space { height: calc(var(--tabh) + 160px); }
 .shell:has(.minis):not(:has(.study, .sheet-bg, .player)) .toast { bottom: calc(var(--tabh) + 80px); }
 
@@ -447,7 +453,7 @@ details .form { padding-bottom: 12px; }
 .bigstart { min-height: 70px; background: var(--key); border-color: var(--key); color: var(--on-key); margin-top: 6px; } .bigstart b { font-size: 18px; } .bigstart small { color: inherit; opacity: .95; } .bigstart:active, .substart:active { opacity: .8; }
 .substarts { display: flex; gap: 8px; margin-top: 6px; } .substarts:empty { display: none; } .substart { flex: 1; min-width: 0; min-height: 60px; } .substart b { font-size: 14.5px; } .substart small { font-size: 11.5px; line-height: 1.35; }
 .direct { min-height: 48px; margin: 12px 0 auto; border: 1.5px dashed var(--ink3); border-radius: 14px; font-size: 13.5px; color: var(--ink2); text-align: center; }
-.study-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .study-btns .wide { grid-column: 1 / -1; min-height: 56px; font-size: 17px; } .study-l { min-height: 44px; } .study-l .link { justify-content: center; color: var(--ink2); font-weight: 400; font-size: 13px; }
+.study-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .study-btns .btn { padding: 8px 6px; } .study-btns .wide { grid-column: 1 / -1; min-height: 56px; font-size: 17px; } .study-l { min-height: 44px; } .study-l .link { justify-content: center; color: var(--ink2); font-weight: 400; font-size: 13px; }
 .study-more { margin-bottom: auto; } .study-more summary { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px; color: var(--ink3); cursor: pointer; }
 .veil { position: fixed; inset: 0; z-index: 2; max-width: none !important; background: rgba(0, 0, 0, .88); display: grid; place-items: end center; padding-bottom: calc(60px + var(--safe-b)); color: rgba(255, 255, 255, .55); font-size: 13px; animation: veil .6s; } @keyframes veil { from { opacity: 0; } }
 @media (max-height: 760px) { .mascot-btn .mascot { width: 112px; height: 122px; } .study-art .thumb { width: 160px; } .study-art .thumb.book { width: 78px; } .reading-time { font-size: 48px; } }

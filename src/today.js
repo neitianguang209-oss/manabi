@@ -12,6 +12,7 @@ import { Code } from './items.js';
 import { waysOf, wayToday } from './setup.js';
 import { bookOf } from './book.js';
 import { KINDS, kindOf, startTimer } from './study.js';
+import { RunBtns, endOf, runningList, useTick, clock } from './parts.js';
 import { Room, FrogPeek } from './art.js';
 
 // 通帳(読書記録の「読書資産」と同じ形)
@@ -38,6 +39,15 @@ export function Left({ sub, t, open }) {
   return html`<button class="left9" onClick=${go} aria-label=${`目標日まであと${left}日。押すと変えられます`}>${left ? html`<span>あと</span><b class="num">${left}</b><span>日</span>` : html`<b>今日</b>`}</button>`;
 }
 
+// 測っている間のカード: 時計と、一時停止・勉強終了(ここから直接押せる)
+function RunHero({ s, tr, toast, open }) {
+  const x = runningList(s).find((r) => r.key === tr.id);
+  useTick(!!x && !x.paused);
+  if (!x) return null;
+  return html`<button class="run-t" onClick=${() => open({ type: 'timer', key: tr.id })} aria-label="タイマーの画面を開く"><small>${x.paused ? '一時停止中' : x.mode === 'listen' ? 'ながらで聞いています' : '勉強中'}</small>${x.mode === 'listen' ? '' : html`<b class="num">${clock(x.ms())}</b>`}<${Icon} name="right" size=${16} /></button>
+    <${RunBtns} x=${x} toast=${toast} onEnd=${() => open(endOf(x))} />`;
+}
+
 // いま勉強中の1つ
 function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
   const video = isVideo(tr);
@@ -57,8 +67,7 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
     ? [sec ? `${sec.chapter || sec.letter} ${sec.at}/${sec.of}` : '', `全体 ${n}/${total}本目`, p.lap > 1 || lapsDone(tr, m).length ? `${p.lap}周目` : '']
     : [ch, WORDS[tr.id] ? `全${WORDS[tr.id]}語` : pages ? `全${pages}ページ` : '']).filter(Boolean).join(' ・ ');
   const pct = pr ? Math.round((pr.done / pr.total) * 100) : null;
-  const go = run ? html`<button class="btn primary" onClick=${() => open({ type: 'timer', key: tr.id })}>タイマーを開く</button>`
-    : video && p.finished ? html`<button class="btn primary" onClick=${() => store.newLap(tr.id, m).then((r) => toast({ text: `${r.lap}周目の${labelOf(tr, 1).text}からです` })).catch((err) => toast({ text: err.message }))}>${p.lap + 1}周目を始める</button>`
+  const go = video && p.finished ? html`<button class="btn primary" onClick=${() => store.newLap(tr.id, m).then((r) => toast({ text: `${r.lap}周目の${labelOf(tr, 1).text}からです` })).catch((err) => toast({ text: err.message }))}>${p.lap + 1}周目を始める</button>`
     : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary">${video ? `${labelOf(tr, n).text}を${p.t ? `${mmss(p.t)}から` : ''}${m === 'listen' ? '聞く' : '見る'}` : urlOf(tr) ? '開いて始める' : '勉強を始める'}<//>`;
   return html`<section class="hero card" style=${{ '--c': colorOf(s, sub.id) }}><${FrogPeek} />
     <div class="hero-b"><${Thumb} s=${s} tr=${tr} mode=${m} />
@@ -66,11 +75,12 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
         <small>${KIND[tr.kind] || '教材'}${run ? ' ・ 測っています' : ''}</small>
         <p class="hero-k">${p.finished ? '全部見終わりました' : '次はここから'}</p>
         ${video ? (p.finished ? html`<b class="code">${p.lap}周目 完走</b>` : html`<span class="hero-c"><${Code} tr=${tr} n=${n} />${p.t ? html`<b class="num">${mmss(p.t)}</b>` : ''}</span>`) : html`<b class="code num">${placeText(tr, m)}</b>`}</div></div>
+    ${run && html`<${RunHero} s=${s} tr=${tr} toast=${toast} open=${open} />`}
     ${video && !p.finished && html`<p class="next-t">${shortTitle(p.title)}</p>`}
     ${video && !run && html`<div class="lanes" role="group" aria-label="見方">${[['focus', '集中'], ['listen', 'ながら']].map(([k, l]) => html`<button key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => setMode(k)}><span>${l}</span><b class="num">${placeText(tr, k)}</b></button>`)}</div>`}
     ${pct != null && html`<div class="mat-bar"><span class="bar"><i style=${{ width: `${pct}%` }}></i></span><small class="num">${pct}%</small></div>`}
     ${(where || norma) && html`<p class="next-m num">${where}${norma ? html`<mark>${norma}</mark>` : ''}</p>`}
-    <div class="next-go">${go}<button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m, end: run })}>記録する</button></div>
+    ${!run && html`<div class="next-go">${go}<button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>記録する</button></div>`}
     ${video && !run && html`<button class="link next-l" onClick=${() => open({ type: 'items', id: tr.id, mode: m })}>ほかの動画を選ぶ</button>`}
   </section>`;
 }
