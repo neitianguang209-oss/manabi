@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, colorOf, byRecent, itemState, STATE_LABEL, labelOf, lapOf, lapsDone, trackTotals, moved, fmtMin, about, mmss } from './logic.js';
+import { lane, colorOf, byRecent, itemState, STATE_LABEL, labelOf, lapOf, lapsDone, trackTotals, moved, fmtMin, fmtSec, about, mmss } from './logic.js';
 import { memosOf, memoUrl, withMemo, withoutMemo, howOf } from './setup.js';
 import { ProgLine, PlayLink, Thumb, KIND, isVideo, progressOf, placeText } from './tracks.js';
 import { Code } from './items.js';
@@ -116,9 +116,10 @@ function Laps({ tr }) {
 }
 
 // 勉強ノート: いつ・どこからどこまで・何分・メモ。「ながら」は1日ぶんを1つにまとめる
-function Notebook({ s, tr }) {
-  const mins = new Map(s.records.map((r) => [r.id, r.minutes]));
-  const logs = s.logs.filter((l) => l.track_id === tr.id).map((l) => ({ ...l, minutes: mins.get(l.record_id) ?? l.minutes }));
+function Notebook({ s, tr, open }) {
+  const recs = new Map(s.records.map((r) => [r.id, r]));
+  // 消した記録の分は出さない
+  const logs = s.logs.filter((l) => l.track_id === tr.id && (!l.record_id || recs.has(l.record_id))).map((l) => ({ ...l, minutes: recs.get(l.record_id)?.minutes ?? l.minutes, secs: recs.get(l.record_id)?.secs ?? l.secs }));
   if (!logs.length) return null;
   const days = [];
   logs.forEach((l) => { const g = days.find((x) => x.day === l.day); if (g) g.list.push(l); else days.push({ day: l.day, list: [l] }); });
@@ -138,8 +139,8 @@ function Notebook({ s, tr }) {
   const laps = (tr.laps || []).length > 0 || (tr.lap || 1) > 1;
   return html`<${Fold} id=${'note-' + tr.id} title="勉強ノート" count=${`${days.length}日`} open=${true}>
     <ol class="nb">${days.slice(0, 30).map((g) => html`<li key=${g.day}><span class="nb-d num">${md(g.day)}</span><div class="grow">
-      ${fold(g.list).map((l) => html`<p key=${l.id}><span class="mtag">${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}<small class="num">${[l.minutes ? (l.mode === 'listen' ? about(l.minutes) : fmtMin(l.minutes)) : '', laps || (l.lap || 1) > 1 ? `${l.lap || 1}周目` : '', l.count ? `${l.count}回分` : ''].filter(Boolean).join(' ・ ')}</small>
-        ${l.note && html`<span class="nb-note">${l.note}</span>`}</p>`)}</div></li>`)}</ol>
+      ${fold(g.list).map((l) => html`<${l.count ? 'p' : 'button'} class="nb-r" key=${l.id} onClick=${l.count ? undefined : () => open({ type: 'fix', id: l.record_id, log_id: l.id })}><span class="mtag">${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}<small class="num">${[l.minutes ? (l.mode === 'listen' ? about(l.minutes) : l.secs != null ? fmtSec(l.secs) : fmtMin(l.minutes)) : '', laps || (l.lap || 1) > 1 ? `${l.lap || 1}周目` : '', l.count ? `${l.count}回分` : ''].filter(Boolean).join(' ・ ')}</small>
+        ${l.note && html`<span class="nb-note">${l.note}</span>`}<//>`)}</div></li>`)}</ol>
   <//>`;
 }
 
@@ -160,7 +161,7 @@ function TrackDetail({ s, tr, toast, open }) {
       <${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} /></section>`}
     ${memos.length > 0 && html`<${Fold} id=${'memo-' + tr.id} title="見直したい場面" count=${memos.length} open=${true}>${memos.slice(0, 40).map((m) => html`<${MemoRow} key=${m.id} s=${s} m=${m} tr=${tr} toast=${toast} open=${open} />`)}<//>`}
     <${Laps} tr=${tr} />
-    <${Notebook} s=${s} tr=${tr} />
+    <${Notebook} s=${s} tr=${tr} open=${open} />
     <button class="btn wide" onClick=${() => open({ type: 'track', id: tr.id })}>${video ? '動画を足す・設定を直す' : '名前・ページ数などを直す'}</button>
   </div>`;
 }

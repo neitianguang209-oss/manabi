@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { html, today, uuid, Sheet, Frame, daysBetween, dateJa } from './core.js';
 import * as store from './store.js';
-import { itemState, STATE_LABEL, goalOf, chapterPassed, fmtMin, mmss, labelOf } from './logic.js';
+import { itemState, STATE_LABEL, goalOf, chapterPassed, fmtSec, mmss, labelOf } from './logic.js';
 import { REVIEW_DAYS } from './plan.js';
 import { MODE, startTrack, runningList } from './parts.js';
 import { Switcher, TimePick, DayPick, DayRecords } from './record.js';
@@ -43,41 +43,35 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
   <//>`;
 }
 
-export function RecordSheet({ s, rec, subjectId, mode, pick, timer, day0, onClose, toast, open }) {
-  const isNew = !rec;
-  // 教材なしのタイマーを終えるとき: 測った時間を入れておき、保存したらタイマーを止める
-  const [run] = useState(() => { const x = timer ? runningList(s).find((r) => r.timer) : null; return x ? { ...x.timer, min: Math.min(1440, Math.max(1, Math.round(x.ms() / 60000))) } : null; });
-  const [v, setV] = useState({ subject_id: rec?.subject_id || run?.subject_id || subjectId || s.subjects[0]?.id || '', day: rec?.day || day0 || today(), minutes: rec?.minutes || run?.min || '', mode: rec?.mode || run?.mode || mode || 'focus', note: rec?.note || '', way: rec?.way || run?.way || '' });
+// 教材なしの記録を足す・教材なしのタイマーを終える(直すのは fix.js)
+export function RecordSheet({ s, subjectId, mode, pick, timer, day0, onClose, toast, open }) {
+  // タイマーを終えるとき: 測った時間を秒まで入れておき、保存したらタイマーを止める
+  const [run] = useState(() => { const x = timer ? runningList(s).find((r) => r.timer) : null; return x ? { ...x.timer, sec: Math.min(86400, Math.max(1, Math.round(x.ms() / 1000))) } : null; });
+  const [v, setV] = useState({ subject_id: run?.subject_id || subjectId || s.subjects[0]?.id || '', day: day0 || today(), mode: run?.mode || mode || 'focus', note: '', way: run?.way || '' });
+  const [sec, setSec] = useState(null);
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault();
-    const m = Number(v.minutes);
-    if (!Number.isInteger(m) || m < 1 || m > 1440) { toast({ text: '時間を入れてください' }); return; }
+    const secs = sec ?? run?.sec ?? 0;
+    if (!secs) { toast({ text: '時間を入れてください' }); return; }
     try {
-      await store.record({ ...(rec || {}), id: rec?.id || uuid(), kind: 'daily', ...v, way: waysOf(s, v.subject_id).some((w) => w.name === v.way) ? v.way : '', minutes: m });
+      await store.record({ id: uuid(), kind: 'daily', ...v, way: waysOf(s, v.subject_id).some((w) => w.name === v.way) ? v.way : '', secs, minutes: Math.max(1, Math.round(secs / 60)) });
       if (run) store.setTimer(null);
-      onClose(); toast({ text: run ? `${fmtMin(m)}を記録しました` : '保存しました' });
+      onClose(); toast({ text: `${fmtSec(secs)}を記録しました` });
     } catch (err) { toast({ text: err.message }); }
   };
-  const remove = async () => {
-    try {
-      await store.record({ ...rec, deleted: true });
-      onClose(); toast({ text: '記録を消しました', undo: () => store.record({ ...rec, deleted: false }).catch((err) => toast({ text: err.message })) });
-    } catch (err) { toast({ text: err.message }); }
-  };
-  return html`<${Sheet} title=${run ? '勉強終了' : isNew ? '記録する' : '記録を直す'} onClose=${onClose}>
+  return html`<${Sheet} title=${run ? '勉強終了' : '記録する'} onClose=${onClose}>
     ${pick && html`<${Switcher} s=${s} id="" mode=${v.mode} day=${day0} open=${open} />`}
     <form class="form" onSubmit=${save}>
       <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${s.subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
-      <${TimePick} auto=${0} value=${Number(v.minutes) || 0} onChange=${(m) => setV({ ...v, minutes: m || '' })} />
+      <${TimePick} auto=${run?.sec || 0} note=${run ? '測った時間' : ''} value=${sec} onChange=${setSec} />
       <${DayPick} day=${v.day} onChange=${(d) => setV({ ...v, day: d })} />
       ${waysOf(s, v.subject_id).length > 0 && html`<label>やり方<select value=${v.way || ''} onChange=${up('way')}><option value="">なし</option>${waysOf(s, v.subject_id).map((w) => html`<option key=${w.name} value=${w.name}>${w.name}</option>`)}</select></label>`}
       <div class="seg">${[['focus', '集中'], ['listen', 'ながら']].map(([k, l]) => html`<button type="button" key=${k} class=${v.mode === k ? 'on' : ''} aria-pressed=${v.mode === k} onClick=${() => setV({ ...v, mode: k })}>${l}</button>`)}</div>
       <label>ひとこと<input value=${v.note} onChange=${up('note')} /></label>
       <button class="btn primary">保存する</button>
-      ${!isNew && html`<button type="button" class="btn danger" onClick=${remove}>この記録を消す</button>`}
     </form>
-    ${isNew && !run && html`<${DayRecords} s=${s} day=${v.day} open=${open} />`}
+    ${!run && html`<${DayRecords} s=${s} day=${v.day} open=${open} />`}
   <//>`;
 }
 

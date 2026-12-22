@@ -21,7 +21,7 @@ export const waysText = (ways) => (ways || []).map((w) => (w.min ? `${w.name} ${
 // 今日そのやり方でやった分(集中の記録だけ)
 export const wayToday = (s, sid, name, t = today()) => Math.round(s.records
   .filter((r) => r.kind === 'daily' && r.subject_id === sid && r.way === name && r.day === t && r.mode !== 'listen')
-  .reduce((a, r) => a + (r.minutes || 0), 0));
+  .reduce((a, r) => a + (r.secs ?? (r.minutes || 0) * 60), 0) / 60);
 
 // 保存する中身をつくる(ほかの科目・教材の設定は残す)
 export const withSubjectWays = (s, sid, ways) => {

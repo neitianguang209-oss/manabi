@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { html, today, uuid } from './core.js';
 import * as store from './store.js';
-import { sum, fmtMin, shortTitle, lane } from './logic.js';
+import { sum, fmtMin, fmtSec, shortTitle, lane } from './logic.js';
 import { spanOf, clearPos } from './player.js';
 
 export const MODE = { focus: '集中', listen: 'ながら' };
@@ -72,20 +72,20 @@ export function useActions(toast) {
   const finish = async (x, keep) => {
     // 長く測ったあとで「記録しない」を押したときだけ確かめる
     if (!keep && x.ms() >= 5 * 60e3 && !window.confirm(`${fmtMin(Math.round(x.ms() / 60000))}測っています。記録しないでやめますか？`)) return false;
+    const secs = Math.min(86400, Math.max(1, Math.round(x.ms() / 1000)));
     if (x.tr) {
       try {
-        const r = await store.stopTrack(x.tr.id, keep ? undefined : 0);
+        const r = await store.stopTrack(x.tr.id, keep ? secs : 0);
         clearPos(x.tr.id, x.mode);
-        toast({ text: keep ? `${fmtMin(r.minutes || 0)}を記録しました` : '測るのをやめました(記録なし)' });
+        toast({ text: keep ? `${fmtSec(r.secs ?? secs)}を記録しました` : '測るのをやめました(記録なし)' });
       } catch (err) { toast({ text: err.message }); }
       return true;
     }
-    const m = Math.min(1440, Math.max(1, Math.round(x.ms() / 60000)));
     store.setTimer(null);
     if (!keep) { toast({ text: '測るのをやめました(記録なし)' }); return true; }
     try {
-      await store.record({ id: uuid(), subject_id: x.timer.subject_id, kind: 'daily', day: today(), minutes: m, mode: x.timer.mode, ...(x.timer.way ? { way: x.timer.way } : {}) });
-      toast({ text: `${fmtMin(m)}を記録しました` });
+      await store.record({ id: uuid(), subject_id: x.timer.subject_id, kind: 'daily', day: today(), secs, minutes: Math.max(1, Math.round(secs / 60)), mode: x.timer.mode, ...(x.timer.way ? { way: x.timer.way } : {}) });
+      toast({ text: `${fmtSec(secs)}を記録しました` });
     } catch (err) { store.setTimer(x.timer); toast({ text: err.message }); }
     return true;
   };

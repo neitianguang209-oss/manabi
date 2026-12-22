@@ -32,10 +32,28 @@ export const learns = (s, b) => s.prefs?.study_books?.[b.id] ?? autoLearn(b);
 
 /* ---- 時間の一覧 ---- */
 // {day, min, mode:'focus'|'listen'|'book', key: 科目id か 'books', r?: 記録, book?: 本}
+// 秒まで残した記録(v16)は秒で、昔の記録は分で数える
+export const secOf = (r) => r.secs ?? (r.minutes || 0) * 60;
+export const fmtSec = (x) => {
+  const n = Math.max(0, Math.round(x)), h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, c = n % 60;
+  return [h ? `${h}時間` : '', m ? `${m}分` : '', c || !n ? `${c}秒` : ''].join('');
+};
+// 1件の時間。秒があれば「12分34秒」、なければ「12分」
+export const recTime = (r) => (r.secs != null ? fmtSec(r.secs) : fmtMin(r.minutes || 0));
+// 一覧に出す記録。時間なしでページだけ残したものも入れる(押して直せるように)。並びは記録した順
+export function rowsOf(s) {
+  const byRec = new Map(s.logs.filter((l) => l.record_id).map((l) => [l.record_id, l]));
+  const out = entries(s).filter((e) => e.r).map((e) => { const log = byRec.get(e.r.id); return { ...e, log, at: log?.created_at || e.r.updated_at || '' }; });
+  s.logs.forEach((l) => {
+    const tr = !l.record_id && !l.minutes && l.from_n !== l.to_n && s.tracks.find((x) => x.id === l.track_id);
+    if (tr) out.push({ day: l.day, min: 0, mode: l.mode === 'listen' ? 'listen' : 'focus', key: tr.subject_id, hobby: isHobby(s, tr.subject_id), r: { id: `log:${l.id}`, track_id: tr.id }, log: l, at: l.created_at || '' });
+  });
+  return out.sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at));
+}
 export function entries(s) {
   const out = [];
   s.records.forEach((r) => {
-    if (r.kind === 'daily' && r.minutes > 0) out.push({ day: r.day, min: r.minutes, mode: r.mode === 'listen' ? 'listen' : 'focus', key: r.subject_id, hobby: isHobby(s, r.subject_id), r });
+    if (r.kind === 'daily' && r.minutes > 0) out.push({ day: r.day, min: secOf(r) / 60, mode: r.mode === 'listen' ? 'listen' : 'focus', key: r.subject_id, hobby: isHobby(s, r.subject_id), r });
   });
   (s.books || []).forEach((b) => {
     if (!learns(s, b)) return;
@@ -316,8 +334,8 @@ export function trackTotals(s, tr, t) {
   s.records.forEach((r) => {
     if (r.kind !== 'daily' || r.track_id !== tr.id || !(r.minutes > 0)) return;
     const k = r.mode === 'listen' ? 'listen' : 'focus';
-    o[k] += r.minutes; o.n += 1;
-    if (r.day === t) o[k === 'listen' ? 'todayListen' : 'todayFocus'] += r.minutes;
+    o[k] += secOf(r) / 60; o.n += 1;
+    if (r.day === t) o[k === 'listen' ? 'todayListen' : 'todayFocus'] += secOf(r) / 60;
   });
   return o;
 }

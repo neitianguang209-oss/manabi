@@ -494,7 +494,7 @@ details .form { padding-bottom: 12px; }
 .covbtn { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; } .covbtn small { font-size: 11px; color: var(--key-ink); }
 /* v15: ページ数を小さめに・編集の画面・動画と参考書の区別 */
 .pageend h3 small { margin-left: 8px; }
-.pg-two { margin-top: 8px; } .pg-two > * { padding: 8px 12px; gap: 2px; } .pg-two span { font-size: 12.5px; color: var(--ink2); } .pg-in { display: flex; align-items: center; gap: 6px; } .pg-two input { flex: 1; width: 100%; min-width: 0; height: 44px; min-height: 44px; font-size: 19px; font-weight: 700; padding: 2px 8px; text-align: center; border-color: var(--line); } .pg-two .main input { border-color: var(--key); }
+.pg-two { margin-top: 8px; } .pg-two > * { padding: 8px 12px; gap: 2px; } .pg-two span { font-size: 12.5px; color: var(--ink2); } .pg-in { display: flex; align-items: center; gap: 6px; } .pg-two input { flex: 1; width: 100%; min-width: 0; height: 44px; min-height: 44px; font-size: 19px; font-weight: 700; padding: 2px 8px; text-align: center; border-color: var(--line); } .pg-two .pg-now input { border-color: var(--key); }
 .read-page input { font-size: 18px; font-weight: 700; width: 66px; } .hero .code.num { font-size: 22px; } .det-lane .code.num { font-size: 21px; } .mat-p { font-size: 15px; font-weight: 700; }
 .hear-note { margin: 22px 0 14px; font-size: 14.5px; line-height: 1.8; color: var(--ink2); }
 .subs-e { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 600; color: var(--key-ink); }
@@ -506,6 +506,13 @@ details .form { padding-bottom: 12px; }
 .edit-q .card { padding: 14px 16px 6px; margin-top: 10px; } .edit-n { font-size: 16px; } .edit-b { display: flex; justify-content: space-between; gap: 12px; } .edit-b .link { font-size: 13.5px; }
 .ctiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .memo-in summary small { display: block; font-weight: 400; }
+/* v16: 時間・分・秒の入力、記録を直す窓 */
+.hms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .hms label, .form .hms label { display: flex; flex-direction: row; align-items: center; gap: 5px; font-size: 13px; font-weight: 400; } .hms input { flex: 1; width: 100%; min-width: 0; height: 48px; font-size: 20px; font-weight: 700; text-align: center; padding: 2px; } .hms span { flex: none; }
+.timepick .tp-note:empty { display: none; } .timepick .chips { margin-top: 8px; } .timepick .chip { min-height: 44px; }
+.pg-n { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--ink2); } .pg-n b { font-size: 18px; color: var(--ink); margin-right: 2px; } .pg-n small { display: block; color: var(--key-ink); }
+.fix { display: flex; flex-direction: column; gap: 14px; } .fix > * { margin-top: 0 !important; } .link.danger { color: var(--bad, #c0392b); }
+.nb-r { display: block; width: 100%; text-align: left; font-size: 14px; overflow-wrap: anywhere; } button.nb-r { min-height: 44px; } .nb-r + .nb-r { margin-top: 5px; } .nb-r small { margin-left: 8px; }
+.when small { font-weight: 400; color: var(--ink3); }
 @media (max-width: 350px) { .home-h h1 + span { display: none; } .main { padding: 0 14px; } .subs { margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px; } .rec-tabs { margin: 0 -14px; } .kindseg button { padding: 0 9px; } .kindseg .ic { display: none; } .hero-b .thumb { width: 100px; } .goal-box { width: 100px; height: 100px; } .goal-card { gap: 10px; } .ctiles b { font-size: 19px; } .hrow .thumb { width: 44px; } .hrow .btn.small { padding: 4px 9px; } .timepick .chips { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } .pageend .chip { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .room .steam, .room .spin, .mascot *, .veil { animation: none !important; } }
 .hero .next-m mark { display: inline-block; white-space: nowrap; }

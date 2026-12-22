@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { html, today, addDays, addMonth, weekStart, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
-import { entries, counted, heard, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved, mergeListen, streak, about, timeText, KIND_LABEL, kindOfEntry } from './logic.js';
+import { entries, rowsOf, recTime, counted, heard, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved, mergeListen, streak, about, timeText, KIND_LABEL, kindOfEntry } from './logic.js';
 import { StackChart, Donut, MODE } from './parts.js';
 import { monthCompare } from './plan.js';
 import { thumbSrc } from './tracks.js';
@@ -20,16 +20,16 @@ function Row({ s, e, open }) {
   const [more, setMore] = useState(false);
   const tr = e.r.track_id && s.tracks.find((x) => x.id === e.r.track_id);
   const many = e.group && e.group.length > 1;
-  const log = s.logs.find((l) => l.record_id === e.r.id);
+  const log = e.log || s.logs.find((l) => l.record_id === e.r.id);
   const what = tr ? [tr.name, !many && log && moved(tr, log)].filter(Boolean).join(' ・ ') : '';
   const note = many ? '' : e.r.note || log?.note;
-  const go = () => (many ? setMore(!more) : open({ type: 'record', id: e.r.id }));
+  const go = () => (many ? setMore(!more) : open({ type: 'fix', id: e.r.id, log_id: log?.id }));
   return html`<div><button class="mini" onClick=${go} aria-expanded=${many ? more : undefined}>
     <span class="swatch" style=${{ background: colorOf(s, e.key) }}></span>
     <span class="grow"><span class="ttl">${nameOf(s, e.key)}</span>
       <span class="fine">${tr && html`<span class="mtag kind">${KIND_LABEL[kindOfEntry(s, e)].split('・')[0]}</span>`}<span class=${'mtag ' + e.mode}>${MODE[e.mode]}</span>${e.hobby && html`<span class="mtag">趣味</span>`}${e.r.way && html`<span class="mtag way">${e.r.way}</span>`}${what || (!e.r.way ? '時間だけ' : '')}${many ? html`<span class="mtag lap">${e.group.length}回分の合計</span>` : ''}</span>
       ${note && html`<span class="fine note">「${note}」</span>`}</span>
-    <span class="when num">${e.mode === 'listen' ? about(e.min) : fmtMin(e.min)}</span></button>
+    <span class="when num">${!e.min ? html`<small>時間なし</small>` : e.mode === 'listen' ? about(e.min) : recTime(e.r)}</span></button>
     ${many && more && html`<div class="sub9">${e.group.map((x) => html`<${Row} key=${x.r.id} s=${s} e=${x} open=${open} />`)}</div>`}</div>`;
 }
 export function RecordList({ s, list, open, withDay }) {
@@ -184,14 +184,14 @@ function CalendarTab({ s, open }) {
   const [ym, setYm] = useState(t.slice(0, 7));
   const [pick, setPick] = useState(t);
   const goal = goalOf(s).day;
-  const all = entries(s);
+  const all = entries(s), rows = rowsOf(s);
   const lead = new Date(`${ym}-01T00:00:00Z`).getUTCDay(); // 日曜はじまり
   const days = [];
   for (let d = `${ym}-01`; d.slice(0, 7) === ym; d = addDays(d, 1)) days.push(d);
   const of = (d) => all.filter((e) => e.day === d && e.r);
   const move = (n) => { const x = addMonth(ym, n); setYm(x); setPick(x === t.slice(0, 7) ? t : ''); };
   const monthly = timeText(all.filter((e) => e.day.startsWith(ym)));
-  const list = pick ? of(pick) : [];
+  const list = pick ? rows.filter((e) => e.day === pick) : [];
   return html`<div>
     <div class="pnav"><button class="iconbtn flip" onClick=${() => move(-1)} aria-label="前の月"><${Icon} name="right" /></button><b class="grow">${+ym.slice(0, 4)}年${+ym.slice(5)}月<small class="num">${monthly}</small></b><button class="iconbtn" disabled=${addMonth(ym, 1) > t.slice(0, 7)} onClick=${() => move(1)} aria-label="次の月"><${Icon} name="right" /></button></div>
     <div class="cal2"><div class="cal-dow">${[...'日月火水木金土'].map((w) => html`<div key=${w}>${w}</div>`)}</div>
@@ -208,7 +208,7 @@ function CalendarTab({ s, open }) {
 /* ---- やったことの一覧 ---- */
 function ListTab({ s, open }) {
   const [n, setN] = useState(60);
-  const rec = entries(s).filter((e) => e.r);
+  const rec = rowsOf(s);
   return html`<div>${rec.length ? html`<${RecordList} s=${s} list=${rec.slice(-n)} open=${open} withDay=${true} />` : html`<div class="blank card"><p>記録はまだありません。</p></div>`}
     ${rec.length > n && html`<button class="btn wide" onClick=${() => setN(n + 60)}>もっと前を見る</button>`}</div>`;
 }

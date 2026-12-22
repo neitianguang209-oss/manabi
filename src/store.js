@@ -157,7 +157,13 @@ async function clockCall(action, args) {
   await outbox.flush();
 }
 export const startTrack = (id, mode) => clockCall('start', { id, mode });
-export const stopTrack = (id, minutes, more = {}) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}), ...more });
+// 時間は秒で送る(v16)。secs を渡さなければサーバーが測った時間を入れる。0 なら記録しない
+export const stopTrack = (id, secs, more = {}) => trackCall('stop', { id, ...(secs != null ? { secs } : {}), ...more });
+// 記録を直す・消す。元に戻せるように、直す前の中身を受け取っておく
+export async function fixRecord(args) {
+  const r = await trackCall('fix', args);
+  return { r, undo: () => trackCall('fix', { back: r.before }) };
+}
 export const progressTrack = (args) => trackCall('progress', args);
 // もう一周する(いまの周を「見終わった周」に残して、次の周の1本目に戻す)
 export const newLap = (id, mode = 'focus') => trackCall('newlap', { id, mode });
@@ -204,7 +210,6 @@ export async function bulkMove({ from, ...args }) {
     if (shifted || review) await back();
   } : null };
 }
-export const setMinutes = (id, logId, minutes) => trackCall('minutes', { id, log_id: logId, minutes });
 export const saveTrack = (t) => trackCall('track', t);
 
 // ---- 教材なしのタイマー(端末に持つ) ----

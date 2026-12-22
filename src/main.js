@@ -13,6 +13,7 @@ import { CoverSheet } from './cover.js';
 import { applyTheme } from './settings.js';
 import { Player } from './player.js';
 import { MoveSheet } from './record.js';
+import { FixSheet } from './fix.js';
 import { ItemsSheet, isVideo } from './tracks.js';
 import { byRecent } from './logic.js';
 import { activeSubjects } from './plan.js';
@@ -92,6 +93,7 @@ function App() {
   // プレーヤーを閉じたとき、測っている途中なら勉強中の画面にもどす
   const closePlay = () => { const id = sheet?.id; setSheet(null); if (store.getState().tracks.find((x) => x.id === id)?.started_at) setStudy({ key: id }); };
   const track = sheet?.id && s.tracks.find((x) => x.id === sheet.id);
+  const fixRec = sheet?.type === 'fix' && s.records.find((r) => r.id === sheet.id), fixLog = sheet?.type === 'fix' && s.logs.find((l) => (sheet.log_id ? l.id === sheet.log_id : l.record_id === sheet.id));
   const view = () => {
     if (!hasKey) return html`<${KeyGate} onDone=${() => setHasKey(true)} />`;
     return html`<${cur.view} s=${s} toast=${toast} open=${openSheet} />`;
@@ -115,7 +117,8 @@ function App() {
     ${sheet?.type === 'items' && track && isVideo(track) && html`<${ItemsSheet} s=${s} tr=${track} mode=${sheet.mode || 'focus'} onClose=${close} open=${openSheet} />`}
     ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} pos=${sheet.pos} pick=${sheet.pick} back=${sheet.back} end=${sheet.end} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} mode=${sheet.mode} onClose=${close} toast=${toast} open=${openSheet} />`}
-    ${sheet?.type === 'record' && html`<${RecordSheet} key=${sheet.id || 'new'} s=${s} rec=${s.records.find((r) => r.id === sheet.id)} subjectId=${sheet.subject_id} mode=${sheet.mode} pick=${sheet.pick} timer=${sheet.timer} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}
+    ${sheet?.type === 'record' && html`<${RecordSheet} key="new" s=${s} subjectId=${sheet.subject_id} mode=${sheet.mode} pick=${sheet.pick} timer=${sheet.timer} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}
+    ${sheet?.type === 'fix' && (fixRec || fixLog) && html`<${FixSheet} key=${sheet.id || sheet.log_id} s=${s} rec=${fixRec} log=${fixLog} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'track' && track && html`<${EditTrack} key=${sheet.id} s=${s} tr=${track} subjects=${s.subjects} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'exam' && s.subjects.some((x) => x.id === sheet.id) && html`<${ExamSheet} key=${sheet.id} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id)} onClose=${close} toast=${toast} />`}

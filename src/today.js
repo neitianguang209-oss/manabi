@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { html, today, dateShort, daysBetween, monthOf, weekStart, lsGet, lsSet, lsJson } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone, about } from './logic.js';
+import { entries, rowsOf, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone, about } from './logic.js';
 import { activeSubjects, normaOf, bookPlace, WORDS } from './plan.js';
 import { RecordList } from './log.js';
 import { PlayLink, Thumb, isVideo, progressOf, KIND, placeText, urlOf } from './tracks.js';
@@ -117,7 +117,7 @@ export function TodayView({ s, toast, open }) {
   const mats = every.filter((x) => kindOf(x) === kind);
   const main = mats.find((x) => x.id === chosen) || mats[0];
   const rest = mats.filter((x) => x !== main);
-  const day = all.filter((e) => e.day === t && e.r);
+  const day = rowsOf(s).filter((e) => e.day === t);
   return html`<div class="today">
     <${Room} />
     <div class="home-h"><h1>いま勉強中</h1><span class="num">${dateShort(t)}</span><a class="subs-e" href="#/progress/edit"><${Icon} name="pen" size=${15} />編集</a><button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${18} /></button></div>
