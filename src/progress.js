@@ -3,11 +3,12 @@ import React, { useState } from 'react';
 import { html, today, uuid, daysBetween, dateShort, dateJa, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, heard, sum, PASS, MASTER, paceOf, itemState, chapterPassed, colorOf, moved, fmtMin, byRecent, isHobby } from './logic.js';
+import { entries, counted, heard, sum, PASS, MASTER, paceOf, itemState, chapterPassed, colorOf, moved, fmtMin, byRecent, isHobby, about, timeText, KIND_LABEL, kindOfEntry } from './logic.js';
 import { memosOf, withStatus, doneOn } from './setup.js';
 import { Left } from './today.js';
 import { progressOf, placeText } from './tracks.js';
 import { MemoRow } from './shelf.js';
+import { kindOf } from './study.js';
 import { activeSubjects, stashSubjects, doneSubjects, statusOf } from './plan.js';
 
 const md = (d) => dateShort(d).replace(/（.）/, '');
@@ -85,12 +86,13 @@ function SubjectCard({ sub, s, toast, open }) {
   const flip = (c, step, on) => store.mark(sub.id, c.id, step, on).catch((err) => toast({ text: err.message }));
   return html`<div style=${{ '--c': colorOf(s, sub.id) }}>
     <h2 class="q-title">${sub.name}</h2>
+    <${StatusSeg} s=${s} sub=${sub} toast=${toast} />
     <${ExamBox} sub=${sub} t=${t} open=${open} />
     ${p && p.left >= 0 && html`<p class=${'pace' + (p.late ? ' late' : '')}>${p.rest === 0 ? '全部の章を解き終わりました。過去問で仕上げ' : html`${p.notYet ? `${md(sub.start_date)}から` : ''}1週間に <b>${p.perWeek}章</b> 解けば間に合います${p.late ? `(予定より${p.late}章おくれ)` : ''}`}</p>`}
     <${Hours} s=${s} sub=${sub} />
-    <section class="sec"><h3>教材</h3>
-      ${mats.map((tr) => html`<a class="mat" key=${tr.id} href=${`#/shelf/${encodeURIComponent(tr.id)}`}><b class="mat-p num">${placeText(tr, 'focus')}</b><span class="grow"><span class="mat-n">${tr.name}</span></span><${Icon} name="right" size=${16} /></a>`)}
-      <a class="mat add" href=${`#/add?s=${encodeURIComponent(sub.id)}`}><b class="mat-p"><${Icon} name="plus" size=${20} /></b><span class="grow">教材を登録する</span></a></section>
+    ${['book', 'video'].filter((k) => mats.some((tr) => kindOf(tr) === k)).map((k) => html`<section class="sec" key=${k}><h3>${KIND_LABEL[k]}<small class="num">${timeText(entries(s).filter((e) => e.key === sub.id && kindOfEntry(s, e) === k).map((e) => ({ ...e, hobby: false })))}</small></h3>
+      ${mats.filter((tr) => kindOf(tr) === k).map((tr) => html`<a class="mat" key=${tr.id} href=${`#/shelf/${encodeURIComponent(tr.id)}`}><b class="mat-p num">${placeText(tr, 'focus')}</b><span class="grow"><span class="mat-n">${tr.name}</span></span> <${Icon} name="right" size=${16} /></a>`)}</section>`)}
+    <section class="sec"><a class="mat add" href=${`#/add?s=${encodeURIComponent(sub.id)}`}><b class="mat-p"><${Icon} name="plus" size=${20} /></b><span class="grow">教材を登録する</span></a></section>
     ${total > 0 && html`<${Fold} id=${'study-ch-' + sub.id} title="章" count=${`読んだ${read}・解いた${solved}・身についた${got}/${total}`} open=${!tracks.length}>
       ${sub.chapters.map((c) => { const m = marks.get(c.id); return html`<div class="chrow" key=${c.id}><span class="grow">${c.name}${chMastered(c) && html`<small class="got">身についた</small>`}</span>
         ${[['read', '読んだ', m?.read_on], ['solved', '解いた', m?.solved_on]].map(([step, l, on]) => html`<button key=${step} class=${'chip step' + (on ? ' on' : '')} aria-pressed=${!!on} aria-label=${`${c.name}を${l}`} onClick=${() => flip(c, step, !on)}>${l}</button>`)}</div>`; })}
@@ -126,7 +128,7 @@ function Hours({ s, sub }) {
   return html`<div class="hours8">
     <div class="hours8-n num"><span>これまで</span><b>${fmtMin(focus)}</b>${goal ? html`<span>/ ${goal}時間</span>` : ''}</div>
     ${goal > 0 && html`<span class="bar" style=${{ '--c': colorOf(s, sub.id) }}><i style=${{ width: `${Math.min(100, (focus / (goal * 60)) * 100)}%` }}></i></span>`}
-    <p class="fine">${[ear ? `ほかに ながら ${fmtMin(ear)}` : '', need ? `目標まで 1日 ${fmtMin(Math.ceil(need))}ずつ` : ''].filter(Boolean).join(' ・ ')}</p>
+    <p class="fine">${[ear ? `ほかに ながら ${about(ear)}` : '', need ? `目標まで 1日 ${fmtMin(Math.ceil(need))}ずつ` : ''].filter(Boolean).join(' ・ ')}</p>
   </div>`;
 }
 
@@ -145,16 +147,29 @@ const STATUS = { next: 'これから', now: '勉強中', done: '合格・修了'
 
 // 資格の一覧の1行
 function QRow({ s, sub, t, onClick, open }) {
-  const list = s.records.filter((r) => r.subject_id === sub.id && r.kind === 'daily');
-  const min = list.reduce((a, r) => a + (r.minutes || 0), 0);
-  const p = s.tracks.filter((x) => x.subject_id === sub.id).map((tr) => progressOf(s, tr)).find(Boolean);
+  const list = entries(s).filter((e) => e.key === sub.id).map((e) => ({ ...e, hobby: false }));
+  // 動画と参考書は別々に。それぞれ最後に使った教材の進み具合
+  const mats = byRecent(s, s.tracks.filter((x) => x.subject_id === sub.id));
+  const bars = ['book', 'video'].map((k) => { const p = mats.filter((x) => kindOf(x) === k).map((tr) => progressOf(s, tr)).find(Boolean); return p && { k, pct: Math.min(100, Math.round((p.done / p.total) * 100)) }; }).filter(Boolean);
   const left = sub.exam_date ? daysBetween(t, sub.exam_date) : null;
   const st = statusOf(s, sub, t);
-  const info = [st === 'done' && doneOn(s, sub.id) ? `${dateShort(doneOn(s, sub.id))} 合格・修了` : '', st !== 'done' && sub.exam_date ? `目標 ${sub.exam_date.slice(0, 4) !== t.slice(0, 4) ? `${sub.exam_date.slice(0, 4)}年` : ''}${md(sub.exam_date)}` : '', st === 'next' && sub.start_date > t ? `${md(sub.start_date)}から始める` : '', min ? `これまで ${fmtMin(min)}` : ''].filter(Boolean).join(' ・ ');
-  const pct = st === 'now' && p ? Math.round((p.done / p.total) * 100) : null;
+  const info = [st === 'done' && doneOn(s, sub.id) ? `${dateShort(doneOn(s, sub.id))} 合格・修了` : '', st !== 'done' && sub.exam_date ? `目標 ${sub.exam_date.slice(0, 4) !== t.slice(0, 4) ? `${sub.exam_date.slice(0, 4)}年` : ''}${md(sub.exam_date)}` : '', st === 'next' && sub.start_date > t ? `${md(sub.start_date)}から始める` : '', list.length ? `これまで ${timeText(list)}` : ''].filter(Boolean).join(' ・ ');
   return html`<div class="q" style=${{ '--c': colorOf(s, sub.id) }}><button class="q-b" onClick=${onClick}><b>${sub.name}</b><small class="num">${info || (st === 'next' ? 'いつか取りたい' : 'まだ記録なし')}</small>
-      ${pct != null && html`<span class="mat-bar"><span class="bar"><i style=${{ width: `${pct}%` }}></i></span><small class="num">${pct}%</small></span>`}</button>
+      ${st === 'now' && bars.map(({ k, pct }) => html`<span class="mat-bar" key=${k}><em>${k === 'video' ? '動画' : '参考書'}</em><span class="bar"><i style=${{ width: `${pct}%` }}></i></span><small class="num">${pct}%</small></span>`)}</button>
     ${st !== 'done' && (sub.exam_date || !isHobby(s, sub.id)) && html`<${Left} sub=${sub} t=${t} open=${open} />`}</div>`;
+}
+
+// 編集の画面(v15): 1画面で、勉強中 / これから / 合格 の入れ替え・名前・目標日をまとめて直す
+function EditList({ s, t, soon, toast, open }) {
+  const order = { now: 0, next: 1, done: 2 };
+  // 押した行がすぐ別の場所へ飛ばないように、開いたときの並びのままにする
+  const [ids] = useState(() => [...s.subjects].sort((a, b) => order[statusOf(s, a, t)] - order[statusOf(s, b, t)] || soon(a, b)).map((x) => x.id));
+  const list = [...ids.map((id) => s.subjects.find((x) => x.id === id)).filter(Boolean), ...s.subjects.filter((x) => !ids.includes(x.id))];
+  return html`<div class="edit-q"><p class="fine">「勉強中」にしたものだけがホームに出ます。押すとすぐ保存されます。</p>
+    ${list.map((sub) => html`<section class="card" key=${sub.id} style=${{ '--c': colorOf(s, sub.id) }}><b class="edit-n">${sub.name}</b>
+      <${StatusSeg} s=${s} sub=${sub} toast=${toast} />
+      <div class="edit-b"><button class="link" onClick=${() => open({ type: 'exam', id: sub.id })}>${sub.exam_date ? `目標日 ${dateShort(sub.exam_date)}` : '目標日を決める'}</button><button class="link" onClick=${() => open({ type: 'subject', id: sub.id })}>名前を直す・外す</button></div></section>`)}
+    <button class="btn wide" onClick=${() => open({ type: 'subject' })}><${Icon} name="plus" size=${16} />資格・科目を足す</button></div>`;
 }
 
 export function ProgressView({ s, toast, open }) {
@@ -163,18 +178,18 @@ export function ProgressView({ s, toast, open }) {
   const id = decodeURIComponent(location.hash.split('/')[2] || '');
   const sub = s.subjects.find((x) => x.id === id);
   if (sub) {
-    return html`<div><${SubjectCard} key=${sub.id} sub=${sub} s=${s} toast=${toast} open=${open} />
-      <${StatusSeg} s=${s} sub=${sub} toast=${toast} /></div>`;
+    return html`<div><${SubjectCard} key=${sub.id} sub=${sub} s=${s} toast=${toast} open=${open} /></div>`;
   }
   const soon = (a, b) => (a.exam_date || a.start_date || '9').localeCompare(b.exam_date || b.start_date || '9') || (a.sort ?? 100) - (b.sort ?? 100);
-  const part = (title, list, empty) => html`<section class="sec"><h3>${title}</h3>
+  if (id === 'edit') return html`<${EditList} s=${s} t=${t} soon=${soon} toast=${toast} open=${open} />`;
+  const part = (title, list, empty, add) => html`<section class="sec"><div class="sec-h"><h3>${title}</h3>${add && html`<button class="link" onClick=${() => open({ type: 'subject', status: add })}>＋ 足す</button>`}</div>
     ${list.length ? html`<div class="card list">${list.map((x) => html`<${QRow} key=${x.id} s=${s} sub=${x} t=${t} open=${open} onClick=${() => { location.hash = `#/progress/${encodeURIComponent(x.id)}`; }} />`)}</div>` : html`<p class="empty">${empty}</p>`}</section>`;
   const done = doneSubjects(s, t);
   const hobby = activeSubjects(s, t).filter((x) => isHobby(s, x.id));
   return html`<div>
-    ${part('勉強中', activeSubjects(s, t).filter((x) => !isHobby(s, x.id)).sort(soon), s.loading ? '読み込み中…' : '「これから」の資格を開いて「勉強中」にすると、ここときょうの画面に出ます。')}
-    ${part('これから取りたい', stashSubjects(s, t).sort(soon), '取りたい資格を足しておけます。')}
-    <button class="btn wide" onClick=${() => open({ type: 'subject' })}><${Icon} name="plus" size=${16} />資格・科目を足す</button>
+    <a class="btn wide" href="#/progress/edit"><${Icon} name="pen" size=${16} />勉強中・これからを編集する</a>
+    ${part('勉強中', activeSubjects(s, t).filter((x) => !isHobby(s, x.id)).sort(soon), s.loading ? '読み込み中…' : '「これから」の資格を開いて「勉強中」にすると、ここときょうの画面に出ます。', 'now')}
+    ${part('これから取りたい', stashSubjects(s, t).sort(soon), '取りたい資格を足しておけます。', 'next')}
     ${done.length > 0 && part('合格・修了', done, '')}
     ${hobby.length > 0 && part('趣味', hobby, '')}
   </div>`;

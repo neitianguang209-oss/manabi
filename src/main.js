@@ -119,7 +119,7 @@ function App() {
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'track' && track && html`<${EditTrack} key=${sheet.id} s=${s} tr=${track} subjects=${s.subjects} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'exam' && s.subjects.some((x) => x.id === sheet.id) && html`<${ExamSheet} key=${sheet.id} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id)} onClose=${close} toast=${toast} />`}
-    ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} onClose=${close} toast=${toast} />`}
+    ${sheet?.type === 'subject' && html`<${EditSubject} key=${sheet.id || 'new'} s=${s} sub=${s.subjects.find((x) => x.id === sheet.id) || {}} first=${sheet.status} onClose=${close} toast=${toast} />`}
     ${toastView}
   </div>`;
 }

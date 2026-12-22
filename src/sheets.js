@@ -249,9 +249,9 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
 // よく言われる合格までの勉強時間の目安(入れるときの例として出すだけ)
 const HOURS_HINT = { FP2: '例：150(FP2級の目安)', 'FP1': '例：450', 簿記2: '例：250(簿記2級の目安)', 簿記3: '例：100', ITパスポート: '例：100', 中小企業診断士: '例：1000', TOEIC: '例：200' };
 const PRESET_SUBJECTS = ['TOEIC', '英検', '簿記2級', '簿記3級', 'ITパスポート', '基本情報技術者', 'FP1級', '中小企業診断士', '宅建', 'MOS', '統計検定2級', 'ウェブ解析士'];
-export function EditSubject({ sub, onClose, toast, s }) {
+export function EditSubject({ sub, onClose, toast, s, first }) {
   const isNew = !sub.id;
-  const [status, setStatus] = useState('next');
+  const [status, setStatus] = useState(first || 'next');
   const [v, setV] = useState({ name: sub.name || '', tag: sub.tag || '', kind: sub.kind || 'chapters', start_date: sub.start_date || '', exam_date: sub.exam_date || '', material: sub.material || '', chapters: (sub.chapters || []).map((c) => c.name).join('\n'), ways: waysText(waysOf(s, sub.id)), hours: String(s.prefs?.study_setup?.subjects?.[sub.id]?.hours || '') });
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e, hidden = false) => {

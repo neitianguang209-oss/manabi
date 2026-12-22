@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { html, today, dateShort, daysBetween, monthOf, weekStart, lsGet, lsSet, lsJson } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone } from './logic.js';
+import { entries, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone, about } from './logic.js';
 import { activeSubjects, normaOf, bookPlace, WORDS } from './plan.js';
 import { RecordList } from './log.js';
 import { PlayLink, Thumb, isVideo, progressOf, KIND, placeText, urlOf } from './tracks.js';
@@ -26,7 +26,7 @@ function Bank({ s, all, t }) {
     <span class="bank-k"><span>今日の勉強</span><span class="num">目標 ${fmtMin(goal)}</span></span>
     <b class="bank-n num">${fmtMin(day)}</b>
     <span class="bank-bar"><i style=${{ width: `${Math.min(100, (day / Math.max(1, goal)) * 100)}%` }}></i></span>
-    <span class="bank-s num">${[day >= goal ? '目標達成' : `あと${fmtMin(goal - day)}`, ear ? `ほかに ながら ${fmtMin(ear)}` : '', run > 1 ? `${run}日つづけて` : ''].filter(Boolean).join(' ・ ')}</span>
+    <span class="bank-s num">${[day >= goal ? '目標達成' : `あと${fmtMin(goal - day)}`, ear ? `ほかに ながら ${about(ear)}` : '', run > 1 ? `${run}日つづけて` : ''].filter(Boolean).join(' ・ ')}</span>
     <span class="bank-row"><span><small>今週</small><b class="num">${fmtMin(week)}</b></span><span><small>${+t.slice(5, 7)}月</small><b class="num">${fmtMin(month)}</b></span></span></a>`;
 }
 
@@ -120,8 +120,8 @@ export function TodayView({ s, toast, open }) {
   const day = all.filter((e) => e.day === t && e.r);
   return html`<div class="today">
     <${Room} />
-    <div class="home-h"><h1>いま勉強中</h1><span class="num">${dateShort(t)}</span><button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${18} /></button></div>
-    ${active.length > 1 && html`<div class="subs" role="tablist" aria-label="科目">${active.map((x) => html`<button key=${x.id} role="tab" aria-selected=${x.id === cur.id} class=${x.id === cur.id ? 'on' : ''} onClick=${() => choose(x.id)}>${x.name}</button>`)}</div>`}
+    <div class="home-h"><h1>いま勉強中</h1><span class="num">${dateShort(t)}</span><a class="subs-e" href="#/progress/edit"><${Icon} name="pen" size=${15} />編集</a><button class=${'iconbtn' + (s.loading ? ' spin' : '')} onClick=${() => store.load()} aria-label="読み込み直す"><${Icon} name="reload" size=${18} /></button></div>
+    ${active.length > 1 && html`<div class="subs" role="group" aria-label="科目">${active.map((x) => html`<button key=${x.id} aria-pressed=${x.id === cur.id} class=${x.id === cur.id ? 'on' : ''} onClick=${() => choose(x.id)}>${x.name}</button>`)}</div>`}
     ${cur && html`<div class="home-r">${has.size > 1 ? html`<div class="seg kindseg" role="group" aria-label="何でやる">${KINDS.map(([k, ic, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><${Icon} name=${ic} size=${18} /><span>${l}</span></button>`)}</div>` : html`<a class="link" href=${`#/progress/${encodeURIComponent(cur.id)}`}>${cur.name}</a>`}
       ${(cur.exam_date || !isHobby(s, cur.id)) && html`<${Left} sub=${cur} t=${t} open=${open} />`}</div>`}
     ${main && html`<${Next} key=${main.id} s=${s} sub=${cur} tr=${main} mode=${mode} setMode=${setMode} t=${t} toast=${toast} open=${open} />`}

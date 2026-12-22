@@ -5,7 +5,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { html, today, uuid, addDays, dateShort, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { entries, mergeListen, lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo, lapOf, labelOf, spanText, roundMin } from './logic.js';
+import { entries, mergeListen, lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo, lapOf, labelOf, spanText, roundMin, about } from './logic.js';
 import { ItemList } from './items.js';
 import { Thumb, isVideo } from './tracks.js';
 import { bookPlace, WORDS, statusOf } from './plan.js';
@@ -152,7 +152,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
   // 測り始めるのを忘れて途中で押したときなど、動画の長さの4割にも届かなければ測った時間は使わない
   const got = est && raw < est * 0.4 ? 0 : raw;
   const auto = got || est;
-  const minutes = noTime ? 0 : min ?? auto ?? 0;
+  // ながらは時間を測らない・聞かない。ふりかえり用に、動画の長さからの目安だけ残す(本人の指定 2026-12-22)
+  const minutes = m === 'listen' ? est ?? raw : noTime ? 0 : min ?? auto ?? 0;
   const lap = lapOf(tr, m);
   const n = mid ? to : to + 1; // 次はここ
   const wrap = !mid && n > total; // 最後まで見る = 次の周へ
@@ -195,12 +196,12 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
   const quit = async () => { try { await store.stopTrack(tr.id, 0); clearPos(tr.id, m); onClose(); toast({ text: '記録しないでやめました' }); } catch (err) { toast({ text: err.message }); } };
-  return html`<${Sheet} title=${back ? 'どこまで見た？' : end ? '勉強終了' : '記録する'} onClose=${onClose}>
+  return html`<${Sheet} title=${back || (end && m === 'listen') ? `どこまで${m === 'listen' ? '聞いた' : '見た'}？` : end ? '勉強終了' : '記録する'} onClose=${onClose}>
     ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode=${m} day=${day0} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, mode: m, pick: true })} />`}
     <div class="seg">${[['focus', '集中して見た'], ['listen', 'ながらで聞いた']].map(([k, l]) => html`<button type="button" key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => k !== m && setMode(k)}>${l}</button>`)}</div>
 
     <section class="rec">
-      <h3>${startPick ? '見始めの動画を選ぶ' : 'ここまで見た'}${!startPick && g.why && html`<small>${g.why === 'player' ? '見ていた場所を入れました' : '測った時間から予想しました'}</small>`}</h3>
+      <h3>${startPick ? '見始めの動画を選ぶ' : m === 'listen' ? 'ここまで聞いた' : 'ここまで見た'}${!startPick && g.why && html`<small>${g.why === 'player' ? '見ていた場所を入れました' : '測った時間から予想しました'}</small>`}</h3>
       <div class="range">
         <button type="button" class="step" disabled=${count <= 1} onClick=${() => setTo(to - 1)} aria-label="1本へらす">−</button>
         <div class=${'range-c' + (count > 1 && (label(from) + label(to)).length > 8 ? ' long' : '')}><b class="num">${count > 1 ? html`${label(from)}<i>から</i>${label(to)}` : label(to)}</b>
@@ -214,10 +215,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
       ${review && html`<p class="hint">前の動画の見直しとして記録します。「次はここ」は動きません。</p>`}
     </section>
 
-    <${LongAsk} tr=${tr} mode=${m} value=${min} onUse=${setMin} />
-    <${TimeLine} auto=${auto} approx=${!got} note=${got ? '測った時間' : est ? '概算' : ''} value=${min} onChange=${setMin} none=${noTime} onNone=${setNoTime}>
-      ${!got && est && html`<div class="spd" role="group" aria-label="見た速さ"><span>見た速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div>`}
-    <//>
+    ${m === 'listen' ? est && html`<details class="rline memo-in"><summary><span>時間は入れなくて大丈夫<small>ふりかえりに「${about(est)}」と目安だけ出ます(${speed}倍速で計算)</small></span></summary><div class="form"><div class="spd" role="group" aria-label="見た速さ"><span>見た速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div></div></details>`
+      : html`<${LongAsk} tr=${tr} mode=${m} value=${min} onUse=${setMin} /><${TimeLine} auto=${auto} note=${got ? '測った時間' : ''} value=${min} onChange=${setMin} none=${noTime} onNone=${setNoTime} />`}
     <${DayLine} day=${day} onChange=${setDay} />
     <details class="rline memo-in"><summary>メモ・見直したい場面</summary><div class="form">
       <label>ひとこと<input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：係数のところがあやしい" /></label>
@@ -229,22 +228,23 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     <div class="rec-save">
       <p class="next-note">次回は <b>${afterText}</b></p>
       <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${mid ? '' : 'まで'}を記録する`}</button>
-      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだ見ている</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
+      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
     </div>
   <//>`;
 }
 
-// 読んだページ: 読書記録の「読書終了」と同じ形。左=前回までのページ、右=今のページ(ここまで読んだ)
+// 何ページ進んだか(v15)。左=進んだページ数、右=今のページ。どちらに入れても、もう片方が合う
 function PageEnd({ base, max, end, word, onChange }) {
   const put = (n) => onChange(Math.max(0, Math.min(max || 3000, Math.round(n || 0))));
-  const count = end - base;
+  const count = Math.max(0, end - base);
   const u = word ? '語' : 'ページ', p = word ? 'No.' : 'p.';
+  const num = (e) => Number(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4));
   return html`<div class="pageend">
-    <div class="pg-two"><div><span>前回まで<small>${word ? 'おぼえた番号' : '読み終わったページ'}</small></span><b class="num">${base ? `${p}${base}` : 'はじめ'}</b></div>
-      <label><span>今の${word ? '番号' : 'ページ'}<small>ここまで${word ? 'おぼえた' : '読んだ'}</small></span><input type="text" inputmode="numeric" value=${end || ''} placeholder="0" onFocus=${(e) => e.target.select()} onChange=${(e) => put(Number(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4)))} aria-label=${word ? '今の番号' : '今のページ'} /></label></div>
+    <h3>何${u}進んだ？<small class="num">前回は ${base ? `${p}${base} まで` : 'はじめ'}${max ? ` ・ 全${max}${u}` : ''}</small></h3>
+    <div class="pg-two"><label class="main"><span>進んだ${u}</span><span class="pg-in"><input type="text" inputmode="numeric" value=${count || ''} placeholder="0" onFocus=${(e) => e.target.select()} onChange=${(e) => put(base + num(e))} aria-label=${`進んだ${u}数`} />${u}</span></label>
+      <label><span>今の${word ? '番号' : 'ページ'}</span><span class="pg-in">${p}<input type="text" inputmode="numeric" value=${end || ''} placeholder="0" onFocus=${(e) => e.target.select()} onChange=${(e) => put(num(e))} aria-label=${word ? '今の番号' : '今のページ'} /></span></label></div>
     <div class="pg-add" role="group" aria-label="足す">${[1, 3, 5, 10, 30].map((n) => html`<button type="button" key=${n} class="chip" onClick=${() => put(end + n)}>＋${n}</button>`)}</div>
-    <div class="pg-add minus" role="group" aria-label="へらす">${[1, 5].map((n) => html`<button type="button" key=${n} class="chip" disabled=${!end} onClick=${() => put(end - n)}>−${n}</button>`)}${max ? html`<button type="button" class="chip wide" onClick=${() => put(max)}>最後まで${word ? '' : '読んだ'}</button>` : ''}</div>
-    <p class="pg-n">${word ? '今回おぼえた' : '今回読んだ'} <b class="num">${Math.max(0, count)}</b>${u}${max ? html`<small class="num">全${max}${u}</small>` : ''}</p>
+    <div class="pg-add minus" role="group" aria-label="へらす">${[1, 5].map((n) => html`<button type="button" key=${n} class="chip" disabled=${!end} onClick=${() => put(end - n)}>−${n}</button>`)}${max ? html`<button type="button" class="chip wide" onClick=${() => put(max)}>最後まで</button>` : ''}</div>
   </div>`;
 }
 
@@ -274,9 +274,9 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
   const afterText = !paged ? (text.trim() || (tr.next_title ? shortTitle(tr.next_title) : '')) : max && next > max ? '最後まで終わり' : next ? `${P}${next} から` : '';
   const save = async () => {
     const x = text.trim();
-    const verb = words ? 'おぼえた' : '読んだ';
-    const span = paged && end > base ? `${P}${start}${end > start ? `〜${end}` : ''}を${verb}` : '';
-    const memo = [span, note.trim()].filter(Boolean).join(' ');
+    const span = paged && end > base ? `${end - base}${words ? '語' : 'ページ'}進んだ(${P}${start}${end > start ? `〜${end}` : ''})` : '';
+    // どこからどこまでは記録そのものに残る。前回の続きと違う所から始めたときだけ、言葉でも残す
+    const memo = [review || start !== (place.page || 1) ? span : '', note.trim()].filter(Boolean).join(' ');
     const a = { id: tr.id, mode: 'focus', minutes, day, note: memo };
     let move = false;
     if (paged) {
@@ -323,7 +323,7 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
     <${DayLine} day=${day} onChange=${setDay} />
     <details class="rline memo-in"><summary>メモ</summary><div class="form"><input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：3章の例題をもう一度" aria-label="メモ" /></div></details>
     ${!ending && html`<${DayRecords} s=${s} day=${day} open=${open} />`}
-    <div class="rec-save">${afterText && html`<p class="next-note">次回は <b>${afterText}</b></p>`}<button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${[paged && end > base ? `${end - base}${words ? '語' : 'ページ'}` : '', minutes ? fmtMin(minutes) : ''].filter(Boolean).join('・')}${(paged && end > base) || minutes ? 'を記録する' : back ? '場所を戻す' : '記録する'}`}</button>
+    <div class="rec-save">${afterText && html`<p class="next-note">次回は <b>${afterText}</b></p>`}<button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${[paged && end > base ? `${end - base}${words ? '語' : 'ページ進んだ'}` : '', minutes ? fmtMin(minutes) : ''].filter(Boolean).join('・')}${(paged && end > base) || minutes ? 'を記録する' : back ? '場所を戻す' : '記録する'}`}</button>
       ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだやっている</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}</div>
   <//>`;
 }

@@ -46,6 +46,16 @@ export function entries(s) {
 export const counted = (e) => !e.hobby && e.mode !== 'listen';
 export const heard = (e) => !e.hobby && e.mode === 'listen';
 export const studied = (e) => !e.hobby;
+// 動画 / 参考書・問題 / 教材なし のどれか(同じ科目でも分けて数える。v15)
+export const KIND_LABEL = { video: '動画', book: '参考書・問題', none: '教材なし' };
+export const kindOfEntry = (s, e) => {
+  const tr = e.r?.track_id && s.tracks.find((x) => x.id === e.r.track_id);
+  return tr ? (tr.kind === 'video' ? 'video' : 'book') : e.r?.way === '動画' ? 'video' : 'none';
+};
+// ながらの時間は測らず、動画の長さから出した目安だけ(v15)。数字の前に「約」を付ける
+export const about = (m) => `約${fmtMin(m)}`;
+// 「1時間20分 ・ ながら 約45分」。勉強時間は集中だけ
+export const timeText = (list) => { const f = sum(list.filter(counted)), l = sum(list.filter(heard)); return [f ? fmtMin(f) : '', l ? `ながら ${about(l)}` : ''].filter(Boolean).join(' ・ '); };
 export const sum = (list) => Math.round(list.reduce((a, e) => a + e.min, 0));
 export const fmtMin = (m) => {
   const n = Math.round(m);
@@ -155,7 +165,8 @@ export function spanText(tr, a, b) {
 export function moved(tr, l) {
   const { from_n: from, to_n: to } = l;
   if (from == null || to == null) return '';
-  if (tr?.kind !== 'video') return from !== to ? `${from}→${to}` : '';
+  if (tr?.kind === 'web') return from !== to ? `${from}→${to}` : '';
+  if (tr?.kind !== 'video') return to > from ? `${to - from}ページ進んだ(p.${from}〜${to - 1})` : from !== to ? `p.${to}に戻した` : '';
   const total = tr.items?.length || 0;
   const name = (n) => labelOf(tr, n).text;
   const end = l.t ? `${name(to)}の${mmss(l.t)}まで` : '';

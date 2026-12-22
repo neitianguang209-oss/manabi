@@ -98,7 +98,7 @@ function Ready({ s, tr, toast, open, onClose }) {
     ${isPaged(tr) ? html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`
       : video ? html`<div class="read-page"><label>次はここから<small>${shortTitle(lane(tr, order[0]).title).slice(0, 34)}</small></label><button class="btn small" onClick=${() => open({ type: 'items', id: tr.id, mode: order[0] })}>変える</button></div>`
       : html`<div class="read-page"><label>次はここから<small>${placeText(tr, 'focus')}</small></label></div>`}
-    <p class="fine kind-hint">${video ? '押すと動画が開いて、すぐ測り始めます' : ''}</p>
+    <p class="fine kind-hint">${video ? order[0] === 'listen' ? '押すと動画が開きます。ながらは時間を測りません' : '押すと動画が開いて、すぐ測り始めます' : ''}</p>
     ${start(order[0], true)}
     ${order[1] && html`<p class="fine kind-hint">ほかの見方で始める</p>`}
     <div class="substarts">${order[1] && start(order[1])}
@@ -159,6 +159,7 @@ function Running({ s, x, toast, open, onClose, covered }) {
   const t0 = today(), goal = goalOf(s).day;
   const done = sum(entries(s).filter((e) => e.day === t0 && counted(e))) + (x.mode === 'listen' ? 0 : Math.floor(ms / 60e3));
   const early = ms < EARLY_MS;
+  const hear = x.mode === 'listen' && video; // ながらは時間を見せない・聞かない
   const p = tr && lane(tr, x.mode), sp = video && spanOf(tr, x.mode);
   const url = tr && (video ? p.url : urlOf(tr));
   const inApp = video && x.mode !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url);
@@ -168,22 +169,22 @@ function Running({ s, x, toast, open, onClose, covered }) {
   const again = inApp ? html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: x.mode })}>動画にもどる</button>`
     : url ? html`<a class="btn" href=${url} target="_blank" rel="noopener">${video ? '動画を開く' : '教材を開く'}</a>` : null;
   return html`<div class="study" role="dialog" aria-label="勉強の時間" onPointerDown=${veil.wake}>
-    <button class="btn quiet small study-x" onClick=${onClose}>閉じる（計測は続きます）</button>
+    <button class="btn quiet small study-x" onClick=${onClose}>${hear ? '閉じる（あとで記録できます）' : '閉じる（計測は続きます）'}</button>
     <div class="study-art"><${Mascot} rest=${x.paused} /></div>
-    <p class="state">${x.paused ? '一時停止中' : x.mode === 'listen' ? 'ながらで勉強中…' : '勉強中…'}</p>
+    <p class="state">${x.paused ? '一時停止中' : x.mode === 'listen' ? 'ながらで聞いています' : '勉強中…'}</p>
     <h2>${x.name}</h2>
-    <p class="fine num">${pomo ? `${nowRound + 1}回目 ・ 区切りまで あと${Math.ceil((pomo * 60e3 - (ms % (pomo * 60e3))) / 60e3)}分` : `今日 ${fmtMin(done)} / 目標 ${fmtMin(goal)}`}</p>
-    <div class="reading-time num">${clock(ms)}</div>
+    <p class="fine num">${hear ? '' : pomo ? `${nowRound + 1}回目 ・ 区切りまで あと${Math.ceil((pomo * 60e3 - (ms % (pomo * 60e3))) / 60e3)}分` : `今日 ${fmtMin(done)} / 目標 ${fmtMin(goal)}`}</p>
+    ${hear ? html`<p class="hear-note">時間は測りません。画面を消して大丈夫です。<br />聞き終わったら「どこまで聞いた？」だけ残します</p>` : html`<div class="reading-time num">${clock(ms)}</div>`}
     ${tr && isPaged(tr) && html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`}
     ${video && html`<div class="read-page"><label>始めた動画<small>${shortTitle(p.title).slice(0, 34)}</small></label><b class="code num">${sp?.now ? `いま ${sp.now}` : `${labelOf(tr, p.n || 1).text}${p.t ? ` ${mmss(p.t)}` : ''}`}</b></div>`}
     <div class="study-btns">
-      <button class=${'btn' + (x.paused ? ' primary' : '')} onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
+      ${(!hear || x.paused) && html`<button class=${'btn' + (x.paused ? ' primary' : '')} onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>`}
       ${tr ? html`<button class="btn" onClick=${() => open({ type: 'memo', id: tr.id })}>メモ</button>` : html`<button class="btn" onClick=${quit}>やめる</button>`}
-      ${again}${again && html`<button class="btn" onClick=${timeOnly}>時間だけ記録</button>`}
-      <button class=${'btn wide' + (x.paused ? '' : ' primary')} onClick=${end}>勉強終了</button>
+      ${again}${again && !hear && html`<button class="btn" onClick=${timeOnly}>時間だけ記録</button>`}
+      <button class=${'btn wide' + (x.paused ? '' : ' primary')} onClick=${end}>${hear ? 'ここまで聞いた' : '勉強終了'}</button>
     </div>
     <div class="study-l">${tr && html`<button class="link" onClick=${quit}>${early ? 'まちがえて始めた（記録しない）' : '記録しないでやめる'}</button>`}</div>
-    <details class="study-more"><summary>区切りの合図${pomo ? `：${pomo}分ごと` : ''}</summary><div class="seg" role="group" aria-label="区切り">${[[0, 'なし'], [25, '25分ごと'], [50, '50分ごと']].map(([v, l]) => html`<button key=${v} class=${pomo === v ? 'on' : ''} aria-pressed=${pomo === v} onClick=${() => setPomo(v)}>${l}</button>`)}</div></details>
+    ${!hear && html`<details class="study-more"><summary>区切りの合図${pomo ? `：${pomo}分ごと` : ''}</summary><div class="seg" role="group" aria-label="区切り">${[[0, 'なし'], [25, '25分ごと'], [50, '50分ごと']].map(([v, l]) => html`<button key=${v} class=${pomo === v ? 'on' : ''} aria-pressed=${pomo === v} onClick=${() => setPomo(v)}>${l}</button>`)}</div></details>`}
     ${veil.dark && html`<button class="veil" onPointerDown=${(e) => e.stopPropagation()} onClick=${veil.wake}><span>タップで明るくする</span></button>`}
   </div>`;
 }
@@ -216,7 +217,7 @@ export function MiniBar({ s, open }) {
   if (!list.length) return null;
   return html`<div class="minis">${list.map((x) => html`<button class="mini-reading" key=${x.key} onClick=${() => open({ type: 'timer', key: x.key })}>
     ${x.tr ? html`<${Thumb} s=${s} tr=${x.tr} mode=${x.mode} />` : html`<span class="thumb plain"><${Icon} name="clock" size=${20} /></span>`}
-    <span class="grow"><small>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}・${x.name}</small><b class="num">${clock(x.ms())}</b></span><span class="btn small">開く</span></button>`)}</div>`;
+    <span class="grow"><small>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}・${x.name}</small><b class="num">${x.mode === 'listen' && x.tr ? '聞いています' : clock(x.ms())}</b></span><span class="btn small">開く</span></button>`)}</div>`;
 }
 
 /* ---- メモ: 見直したい場面(動画)・ページ(参考書) ---- */

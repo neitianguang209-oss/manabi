@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { html, today, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, colorOf, byRecent, itemState, STATE_LABEL, labelOf, lapOf, lapsDone, trackTotals, moved, fmtMin, mmss } from './logic.js';
+import { lane, colorOf, byRecent, itemState, STATE_LABEL, labelOf, lapOf, lapsDone, trackTotals, moved, fmtMin, about, mmss } from './logic.js';
 import { memosOf, memoUrl, withMemo, withoutMemo, howOf } from './setup.js';
 import { ProgLine, PlayLink, Thumb, KIND, isVideo, progressOf, placeText } from './tracks.js';
 import { Code } from './items.js';
@@ -110,7 +110,7 @@ function Laps({ tr }) {
     <ol class="laps9">${rows.map((r) => html`<li key=${r.m + r.lap + (r.now ? 'n' : 'd')}>
       <span class="mtag">${r.m === 'listen' ? 'ながら' : '集中'}</span><b class="num">${r.lap}周目</b>
       ${r.now ? html`<span class="now num">いま ${Math.min(total, (r.m === 'listen' ? tr.listen_n ?? tr.next_n : tr.next_n) || 1)}/${total}本目</span>`
-        : html`<span class="fine num">${r.x.start ? `${md(r.x.start)}〜` : ''}${md(r.x.end)}${r.x.minutes ? ` ・ ${fmtMin(r.x.minutes)}` : ''}</span>`}</li>`)}</ol>
+        : html`<span class="fine num">${r.x.start ? `${md(r.x.start)}〜` : ''}${md(r.x.end)}${r.x.minutes ? ` ・ ${r.m === 'listen' ? about(r.x.minutes) : fmtMin(r.x.minutes)}` : ''}</span>`}</li>`)}</ol>
     <p class="fine">最後の動画まで記録すると、自動で次の周の最初に戻ります。</p>
   <//>`;
 }
@@ -138,7 +138,7 @@ function Notebook({ s, tr }) {
   const laps = (tr.laps || []).length > 0 || (tr.lap || 1) > 1;
   return html`<${Fold} id=${'note-' + tr.id} title="勉強ノート" count=${`${days.length}日`} open=${true}>
     <ol class="nb">${days.slice(0, 30).map((g) => html`<li key=${g.day}><span class="nb-d num">${md(g.day)}</span><div class="grow">
-      ${fold(g.list).map((l) => html`<p key=${l.id}><span class="mtag">${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}<small class="num">${[l.minutes ? fmtMin(l.minutes) : '', laps || (l.lap || 1) > 1 ? `${l.lap || 1}周目` : '', l.count ? `${l.count}回分` : ''].filter(Boolean).join(' ・ ')}</small>
+      ${fold(g.list).map((l) => html`<p key=${l.id}><span class="mtag">${l.mode === 'listen' ? 'ながら' : '集中'}</span>${moved(tr, l) || '時間だけ'}<small class="num">${[l.minutes ? (l.mode === 'listen' ? about(l.minutes) : fmtMin(l.minutes)) : '', laps || (l.lap || 1) > 1 ? `${l.lap || 1}周目` : '', l.count ? `${l.count}回分` : ''].filter(Boolean).join(' ・ ')}</small>
         ${l.note && html`<span class="nb-note">${l.note}</span>`}</p>`)}</div></li>`)}</ol>
   <//>`;
 }
@@ -155,7 +155,7 @@ function TrackDetail({ s, tr, toast, open }) {
       ${tr.started_at ? (tr.started_mode || 'focus') === m && html`<button class="btn small primary" onClick=${() => open({ type: 'timer', key: tr.id })}>勉強中</button>` : !p.finished && html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn small primary">${go}<//>`}
       <button class="btn small" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>記録する</button></div>`; })}
     <${ProgLine} s=${s} tr=${tr} />
-    ${tot.n > 0 && html`<p class="fine num">これまで ${[tot.focus ? `集中 ${fmtMin(tot.focus)}` : '', tot.listen ? `ながら ${fmtMin(tot.listen)}` : ''].filter(Boolean).join(' ・ ')}</p>`}
+    ${tot.n > 0 && html`<p class="fine num">これまで ${[tot.focus ? `集中 ${fmtMin(tot.focus)}` : '', tot.listen ? `ながら ${about(tot.listen)}` : ''].filter(Boolean).join(' ・ ')}</p>`}
     ${video && html`<section class="sec"><h3>進み具合</h3><div class="legend states"><span class="leg"><i class="masu st-none"></i>まだ</span><span class="leg"><i class="masu st-heard"></i>聞いただけ</span><span class="leg"><i class="masu st-seen"></i>集中で見た</span><span class="leg"><i class="masu st-mastered"></i>身についた</span></div>
       <${ItemMap} s=${s} sub=${sub} tr=${tr} open=${open} /></section>`}
     ${memos.length > 0 && html`<${Fold} id=${'memo-' + tr.id} title="見直したい場面" count=${memos.length} open=${true}>${memos.slice(0, 40).map((m) => html`<${MemoRow} key=${m.id} s=${s} m=${m} tr=${tr} toast=${toast} open=${open} />`)}<//>`}
