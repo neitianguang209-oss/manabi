@@ -2,10 +2,10 @@
 import React, { useState } from 'react';
 import { html, today, uuid, Sheet, Frame, daysBetween, dateJa } from './core.js';
 import * as store from './store.js';
-import { itemState, STATE_LABEL, goalOf, chapterPassed, mmss, labelOf } from './logic.js';
+import { itemState, STATE_LABEL, goalOf, chapterPassed, fmtMin, mmss, labelOf } from './logic.js';
 import { REVIEW_DAYS } from './plan.js';
-import { MODE, startTrack } from './parts.js';
-import { Switcher, TimePick, DayPick } from './record.js';
+import { MODE, startTrack, runningList } from './parts.js';
+import { Switcher, TimePick, DayPick, DayRecords } from './record.js';
 import { bookOf, withBook, findByIsbn, normalizeIsbn, BookCover } from './book.js';
 import { KIND } from './tracks.js';
 import { speedOf, SPEEDS, vidOf } from './player.js';
@@ -27,6 +27,7 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
     onClose();
     if (md === 'listen') { try { await store.progressTrack({ id: tr.id, next_n: n, mode: md, quiet: true }); } catch { /* 場所は記録するときに直せる */ } }
     startTrack(tr, md, toast);
+    open({ type: 'timer', key: tr.id });
   };
   return html`<${Sheet} title=${labelOf(tr, n).text} onClose=${onClose}>
     <div class="form">
@@ -41,9 +42,11 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
   <//>`;
 }
 
-export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, open }) {
+export function RecordSheet({ s, rec, subjectId, mode, pick, timer, day0, onClose, toast, open }) {
   const isNew = !rec;
-  const [v, setV] = useState({ subject_id: rec?.subject_id || subjectId || s.subjects[0]?.id || '', day: rec?.day || today(), minutes: rec?.minutes || '', mode: rec?.mode || mode || 'focus', note: rec?.note || '', way: rec?.way || '' });
+  // 教材なしのタイマーを終えるとき: 測った時間を入れておき、保存したらタイマーを止める
+  const [run] = useState(() => { const x = timer ? runningList(s).find((r) => r.timer) : null; return x ? { ...x.timer, min: Math.min(1440, Math.max(1, Math.round(x.ms() / 60000))) } : null; });
+  const [v, setV] = useState({ subject_id: rec?.subject_id || run?.subject_id || subjectId || s.subjects[0]?.id || '', day: rec?.day || day0 || today(), minutes: rec?.minutes || run?.min || '', mode: rec?.mode || run?.mode || mode || 'focus', note: rec?.note || '', way: rec?.way || run?.way || '' });
   const up = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault();
@@ -51,7 +54,8 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
     if (!Number.isInteger(m) || m < 1 || m > 1440) { toast({ text: '時間を入れてください' }); return; }
     try {
       await store.record({ ...(rec || {}), id: rec?.id || uuid(), kind: 'daily', ...v, way: waysOf(s, v.subject_id).some((w) => w.name === v.way) ? v.way : '', minutes: m });
-      onClose(); toast({ text: '保存しました' });
+      if (run) store.setTimer(null);
+      onClose(); toast({ text: run ? `${fmtMin(m)}を記録しました` : '保存しました' });
     } catch (err) { toast({ text: err.message }); }
   };
   const remove = async () => {
@@ -60,8 +64,8 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
       onClose(); toast({ text: '記録を消しました', undo: () => store.record({ ...rec, deleted: false }).catch((err) => toast({ text: err.message })) });
     } catch (err) { toast({ text: err.message }); }
   };
-  return html`<${Sheet} title=${isNew ? '記録する' : '記録を直す'} onClose=${onClose}>
-    ${pick && html`<${Switcher} s=${s} id="" mode=${v.mode} open=${open} />`}
+  return html`<${Sheet} title=${run ? '勉強終了' : isNew ? '記録する' : '記録を直す'} onClose=${onClose}>
+    ${pick && html`<${Switcher} s=${s} id="" mode=${v.mode} day=${day0} open=${open} />`}
     <form class="form" onSubmit=${save}>
       <label>科目<select value=${v.subject_id} onChange=${up('subject_id')}>${s.subjects.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
       <${TimePick} auto=${0} value=${Number(v.minutes) || 0} onChange=${(m) => setV({ ...v, minutes: m || '' })} />
@@ -72,6 +76,7 @@ export function RecordSheet({ s, rec, subjectId, mode, pick, onClose, toast, ope
       <button class="btn primary">保存する</button>
       ${!isNew && html`<button type="button" class="btn danger" onClick=${remove}>この記録を消す</button>`}
     </form>
+    ${isNew && !run && html`<${DayRecords} s=${s} day=${v.day} open=${open} />`}
   <//>`;
 }
 

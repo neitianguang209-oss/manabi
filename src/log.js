@@ -1,11 +1,14 @@
-// レポート(v7): 日・週・月・年・全部。上の3つの数字を押すと 合計 / 集中 / ながら が切り替わり、円グラフと棒グラフが変わる。
+// ふりかえり(v13): まとめ / カレンダー / 記録 / 設定。読書記録のふりかえりと同じ作り。
+// まとめの上の3つの数字を押すと 合計 / 集中 / ながら が切り替わり、円グラフと棒グラフが変わる。
 // 趣味の科目と読書は勉強の数字に入れず、下に別に出す
 import React, { useState } from 'react';
 import { html, today, addDays, addMonth, weekStart, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
-import { entries, counted, heard, studied, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved, mergeListen } from './logic.js';
+import { entries, counted, heard, studied, sum, fmtMin, goalOf, buckets, within, seriesOf, colorOf, nameOf, genreOf, moved, mergeListen, streak } from './logic.js';
 import { StackChart, Donut, MODE } from './parts.js';
 import { monthCompare } from './plan.js';
+import { thumbSrc } from './tracks.js';
+import { Settings } from './settings.js';
 
 const Cover = ({ s, b }) => {
   const src = s.covers?.[b.id];
@@ -35,7 +38,7 @@ export function RecordList({ s, list, open, withDay }) {
   const days = [];
   rows.forEach((e) => { const g = days.at(-1); if (g && g.day === e.day) g.list.push(e); else days.push({ day: e.day, list: [e] }); });
   return html`<div>${days.map((g) => html`<div class="dayg" key=${g.day}><div class="dayg-h"><b>${dateShort(g.day)}</b><span class="num">${fmtMin(sum(g.list.filter(studied)))}</span></div>
-    ${mergeListen(g.list).map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div>`)}</div>`;
+    <div class="card list">${mergeListen(g.list).map((e) => html`<${Row} key=${e.r.id} s=${s} e=${e} open=${open} />`)}</div></div>`)}</div>`;
 }
 
 // 趣味・読書(勉強とは別)
@@ -82,28 +85,6 @@ function slices(s, list, by) {
   return [...rows.slice(0, 6), { key: 'rest', name: `ほか${rows.length - 6}つ`, color: 'var(--ink3)', min: rows.slice(6).reduce((a, x) => a + x.min, 0) }];
 }
 
-// カレンダー(月): 科目の色の点と、目標に届いた日の花まる。日を押すとその日のレポートへ
-function Calendar({ s, all, anchor, t, goal, onDay }) {
-  const ym = anchor.slice(0, 7);
-  const first = `${ym}-01`;
-  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7; // 月曜はじまり
-  const days = [];
-  for (let d = first; d.slice(0, 7) === ym; d = addDays(d, 1)) days.push(d);
-  const by = new Map();
-  all.filter((e) => e.day.startsWith(ym) && studied(e)).forEach((e) => { const x = by.get(e.day) || { min: 0, focus: 0, keys: new Map() }; x.min += e.min; if (counted(e)) x.focus += e.min; x.keys.set(e.key, (x.keys.get(e.key) || 0) + e.min); by.set(e.day, x); });
-  return html`<div class="cal8"><div class="cal8-w">${['月', '火', '水', '木', '金', '土', '日'].map((w) => html`<span key=${w}>${w}</span>`)}</div>
-    <div class="cal8-g">${Array.from({ length: lead }, (_, i) => html`<span key=${'p' + i}></span>`)}
-      ${days.map((d) => {
-        const x = by.get(d);
-        const ok = x && x.focus >= goal.day;
-        return html`<button key=${d} class=${'cal8-d' + (d === t ? ' today' : '') + (ok ? ' ok' : '') + (d > t ? ' future' : '')} disabled=${d > t} onClick=${() => onDay(d)} aria-label=${`${+d.slice(8)}日 ${x ? fmtMin(Math.round(x.min)) : '記録なし'}`}>
-          <b class="num">${+d.slice(8)}</b>
-          <span class="cal8-dots">${x ? [...x.keys].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => html`<i key=${k} style=${{ background: colorOf(s, k) }}></i>`) : ''}</span>
-          ${x && html`<small class="num">${x.min >= 60 ? `${Math.floor(x.min / 60)}h${Math.round(x.min % 60) ? Math.round(x.min % 60) : ''}` : `${Math.round(x.min)}m`}</small>`}</button>`;
-      })}</div>
-    <p class="fine">黄色は、集中の時間が1日の目標(${fmtMin(goal.day)})に届いた日です。</p></div>`;
-}
-
 // 1日平均・いちばんやった日
 function Stats({ list, unit, anchor, t }) {
   const days = new Map();
@@ -117,7 +98,29 @@ function Stats({ list, unit, anchor, t }) {
     <div><span>いちばん多い日</span><b class="num">${fmtMin(Math.round(best[1]))}</b><small>${dateShort(best[0])}</small></div></div>`;
 }
 
-export function LogView({ s, open }) {
+// 目標: 外の輪=今週、内の輪=今日(読書記録の「今月の目標」と同じ形)。数えるのは集中だけ
+function Goal({ s, all, t, open }) {
+  const g = goalOf(s), mine = all.filter(counted);
+  const day = sum(mine.filter((e) => e.day === t)), week = sum(within(mine, 'week', t));
+  const left = Math.max(0, g.week - week);
+  const ring = (r, v, c) => { const len = 2 * Math.PI * r; return html`<circle cx="60" cy="60" r=${r} fill="none" stroke=${c} stroke-opacity=".18" stroke-width="12" /><circle cx="60" cy="60" r=${r} fill="none" stroke=${c} stroke-width="12" stroke-linecap="round" stroke-dasharray=${`${v ? len * Math.min(1, v) : 0} ${len * 2}`} opacity=${v ? 1 : 0} transform="rotate(-90 60 60)" />`; };
+  const line = (c, k, v, goal) => html`<div class="goal-line"><i style=${{ background: c }}></i><span>${k}</span><em>${v >= goal ? '達成！' : `あと${fmtMin(goal - v)}`}</em><b class="num">${fmtMin(v)}<small> / ${fmtMin(goal)}</small></b></div>`;
+  return html`<${Tint} title="今週の目標" c="#E5A052" right=${html`<button class="link" onClick=${() => open({ type: 'goal' })}>目標を変える</button>`}>
+    <div class="goal-card"><div class="goal-box"><svg viewBox="0 0 120 120" aria-hidden="true">${ring(50, week / g.week, '#E5A052')}${ring(35, day / g.day, '#66BA84')}</svg><div class="goal-c">${left ? html`<small>あと</small><b class="num">${left >= 60 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : left}</b><small>${left >= 60 ? '時間' : '分'}</small>` : html`<b>達成</b>`}</div></div>
+      <div class="grow">${line('#E5A052', '今週', week, g.week)}${line('#66BA84', '今日', day, g.day)}<p class="fine">数えるのは「集中」だけです</p></div></div><//>`;
+}
+const Tint = ({ title, c, right, children }) => html`<section class="sumsec" style=${{ '--c': c }}><div class="sum-h"><h3>${title}</h3>${right}</div><div class="card tint">${children}</div></section>`;
+
+// つづけた日数(集中した日)
+function Streak({ all, t }) {
+  const days = [...new Set(all.filter(counted).map((e) => e.day))].sort();
+  let best = 0, n = 0;
+  days.forEach((d, i) => { n = i && addDays(days[i - 1], 1) === d ? n + 1 : 1; best = Math.max(best, n); });
+  return html`<${Tint} title="つづけた日数" c="#66BA84"><div class="streak">${[['いま', streak(all, t)], ['いちばん長く', best], ['勉強した日', days.length]].map(([k, v]) => html`<div key=${k}><b class="num">${v}<small>日</small></b><span>${k}</span></div>`)}</div><//>`;
+}
+
+/* ---- まとめ ---- */
+function Summary({ s, open }) {
   const t = today();
   const [unit, setUnitS] = useState(() => lsGet('manabi:unit') || 'week');
   const [anchor, setAnchor] = useState(t);
@@ -126,41 +129,89 @@ export function LogView({ s, open }) {
   const setUnit = (u) => { setUnitS(u); lsSet('manabi:unit', u); setAnchor(t); };
   const all = entries(s);
   const list = within(all, unit, anchor);
-  const ok = kind === 'focus' ? counted : kind === 'listen' ? heard : studied;
+  const OK = { all: studied, focus: counted, listen: heard };
+  const ok = OK[kind];
   const shown = list.filter(ok);
   const total = sum(shown);
-  const prev = unit === 'all' ? 0 : sum(within(all, unit, shift(unit, anchor, -1)).filter(ok));
+  const before = unit === 'all' ? [] : within(all, unit, shift(unit, anchor, -1));
   const rows = slices(s, shown, by);
-  const goal = goalOf(s);
-  const focus = sum(list.filter(counted)), ear = sum(list.filter(heard));
   const data = unit === 'day' || unit === 'all' ? null : buckets(all, unit, anchor).map((b) => ({ ...b, list: b.list.filter(ok) }));
   const cmp = unit === 'month' && kind === 'focus' ? monthCompare(s, t) : null;
-  const rec = list.filter((e) => e.r && (e.hobby ? kind === 'all' : ok(e)));
-  return html`<div>
-    <div class="seg top-seg" role="group" aria-label="期間">${[['day', '日'], ['week', '週'], ['month', '月'], ['year', '年'], ['all', '全部']].map(([k, l]) => html`<button key=${k} class=${unit === k ? 'on' : ''} aria-pressed=${unit === k} onClick=${() => setUnit(k)}>${l}</button>`)}</div>
-    <section class="rep">
-      <div class="pnav"><button class="iconbtn flip" disabled=${unit === 'all'} onClick=${() => setAnchor(shift(unit, anchor, -1))} aria-label="前へ"><${Icon} name="right" /></button>
-        <b class="grow">${periodLabel(unit, anchor, t)}</b>
-        <button class="iconbtn" disabled=${unit === 'all' || shift(unit, anchor, 1) > t} onClick=${() => setAnchor(shift(unit, anchor, 1))} aria-label="次へ"><${Icon} name="right" /></button></div>
-      <div class="tiles" role="group" aria-label="数えるもの">${[['all', '合計', focus + ear], ['focus', '集中', focus], ['listen', 'ながら', ear]].map(([k, l, m]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><span>${l}</span><b class="num">${fmtMin(m)}</b></button>`)}</div>
-      ${unit !== 'all' && (total > 0 || prev > 0) && html`<p class="fine center">${PREV[unit]}より <b class="num">${total >= prev ? '＋' : '−'}${fmtMin(Math.abs(total - prev))}</b></p>`}
-
+  const days = new Set(list.filter(studied).map((e) => e.day)).size;
+  const top = slices(s, list.filter(studied), 'subject')[0];
+  const all3 = sum(list.filter(studied));
+  const now = anchor === t && unit !== 'all';
+  const word = !all3 ? 'この期間の記録はまだありません。' : unit === 'day' ? `${fmtMin(all3)}勉強しました。いちばんは${top.name}です。` : `${days}日で${fmtMin(all3)}勉強しました。いちばんは${top.name}の${fmtMin(top.min)}です。`;
+  return html`<div class="sum">
+    <div class="pills" role="group" aria-label="期間">${[['day', '日'], ['week', '週'], ['month', '月'], ['year', '年'], ['all', '全体']].map(([k, l]) => html`<button key=${k} class=${unit === k ? 'on' : ''} aria-pressed=${unit === k} onClick=${() => setUnit(k)}>${l}</button>`)}</div>
+    <div class="pnav"><button class="iconbtn flip" disabled=${unit === 'all'} onClick=${() => setAnchor(shift(unit, anchor, -1))} aria-label="前へ"><${Icon} name="right" /></button>
+      <b class="grow">${periodLabel(unit, anchor, t)}</b>
+      <button class="iconbtn" disabled=${unit === 'all' || shift(unit, anchor, 1) > t} onClick=${() => setAnchor(shift(unit, anchor, 1))} aria-label="次へ"><${Icon} name="right" /></button></div>
+    <div class="ctiles" role="group" aria-label="数えるもの">${[['all', '合計', '#E5A052'], ['focus', '集中', '#66BA84'], ['listen', 'ながら', '#6296BF']].map(([k, l, c]) => { const m = sum(list.filter(OK[k])), d = m - sum(before.filter(OK[k])); return html`<button key=${k} style=${{ '--c': c }} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><span>${l}</span><b class="num">${big(m)}</b><small class="num">${unit === 'all' ? '' : d ? `${PREV[unit]}より${d > 0 ? '＋' : '−'}${fmtMin(Math.abs(d))}` : `${PREV[unit]}と同じ`}</small></button>`; })}</div>
+    <p class="wordcard">${word}</p>
+    ${(now || unit === 'all') && html`<${Goal} s=${s} all=${all} t=${t} open=${open} />`}
+    <${Tint} title=${kind === 'all' ? '何をやったか' : `何をやったか(${kind === 'focus' ? '集中' : 'ながら'})`} c="#6296BF">
       <div class="donut-wrap"><${Donut} rows=${rows} total=${Math.max(1, rows.reduce((a, x) => a + x.min, 0))} center=${total >= 60 ? `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}` : `${total}分`} sub=${total >= 60 ? '時間' : total ? '' : '記録なし'} />
         <div class="donut-l">${rows.map((x) => html`<div key=${x.key}><i style=${{ background: x.color }}></i><span>${x.name}</span><b class="num">${Math.round((x.min / Math.max(1, total)) * 100)}%</b><small class="num">${fmtMin(x.min)}</small></div>`)}
           ${!rows.length && html`<p class="fine">この期間の記録はまだありません。</p>`}</div></div>
-      <div class="chips center-chips" role="group" aria-label="分け方">${[['subject', '科目ごと'], ['track', '教材ごと']].map(([k, l]) => html`<button key=${k} class=${'chip' + (by === k ? ' on' : '')} aria-pressed=${by === k} onClick=${() => setBy(k)}>${l}</button>`)}</div>
-    </section>
-
-    ${unit === 'month' && html`<section class="sec"><h3>カレンダー</h3><${Calendar} s=${s} all=${all} anchor=${anchor} t=${t} goal=${goal} onDay=${(d) => { setUnitS('day'); setAnchor(d); window.scrollTo(0, 0); }} /></section>`}
-    ${unit !== 'day' && html`<${Stats} list=${shown} unit=${unit} anchor=${anchor} t=${t} />`}
-    ${data && html`<section class="sec"><h3>${unit === 'year' ? '月ごと' : '日ごと'}</h3><${StackChart} data=${data} series=${seriesOf(s)} />
-      ${unit === 'week' && html`<button class="g7-b" onClick=${() => open({ type: 'goal' })} aria-label="目標を変える"><div class="gl"><span>目標</span><span class="bar"><i style=${{ width: `${Math.min(100, (focus / goal.week) * 100)}%` }}></i></span><b class="num">${fmtMin(focus)}<small> / ${fmtMin(goal.week)}</small></b></div></button><p class="fine">目標に数えるのは「集中」だけです。</p>`}
-      ${cmp?.ready && html`<p class="fine">直近30日 ${fmtMin(cmp.now)} ／ その前の30日 ${fmtMin(cmp.before)}</p>`}</section>`}
-
-    <section class="sec"><h3>やったこと</h3>
-      ${rec.length ? html`<${RecordList} s=${s} list=${rec.slice(-60)} open=${open} withDay=${true} />` : html`<p class="empty">この期間の記録はありません。</p>`}
-      ${rec.length > 60 && html`<p class="fine">新しい60件を出しています。</p>`}
-    </section>
+      <div class="chips center-chips" role="group" aria-label="分け方">${[['subject', '科目ごと'], ['track', '教材ごと']].map(([k, l]) => html`<button key=${k} class=${'chip' + (by === k ? ' on' : '')} aria-pressed=${by === k} onClick=${() => setBy(k)}>${l}</button>`)}</div><//>
+    ${data && html`<${Tint} title=${unit === 'year' ? '月ごと' : '日ごと'} c="#AC8BCF"><${StackChart} data=${data} series=${seriesOf(s)} />
+      ${unit !== 'day' && html`<${Stats} list=${shown} unit=${unit} anchor=${anchor} t=${t} />`}
+      ${cmp?.ready && html`<p class="fine">直近30日 ${fmtMin(cmp.now)} ／ その前の30日 ${fmtMin(cmp.before)}</p>`}<//>`}
+    ${(now || unit === 'all') && html`<${Streak} all=${all} t=${t} />`}
     <${Hobby} s=${s} list=${list} />
   </div>`;
+}
+const big = (m) => (m >= 60 ? html`${Math.floor(m / 60)}<small>時間</small>${m % 60 ? html`${m % 60}<small>分</small>` : ''}` : html`${m}<small>分</small>`);
+
+/* ---- カレンダー: その日に使った教材の絵の山(読書記録と同じ) ---- */
+function Pile({ s, list }) {
+  const m = new Map();
+  list.forEach((e) => { const k = e.r?.track_id || `s:${e.key}`; const x = m.get(k) || { e, min: 0 }; x.min += e.min; m.set(k, x); });
+  const rows = [...m.values()].sort((a, b) => b.min - a.min).slice(0, 4);
+  return html`<span class="cal-pile">${rows.map(({ e }, i) => {
+    const tr = e.r?.track_id && s.tracks.find((x) => x.id === e.r.track_id), src = tr && thumbSrc(s, tr);
+    return html`<i key=${i} class=${'d' + i} style=${{ zIndex: 9 - i, backgroundColor: colorOf(s, e.key), ...(src ? { backgroundImage: `url("${src}")` } : {}) }}>${src ? '' : nameOf(s, e.key).slice(0, 1)}</i>`;
+  })}</span>`;
+}
+function CalendarTab({ s, open }) {
+  const t = today();
+  const [ym, setYm] = useState(t.slice(0, 7));
+  const [pick, setPick] = useState(t);
+  const goal = goalOf(s).day;
+  const all = entries(s);
+  const lead = new Date(`${ym}-01T00:00:00Z`).getUTCDay(); // 日曜はじまり
+  const days = [];
+  for (let d = `${ym}-01`; d.slice(0, 7) === ym; d = addDays(d, 1)) days.push(d);
+  const of = (d) => all.filter((e) => e.day === d && e.r);
+  const move = (n) => { const x = addMonth(ym, n); setYm(x); setPick(x === t.slice(0, 7) ? t : ''); };
+  const monthly = sum(all.filter((e) => e.day.startsWith(ym) && studied(e)));
+  const list = pick ? of(pick) : [];
+  return html`<div>
+    <div class="pnav"><button class="iconbtn flip" onClick=${() => move(-1)} aria-label="前の月"><${Icon} name="right" /></button><b class="grow">${+ym.slice(0, 4)}年${+ym.slice(5)}月<small class="num">${fmtMin(monthly)}</small></b><button class="iconbtn" disabled=${addMonth(ym, 1) > t.slice(0, 7)} onClick=${() => move(1)} aria-label="次の月"><${Icon} name="right" /></button></div>
+    <div class="cal2"><div class="cal-dow">${[...'日月火水木金土'].map((w) => html`<div key=${w}>${w}</div>`)}</div>
+      <div class="cal-grid">${Array.from({ length: lead }, (_, i) => html`<span class="cal-cell" key=${'p' + i}></span>`)}
+        ${days.map((d) => { const l = of(d), m = sum(l.filter(studied)), ok = sum(l.filter(counted)) >= goal; return html`<button key=${d} class=${'cal-cell' + (d === t ? ' today' : '') + (d === pick ? ' pick' : '')} disabled=${d > t} onClick=${() => setPick(d)} aria-label=${`${+d.slice(8)}日 ${m ? fmtMin(m) : '記録なし'}${ok ? ' 目標達成' : ''}`}>
+          <span class="n num">${+d.slice(8)}</span>${l.length > 0 && html`<${Pile} s=${s} list=${l} />`}${m > 0 && html`<small class=${'num' + (ok ? ' ok' : '')}>${m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}分`}</small>`}</button>`; })}</div></div>
+    <p class="fine">緑の時間は、集中が1日の目標(${fmtMin(goal)})に届いた日です。</p>
+    ${pick && html`<section class="sec"><h3>${dateShort(pick)}${list.length ? html`<small class="num">${fmtMin(sum(list.filter(studied)))}</small>` : ''}</h3>
+      ${list.length ? html`<div class="card list"><${RecordList} s=${s} list=${mergeListen(list)} open=${open} /></div>` : html`<p class="empty">この日の記録はありません。</p>`}
+      <button class="btn wide" onClick=${() => open({ type: 'new', day: pick })}><${Icon} name="pen" size=${18} />この日の記録をする</button></section>`}
+  </div>`;
+}
+
+/* ---- やったことの一覧 ---- */
+function ListTab({ s, open }) {
+  const [n, setN] = useState(60);
+  const rec = entries(s).filter((e) => e.r);
+  return html`<div>${rec.length ? html`<${RecordList} s=${s} list=${rec.slice(-n)} open=${open} withDay=${true} />` : html`<div class="blank card"><p>記録はまだありません。</p></div>`}
+    ${rec.length > n && html`<button class="btn wide" onClick=${() => setN(n + 60)}>もっと前を見る</button>`}</div>`;
+}
+
+const LTABS = [['', 'まとめ'], ['cal', 'カレンダー'], ['list', '記録'], ['set', '設定']];
+export function LogView({ s, open }) {
+  const h = location.hash.split('/');
+  const sub = h[1] === 'settings' ? 'set' : LTABS.some((x) => x[0] === h[2]) ? h[2] : '';
+  return html`<div class="logview"><nav class="rec-tabs" aria-label="ふりかえり">${LTABS.map(([k, l]) => html`<a key=${k} href=${`#/log${k ? `/${k}` : ''}`} class=${sub === k ? 'on' : ''} aria-current=${sub === k ? 'page' : null}>${l}</a>`)}</nav>
+    ${sub === 'cal' ? html`<${CalendarTab} s=${s} open=${open} />` : sub === 'list' ? html`<${ListTab} s=${s} open=${open} />` : sub === 'set' ? html`<${Settings} s=${s} open=${open} />` : html`<${Summary} s=${s} open=${open} />`}</div>`;
 }

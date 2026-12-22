@@ -1,7 +1,8 @@
 // 教材まわりの共通の部品: 進み具合・絵・始めるボタン・動画を選ぶ窓
 import React, { useState } from 'react';
-import { html, today, daysBetween, Sheet } from './core.js';
+import { html, today, daysBetween, lsSet, Sheet } from './core.js';
 import { Icon } from './icons.js';
+import { getState } from './store.js';
 import { lane, shortTitle, countStates, colorOf, forecast, lapLine, labelOf } from './logic.js';
 import { ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
@@ -65,6 +66,12 @@ function CoverThumb({ s, tr, src }) {
   return html`<span class="thumb book"><img src=${src} alt="" loading="lazy" onError=${() => setBad(true)} /></span>`;
 }
 
+// 絵の URL(カレンダーの山で使う)
+export function thumbSrc(s, tr) {
+  const id = isVideo(tr) && vidOf(tr.items[Math.min(tr.items.length, tr.next_n || 1) - 1]?.url);
+  return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : coverOf(bookOf(s, tr.id));
+}
+
 // 教材の絵: 動画は「次はここ」のサムネイル、ほかは種類の絵
 export function Thumb({ s, tr, mode = 'focus' }) {
   if (isVideo(tr)) {
@@ -77,20 +84,27 @@ export function Thumb({ s, tr, mode = 'focus' }) {
   return html`<span class="thumb plain" style=${{ '--c': colorOf(s, tr.subject_id) }}><${Icon} name=${tr.kind === 'video' ? 'play' : tr.kind === 'web' ? 'web' : tr.kind === 'drill' ? 'pen' : 'book'} size=${22} /></span>`;
 }
 
+// 教材を開くリンク。サイトは登録したときの URL も使う
+export const urlOf = (tr) => lane(tr, 'focus').url || (tr.kind === 'web' ? String(tr.source_url || '').split(/\s+/).find((x) => /^https?:\/\//.test(x)) || '' : '');
+
 // 流す・始めるボタン。開き方(YouTube / アプリの中)と、動画かどうかをここで吸収する
 export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {
   const m = isVideo(tr) ? mode : 'focus';
   const p = lane(tr, m);
-  const begin = () => { if (!tr.started_at) startTrack(tr, m, toast); };
-  if (isVideo(tr) && m !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url)) return html`<button class=${cls} aria-label=${label} onClick=${() => open({ type: 'play', id: tr.id, mode: m })}>${children}</button>`;
-  if (p.url && !p.finished) return html`<a class=${cls} aria-label=${label} href=${p.url} target="_blank" rel="noopener" onClick=${begin}>${children}</a>`;
-  return html`<button class=${cls} aria-label=${label} onClick=${() => { begin(); open({ type: 'timer', key: tr.id }); }}>${children}</button>`;
+  // 押したらすぐ測り始めて、勉強中の画面を出す(動画はその上で YouTube が開く)
+  const begin = () => { lsSet('manabi:mode', m); if (!tr.started_at) startTrack(tr, m, toast); setTimeout(() => open({ type: 'timer', key: tr.id }), 0); };
+  const url = isVideo(tr) ? p.url : urlOf(tr);
+  if (isVideo(tr) && m !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url)) return html`<button class=${cls} aria-label=${label} onClick=${() => { lsSet('manabi:mode', m); open({ type: 'play', id: tr.id, mode: m }); }}>${children}</button>`;
+  if (url && !p.finished) return html`<a class=${cls} aria-label=${label} href=${url} target="_blank" rel="noopener" onClick=${begin}>${children}</a>`;
+  return html`<button class=${cls} aria-label=${label} onClick=${begin}>${children}</button>`;
 }
 
+const progressDone = (tr, page) => page > (WORDS[tr.id] || bookOf(getState(), tr.id)?.pages || Infinity);
 // 「次はここ」を短く: 動画は番号、本はページ
 export function placeText(tr, mode) {
   if (isVideo(tr)) { const p = lane(tr, mode); return p.finished ? '完走' : labelOf(tr, p.n || 1).text; }
   const { page } = bookPlace(tr);
+  if (page && progressDone(tr, page)) return '最後まで';
   if (page) return WORDS[tr.id] ? `No.${page}` : `p.${page}`;
   return tr.next_title ? shortTitle(tr.next_title) : 'はじめ';
 }

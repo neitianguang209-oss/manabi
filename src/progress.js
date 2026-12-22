@@ -168,7 +168,7 @@ export function ProgressView({ s, toast, open }) {
   }
   const soon = (a, b) => (a.exam_date || a.start_date || '9').localeCompare(b.exam_date || b.start_date || '9') || (a.sort ?? 100) - (b.sort ?? 100);
   const part = (title, list, empty) => html`<section class="sec"><h3>${title}</h3>
-    ${list.length ? html`<div>${list.map((x) => html`<${QRow} key=${x.id} s=${s} sub=${x} t=${t} open=${open} onClick=${() => { location.hash = `#/progress/${encodeURIComponent(x.id)}`; }} />`)}</div>` : html`<p class="empty">${empty}</p>`}</section>`;
+    ${list.length ? html`<div class="card list">${list.map((x) => html`<${QRow} key=${x.id} s=${s} sub=${x} t=${t} open=${open} onClick=${() => { location.hash = `#/progress/${encodeURIComponent(x.id)}`; }} />`)}</div>` : html`<p class="empty">${empty}</p>`}</section>`;
   const done = doneSubjects(s, t);
   const hobby = activeSubjects(s, t).filter((x) => isHobby(s, x.id));
   return html`<div>

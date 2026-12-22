@@ -1,35 +1,49 @@
 // 教材(v11): 登録した教材の一覧・1つずつのくわしい画面・登録のページ
-import React from 'react';
-import { html, today, dateShort, Fold } from './core.js';
+import React, { useState } from 'react';
+import { html, today, dateShort, lsGet, lsSet, Fold } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { lane, colorOf, byRecent, itemState, STATE_LABEL, labelOf, lapOf, lapsDone, trackTotals, moved, fmtMin, mmss } from './logic.js';
 import { memosOf, memoUrl, withMemo, withoutMemo, howOf } from './setup.js';
 import { ProgLine, PlayLink, Thumb, KIND, isVideo, progressOf, placeText } from './tracks.js';
 import { Code } from './items.js';
-import { activeSubjects, stashSubjects, doneSubjects } from './plan.js';
+import { activeSubjects, stashSubjects, doneSubjects, WORDS } from './plan.js';
+import { KINDS, kindOf } from './study.js';
 import { EditTrack } from './sheets.js';
 import { BookSheet } from './book.js';
 
 export const md = (d) => dateShort(d).replace(/（.）/, '');
 
-/* ---- 一覧 ---- */
+/* ---- 棚(読書記録の本棚と同じ形) ---- */
 export function ShelfView({ s, toast, open }) {
   const t = today();
+  const [kind, setKind] = useState('all');
+  const [look, setLookS] = useState(() => lsGet('manabi:look') || 'cover');
+  const setLook = (v) => { setLookS(v); lsSet('manabi:look', v); };
   const id = decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]);
   const one = id && s.tracks.find((x) => x.id === id);
   if (one) return html`<${TrackDetail} key=${id} s=${s} tr=${one} toast=${toast} open=${open} />`;
   const groups = [...activeSubjects(s, t), ...stashSubjects(s, t), ...doneSubjects(s, t)]
     .map((sub) => [sub, byRecent(s, s.tracks.filter((x) => x.subject_id === sub.id))]).filter((x) => x[1].length);
+  const every = groups.flatMap(([sub, list]) => list.map((tr) => ({ sub, tr })));
+  const fit = (x) => kind === 'all' || kindOf(x.tr) === kind;
+  const rows = every.filter(fit);
+  const href = (tr) => `#/shelf/${encodeURIComponent(tr.id)}`;
+  const pctOf = (tr) => { const p = progressOf(s, tr); return p ? Math.round((p.done / p.total) * 100) : null; };
   return html`<div>
-    ${groups.map(([sub, list]) => html`<section class="sec shelf" key=${sub.id} style=${{ '--c': colorOf(s, sub.id) }}><h3><i class="key"></i>${sub.name}</h3>
-      ${list.map((tr) => { const p = progressOf(s, tr); return html`<a class="mat" key=${tr.id} href=${`#/shelf/${encodeURIComponent(tr.id)}`}>
+    <div class="shelf-tabs" role="group" aria-label="種類">${[['all', 'すべて'], ...KINDS.map(([k, , l]) => [k, l])].map(([k, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}>${l}<small class="num">${every.filter((x) => k === 'all' || kindOf(x.tr) === k).length}</small></button>`)}</div>
+    <div class="shelf-bar"><a class="btn small" href="#/add"><${Icon} name="plus" size=${16} />教材を登録</a><div class="looks" role="group" aria-label="見せ方">${[['cover', '表紙'], ['list', '一覧']].map(([k, l]) => html`<button key=${k} class=${'btn small' + (look === k ? ' on' : '')} aria-pressed=${look === k} onClick=${() => setLook(k)}>${l}</button>`)}</div></div>
+    ${look === 'cover' ? html`<div class="shelf-grid">${rows.map(({ sub, tr }, i) => { const p = pctOf(tr); return html`<a class="book9" key=${tr.id} href=${href(tr)}>
+        <span class="book9-c"><${Thumb} s=${s} tr=${tr} />${tr.started_at ? html`<em>勉強中</em>` : ''}</span>
+        <span class="board">${rows[i - 1]?.sub !== sub && html`<i>${sub.name}</i>`}</span>
+        <span class="book9-t">${tr.name}</span><small class="num">${placeText(tr, 'focus')}${p != null ? ` ・ ${p}%` : ''}</small></a>`; })}</div>`
+      : groups.map(([sub, list]) => [sub, list.filter((tr) => fit({ tr }))]).filter((x) => x[1].length).map(([sub, list]) => html`<section class="sec shelf" key=${sub.id} style=${{ '--c': colorOf(s, sub.id) }}><h3><i class="key"></i>${sub.name}</h3><div class="card list">
+      ${list.map((tr) => { const p = pctOf(tr); return html`<a class="mat" key=${tr.id} href=${href(tr)}>
         <${Thumb} s=${s} tr=${tr} /><span class="grow"><span class="mat-n">${tr.name}</span>
           <small class="num">${KIND[tr.kind] || '教材'} ・ 次は ${placeText(tr, 'focus')}</small>
-          ${p && html`<span class="mat-bar"><span class="bar"><i style=${{ width: `${(p.done / p.total) * 100}%` }}></i></span><small class="num">${Math.round((p.done / p.total) * 100)}%</small></span>`}</span>
-        <${Icon} name="right" size=${16} /></a>`; })}</section>`)}
-    ${!groups.length && html`<div class="blank"><p>${s.loading ? '読み込み中…' : 'まだ教材がありません。'}</p></div>`}
-    <a class="btn wide" href="#/add"><${Icon} name="plus" size=${18} />教材を登録する</a>
+          ${p != null && html`<span class="mat-bar"><span class="bar"><i style=${{ width: `${p}%` }}></i></span><small class="num">${p}%</small></span>`}</span>
+        <${Icon} name="right" size=${16} /></a>`; })}</div></section>`)}
+    ${!rows.length && html`<div class="blank card"><p>${s.loading ? '読み込み中…' : 'まだ教材がありません。'}</p>${!s.loading && html`<a class="btn primary wide" href="#/add">教材を登録する</a>`}</div>`}
   </div>`;
 }
 
@@ -75,9 +89,10 @@ function ItemMap({ s, sub, tr, open }) {
 export function MemoRow({ s, m, tr, toast, open }) {
   const it = (tr.items || []).find((x) => x.n === m.n);
   const url = memoUrl(it?.url, m.t);
+  const where = isVideo(tr) ? labelOf(tr, m.n).text : `${WORDS[tr.id] ? 'No.' : 'p.'}${m.n}`;
   const del = () => store.savePref('study_setup', withoutMemo(s, tr.id, m.id)).then(() => toast({ text: 'メモを消しました', undo: () => store.savePref('study_setup', withMemo(store.getState(), tr.id, m)).catch((err) => toast({ text: err.message })) })).catch((err) => toast({ text: err.message }));
-  return html`<div class="memo"><span class="grow"><b class="num">${labelOf(tr, m.n).text}${m.t ? ` ${mmss(m.t)}` : ''}</b>${m.text || '(ひとことなし)'}<small>${md(m.day)}</small></span>
-    ${howOf(s, tr.id) === 'app'
+  return html`<div class="memo"><span class="grow"><b class="num">${where}${m.t ? ` ${mmss(m.t)}` : ''}</b>${m.text || '(ひとことなし)'}<small>${md(m.day)}</small></span>
+    ${isVideo(tr) && howOf(s, tr.id) === 'app'
       ? html`<button class="btn small" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n: m.n, t: m.t })}>開く</button>`
       : url && html`<a class="btn small" href=${url} target="_blank" rel="noopener">開く</a>`}
     <button class="iconbtn" onClick=${del} aria-label="メモを消す"><${Icon} name="x" size=${16} /></button></div>`;
@@ -137,7 +152,7 @@ function TrackDetail({ s, tr, toast, open }) {
   return html`<div class="detail" style=${{ '--c': colorOf(s, tr.subject_id) }}>
     <div class="det-h"><div class="grow"><small>${sub?.name || ''} ・ ${KIND[tr.kind] || '教材'}</small><h2>${tr.name}</h2></div>${!video && html`<${Thumb} s=${s} tr=${tr} />`}</div>
     ${lanes.map(([m, l, go]) => { const p = lane(tr, m); return html`<div class="det-lane" key=${m}><span class="grow"><small>${l}${p.t ? ` ・ ${mmss(p.t)}から` : ''}</small>${video ? (p.finished ? html`<b class="code">完走</b>` : html`<${Code} tr=${tr} n=${p.n || 1} />`) : html`<b class="code num">${placeText(tr, m)}</b>`}</span>
-      ${tr.started_at ? (tr.started_mode || 'focus') === m && html`<span class="fine">測っています</span>` : !p.finished && html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn small primary">${go}<//>`}
+      ${tr.started_at ? (tr.started_mode || 'focus') === m && html`<button class="btn small primary" onClick=${() => open({ type: 'timer', key: tr.id })}>勉強中</button>` : !p.finished && html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn small primary">${go}<//>`}
       <button class="btn small" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>記録する</button></div>`; })}
     <${ProgLine} s=${s} tr=${tr} />
     ${tot.n > 0 && html`<p class="fine num">これまで ${[tot.focus ? `集中 ${fmtMin(tot.focus)}` : '', tot.listen ? `ながら ${fmtMin(tot.listen)}` : ''].filter(Boolean).join(' ・ ')}</p>`}

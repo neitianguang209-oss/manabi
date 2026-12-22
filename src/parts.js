@@ -1,11 +1,9 @@
 // いくつもの画面で使う部品: グラフ・測っている時間の帯・始める/止める
-import React, { useEffect, useRef, useState } from 'react';
-import { html, today, uuid, lsGet, lsSet } from './core.js';
-import { Icon } from './icons.js';
+import React, { useEffect, useState } from 'react';
+import { html, today, uuid } from './core.js';
 import * as store from './store.js';
-import { sum, fmtMin, shortTitle, lane, colorOf, entries, counted, goalOf } from './logic.js';
-import { spanOf, clearPos, vidOf } from './player.js';
-import { howOf } from './setup.js';
+import { sum, fmtMin, shortTitle, lane } from './logic.js';
+import { spanOf, clearPos } from './player.js';
 
 export const MODE = { focus: '集中', listen: 'ながら' };
 
@@ -19,22 +17,20 @@ export function useTick(on) {
   }, [on]);
 }
 const elapsedMs = (at, pausedAt, pausedMs = 0) => Math.max(0, (pausedAt ? new Date(pausedAt).getTime() : Date.now()) - new Date(at).getTime() - pausedMs);
-const clock = (ms) => {
-  const s = Math.floor(ms / 1000);
-  const p = (n) => String(n).padStart(2, '0');
-  return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${p(Math.floor(s / 60))}:${p(s % 60)}`;
+export const clock = (ms) => {
+  const s = Math.floor(ms / 1000), p = (n) => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 };
 
-// 始めた直後は「取り消し」を出す(押しまちがえたとき、記録を残さずにやめられる)
-export async function startTrack(tr, mode, toast) {
-  toast({ text: `${tr.name}を${MODE[mode]}で測り始めました`, undo: () => store.stopTrack(tr.id, 0).then(() => toast({ text: '取り消しました(記録なし)' })).catch((err) => toast({ text: err.message })) });
+// 勉強中の画面を出すときは黙って始める(画面に「まちがえて始めた」がある)。say を付けると一言と「取り消し」を出す
+export async function startTrack(tr, mode, toast, say) {
+  if (say) toast({ text: `${tr.name}を${MODE[mode]}で測り始めました`, undo: () => store.stopTrack(tr.id, 0).then(() => toast({ text: '取り消しました(記録なし)' })).catch((err) => toast({ text: err.message })) });
   try { await store.startTrack(tr.id, mode); } catch (err) { toast({ text: `時間を測り始められませんでした(${err.message})` }); }
 }
 
 // 始めてからこの時間までは「まちがえた」を目立たせる
-const EARLY_MS = 3 * 60e3;
-const doneLabel = (x) => (x.mode === 'listen' ? '聞き終わった' : x.tr?.kind === 'video' ? '見終わった' : '終わった');
-const whereOf = (x) => {
+export const EARLY_MS = 3 * 60e3;
+export const whereOf = (x) => {
   if (!x.tr) return '教材なし';
   const p = lane(x.tr, x.mode);
   if (x.tr.kind === 'video' && p.n) {
@@ -47,7 +43,7 @@ const whereOf = (x) => {
 };
 
 // 測っているものを1つの形にそろえる(続きカードと、教材なしのタイマー)
-function runningList(s) {
+export function runningList(s) {
   const list = s.tracks.filter((x) => x.started_at).map((tr) => ({
     key: tr.id, tr, mode: tr.started_mode || 'focus', name: tr.name, subject_id: tr.subject_id,
     paused: !!tr.paused_at, ms: () => elapsedMs(tr.started_at, tr.paused_at),
@@ -60,7 +56,7 @@ function runningList(s) {
   return list;
 }
 
-function useActions(toast) {
+export function useActions(toast) {
   const toggle = async (x) => {
     if (x.tr) {
       try { await store.pauseTrack(x.tr.id, !x.paused); } catch (err) { toast({ text: err.message }); store.load(); }
@@ -92,39 +88,8 @@ function useActions(toast) {
   return { toggle, finish };
 }
 
-// 測っているものの帯。きょうの画面では大きい「いま勉強中」のカード、ほかの画面では細い帯。
-// 押しまちがえたときのために「記録しないでやめる」をいちばん先に置く(始めて3分までは目立たせる)
-export function RunningBar({ s, toast, open, big }) {
-  const list = runningList(s);
-  useTick(list.length > 0);
-  const { toggle, finish } = useActions(toast);
-  if (!list.length) return null;
-  return html`<div>${list.map((x) => {
-    const early = x.ms() < EARLY_MS;
-    const sub = s.subjects.find((y) => y.id === x.subject_id);
-    const next = x.tr
-      ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}・記録する</button>`
-      : html`<button class="btn primary" onClick=${() => finish(x, true)}>終わる(記録する)</button>`;
-    if (!big) {
-      return html`<div class=${'run' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--tc': colorOf(s, x.subject_id) }}>
-        <button class="runhead" onClick=${() => open({ type: 'timer', key: x.key })}><b class="num">${clock(x.ms())}</b><span class="grow">${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}<span class="fine">${x.name}</span></span><${Icon} name="right" size=${16} /></button></div>`;
-    }
-    return html`<section class=${'now' + (x.paused ? ' paused' : '')} key=${x.key} style=${{ '--c': colorOf(s, x.subject_id) }} aria-label="いま勉強中">
-      <div class="now-h"><span>${x.paused ? '一時停止中' : `${MODE[x.mode]}で勉強中`}</span>${sub && x.tr && html`<span>${sub.name}</span>`}</div>
-      <b class="now-name">${x.name}</b>
-      ${whereOf(x) && html`<span class="now-where">${whereOf(x)}</span>`}
-      <button class="now-clock num" onClick=${() => open({ type: 'timer', key: x.key })} aria-label="大きい時計で見る">${clock(x.ms())}</button>
-      ${next}
-      <div class="btnrow"><button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>${x.tr?.kind === 'video' && vidOf(x.tr.items?.[0]?.url) && (howOf(s, x.tr.id) === 'app'
-        ? html`<button class="btn" onClick=${() => open({ type: 'play', id: x.tr.id, mode: x.mode })}>動画にもどる</button>`
-        : lane(x.tr, x.mode).url && html`<a class="btn" href=${lane(x.tr, x.mode).url} target="_blank" rel="noopener">動画を開き直す</a>`)}</div>
-      <div class="now-l">${x.tr && html`<button class="link" onClick=${() => finish(x, true)}>時間だけ記録</button>`}<button class="link" onClick=${() => finish(x, false)}>${early ? 'まちがえた・やめる' : '記録しないでやめる'}</button></div>
-    </section>`;
-  })}</div>`;
-}
-
 // 区切りの音(小さく2回)。音が出せない端末ではふるえだけ
-function chime() {
+export function chime() {
   try { navigator.vibrate?.([200, 120, 200]); } catch { /* なくてよい */ }
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -140,66 +105,6 @@ function chime() {
     setTimeout(() => ac.close(), 1200);
   } catch { /* 音なし */ }
 }
-
-// 全画面の時計。閉じても計測は続く。開いている間は画面が暗くならないようにする
-export function TimerScreen({ s, id, toast, open, onClose }) {
-  const x = runningList(s).find((r) => r.key === id);
-  useTick(!!x && !x.paused);
-  const { toggle, finish } = useActions(toast);
-  const awake = !!x && !x.paused;
-  useEffect(() => {
-    if (!awake || !navigator.wakeLock) return undefined;
-    let lock = null, gone = false;
-    const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => { gone = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', ask); };
-  }, [awake]);
-  useEffect(() => { if (!x) onClose(); }, [!x]);
-  // ポモドーロ: 0=ストップウォッチ / 25 / 50(分)。区切りで音とふるえで知らせる(計測は止めない)
-  const [pomo, setPomoS] = useState(() => Number(lsGet('manabi:pomo')) || 0);
-  const setPomo = (v) => { setPomoS(v); lsSet('manabi:pomo', v ? String(v) : null); };
-  const round = useRef(null);
-  const ms = x ? x.ms() : 0;
-  const nowRound = pomo ? Math.floor(ms / (pomo * 60e3)) : 0;
-  useEffect(() => {
-    if (round.current != null && nowRound > round.current) chime();
-    round.current = nowRound;
-  }, [nowRound, pomo]);
-  if (!x) return null;
-  const early = ms < EARLY_MS;
-  const quit = async () => { if (await finish(x, false)) onClose(); };
-  const t0 = today();
-  const goal = goalOf(s).day;
-  const done = sum(entries(s).filter((e) => e.day === t0 && counted(e)));
-  const pct = pomo ? (ms % (pomo * 60e3)) / (pomo * 60e3) : Math.min(1, (done + (x.mode === 'listen' ? 0 : ms / 60e3)) / Math.max(1, goal));
-  const R = 118, L = 2 * Math.PI * R;
-  const left = pomo ? pomo * 60e3 - (ms % (pomo * 60e3)) : 0;
-  const rest = pomo && ms % (pomo * 60e3) < 5 * 60e3 && nowRound > 0;
-  return html`<div class="timer" style=${{ '--tc': colorOf(s, x.subject_id) }} role="dialog" aria-label="勉強の時間">
-    <button class="timer-x" onClick=${onClose}>閉じる(計測は続きます)</button>
-    ${early && html`<button class="timer-oops" onClick=${quit}>まちがえて始めた(記録しないでやめる)</button>`}
-    <h2>${x.name}</h2>
-    ${whereOf(x) && html`<p class="timer-where">${whereOf(x)}</p>`}
-    <div class="tring">
-      <svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r=${R} class="bg" /><circle cx="130" cy="130" r=${R} class="fg" stroke-dasharray=${`${L * pct} ${L}`} transform="rotate(-90 130 130)" /></svg>
-      <div class="tring-c"><span class="timer-state">${x.paused ? '一時停止中' : rest ? 'ひと休みしてもOK' : `${MODE[x.mode]}で勉強中`}</span>
-        <b class="timer-clock num">${clock(ms)}</b>
-        <span class="tring-s num">${pomo ? `${nowRound + 1}回目 ・ 区切りまで ${clock(left)}` : `今日 ${fmtMin(done + Math.floor(x.mode === 'listen' ? 0 : ms / 60e3))} / 目標 ${fmtMin(goal)}`}</span></div>
-    </div>
-    ${pomo > 0 && html`<div class="pomo-dots" aria-label=${`${nowRound}回おわり`}>${[0, 1, 2, 3].map((i) => html`<i key=${i} class=${i < nowRound % 4 ? 'on' : ''}></i>`)}</div>`}
-    <div class="seg timer-seg" role="group" aria-label="区切り">${[[0, '区切りなし'], [25, '25分ごと'], [50, '50分ごと']].map(([v, l]) => html`<button key=${v} class=${pomo === v ? 'on' : ''} aria-pressed=${pomo === v} onClick=${() => setPomo(v)}>${l}</button>`)}</div>
-    <div class="timer-btns">
-      <button class="btn" onClick=${() => toggle(x)}>${x.paused ? '再開' : '一時停止'}</button>
-      ${x.tr
-        ? html`<button class="btn primary" onClick=${() => open({ type: 'move', id: x.tr.id, mode: x.mode })}>${doneLabel(x)}・記録する</button>
-          <button class="btn" onClick=${() => { finish(x, true); onClose(); }}>場所は変えずに時間だけ記録</button>`
-        : html`<button class="btn primary" onClick=${() => { finish(x, true); onClose(); }}>終わる(記録する)</button>`}
-      ${!early && html`<button class="btn" onClick=${quit}>記録しないでやめる</button>`}
-    </div>
-  </div>`;
-}
-
 
 // 1本の積み上げ棒グラフ。棒を押すと下に内訳が出る(何を数えるかは渡す前に絞っておく)
 export function StackChart({ data, series, height = 120 }) {

@@ -146,7 +146,7 @@ export function Sheet({ title, onClose, children }) {
   }, []);
   return html`<div class="sheet-bg" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div class="sheet" role="dialog" aria-label=${title}>
-      <div class="sheet-h"><h2>${title}</h2><button class="x" onClick=${onClose} aria-label="閉じる">閉じる</button></div>
+      <div class="sheet-h"><h2>${title}</h2><button class="x" onClick=${onClose} aria-label="閉じる">×</button></div>
       <div class="sheet-body">${children}</div>
     </div>
   </div>`;

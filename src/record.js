@@ -5,37 +5,51 @@ import React, { useState, useRef, useEffect } from 'react';
 import { html, today, uuid, addDays, dateShort, Sheet } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo, lapOf, labelOf, spanText, roundMin } from './logic.js';
+import { entries, mergeListen, lane, shortTitle, mmss, parseTime, fmtMin, colorOf, byRecent, estMinutes, guessTo, lapOf, labelOf, spanText, roundMin } from './logic.js';
 import { ItemList } from './items.js';
 import { Thumb, isVideo } from './tracks.js';
 import { bookPlace, WORDS, statusOf } from './plan.js';
 import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
 import { withMemo } from './setup.js';
 import { bookOf } from './book.js';
+import { RecordList } from './log.js';
+import { KINDS, kindOf, isPaged, startPageOf, setStartPage } from './study.js';
 
 const isNum = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 // 測りっぱなしと思われる長さ(分)。これを超えたら測った時間は使わない
 const limit = (mode) => (mode === 'listen' ? 600 : 180);
-const measured = (tr, mode) => {
+const rawMin = (tr, mode) => {
   if (!tr.started_at || (tr.started_mode || 'focus') !== mode) return 0;
   const end = tr.paused_at ? new Date(tr.paused_at).getTime() : Date.now();
-  const m = Math.max(1, Math.round((end - new Date(tr.started_at).getTime()) / 60000));
-  return m > limit(mode) ? 0 : m;
+  return Math.min(1440, Math.max(1, Math.round((end - new Date(tr.started_at).getTime()) / 60000)));
 };
+const measured = (tr, mode) => { const m = rawMin(tr, mode); return m > limit(mode) ? 0 : m; };
+// 測りっぱなしかもしれない長さのときは、黙って捨てずに聞く
+const LongAsk = ({ tr, mode, value, onUse }) => { const m = rawMin(tr, mode); return m > limit(mode) && value == null ? html`<p class="hint">${fmtMin(m)}測っています。止め忘れかもしれないので、まだ入れていません。<button type="button" class="link" onClick=${() => onUse(m)}>${fmtMin(m)}をそのまま入れる</button></p>` : null; };
 
-// 上の帯: どの教材の記録か(最近使った順)。押すと切り替わる
-export function Switcher({ s, id, mode, open }) {
+// どの教材の記録か。先に 参考書・問題 / 動画 / 教材なし を選ぶと、その教材だけが並ぶ(最近使った順)
+export function Switcher({ s, id, mode, day, open }) {
   const t = today();
   const live = new Set(s.subjects.filter((x) => statusOf(s, x, t) === 'now').map((x) => x.id));
   const list = byRecent(s, s.tracks.filter((x) => live.has(x.subject_id) || x.id === id));
+  const cur = list.find((x) => x.id === id);
+  const kind = cur ? kindOf(cur) : 'none';
+  const go = (tr) => open(tr ? { type: 'move', id: tr.id, mode: isVideo(tr) ? mode : 'focus', pick: true, day } : { type: 'record', pick: true, mode, day });
   // 選んだものが右の外に隠れないように寄せる
   const box = useRef(null);
   useEffect(() => { const el = box.current, on = el && el.querySelector('.on'); if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - 16; }, [id]);
-  return html`<div class="switch" ref=${box} role="group" aria-label="教材を選ぶ">
-    ${list.map((tr) => html`<button type="button" key=${tr.id} class=${'sw' + (tr.id === id ? ' on' : '')} style=${{ '--c': colorOf(s, tr.subject_id) }} aria-pressed=${tr.id === id} onClick=${() => open({ type: 'move', id: tr.id, mode, pick: true })}>
-      <${Thumb} s=${s} tr=${tr} mode=${mode} /><span>${tr.name}</span></button>`)}
-    <button type="button" class=${'sw' + (!id ? ' on' : '')} aria-pressed=${!id} onClick=${() => open({ type: 'record', pick: true, mode })}><span class="thumb plain"><${Icon} name="clock" size=${22} /></span><span>教材なし</span></button>
-  </div>`;
+  const shown = list.filter((x) => kindOf(x) === kind);
+  return html`<div class="kinds three" role="group" aria-label="何の記録か">${[...KINDS, ['none', 'clock', '教材なし']].map(([k, ic, l]) => { const first = list.find((x) => kindOf(x) === k); return html`<button type="button" key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} disabled=${k !== 'none' && !first} onClick=${() => k !== kind && go(k === 'none' ? null : first)}><${Icon} name=${ic} size=${20} /><span>${l}</span></button>`; })}</div>
+  ${shown.length > 0 && html`<div class="switch" ref=${box} role="group" aria-label="教材を選ぶ">
+    ${shown.map((tr) => html`<button type="button" key=${tr.id} class=${'sw' + (tr.id === id ? ' on' : '')} aria-pressed=${tr.id === id} onClick=${() => go(tr)}>
+      <${Thumb} s=${s} tr=${tr} mode=${mode} /><span>${tr.name}</span></button>`)}</div>`}`;
+}
+
+// その日にもう記録してあるもの。押すと直せる
+export function DayRecords({ s, day, open }) {
+  const list = mergeListen(entries(s).filter((e) => e.r && e.day === day));
+  if (!list.length) return null;
+  return html`<section class="rec"><h3>${day === today() ? '今日' : dateShort(day)}に記録したもの<small>押すと直せます</small></h3><div class="card list"><${RecordList} s=${s} list=${list} open=${open} /></div></section>`;
 }
 
 // 動画の止めた位置を 分・秒 の数字で入れる。value は秒、max は動画の長さ(秒。分からなければ 0)
@@ -112,7 +126,7 @@ function Name({ s, tr, onSwitch }) {
   return html`<p class="rec-name"><span class="swatch" style=${{ background: colorOf(s, tr.subject_id) }}></span><b class="grow">${tr.name}</b><button class="link" onClick=${onSwitch}>ほかの教材</button></p>`;
 }
 
-function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
+function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, open }) {
   const items = tr.items, total = items.length;
   const [m, setM] = useState(mode || tr.started_mode || 'focus');
   const [g, setG] = useState(() => firstGuess(tr, m, pos));
@@ -121,7 +135,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   const [midSec, setMidSec] = useState(() => parseTime(g.mid) || 0); // 止めた位置(秒)
   const [noTime, setNoTime] = useState(false); // 時間は記録せず、進んだ場所だけ残す
   const [min, setMin] = useState(null); // null = 自動の時間
-  const [day, setDay] = useState(today());
+  const [day, setDay] = useState(day0 || today());
   const [startPick, setStartPick] = useState(false); // 一覧で見始めを選んでいるとき
   const [note, setNote] = useState('');
   const [memo, setMemo] = useState({ n: 0, time: '', text: '' });
@@ -181,8 +195,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
   const quit = async () => { try { await store.stopTrack(tr.id, 0); clearPos(tr.id, m); onClose(); toast({ text: '記録しないでやめました' }); } catch (err) { toast({ text: err.message }); } };
-  return html`<${Sheet} title=${back ? 'どこまで見た？' : '記録する'} onClose=${onClose}>
-    ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode=${m} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, mode: m, pick: true })} />`}
+  return html`<${Sheet} title=${back ? 'どこまで見た？' : end ? '勉強終了' : '記録する'} onClose=${onClose}>
+    ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode=${m} day=${day0} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, mode: m, pick: true })} />`}
     <div class="seg">${[['focus', '集中して見た'], ['listen', 'ながらで聞いた']].map(([k, l]) => html`<button type="button" key=${k} class=${m === k ? 'on' : ''} aria-pressed=${m === k} onClick=${() => k !== m && setMode(k)}>${l}</button>`)}</div>
 
     <section class="rec">
@@ -200,6 +214,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
       ${review && html`<p class="hint">前の動画の見直しとして記録します。「次はここ」は動きません。</p>`}
     </section>
 
+    <${LongAsk} tr=${tr} mode=${m} value=${min} onUse=${setMin} />
     <${TimeLine} auto=${auto} approx=${!got} note=${got ? '測った時間' : est ? '概算' : ''} value=${min} onChange=${setMin} none=${noTime} onNone=${setNoTime}>
       ${!got && est && html`<div class="spd" role="group" aria-label="見た速さ"><span>見た速さ</span>${SPEEDS.map((v) => html`<button type="button" key=${v} class=${speed === v ? 'on' : ''} aria-pressed=${speed === v} onClick=${() => { store.setSpeed(tr.id, v); setMin(null); }}>${v}倍</button>`)}</div>`}
     <//>
@@ -209,59 +224,70 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
       <div class="two"><label>見直したい動画<select value=${memo.n || to} onChange=${(e) => setMemo({ ...memo, n: Number(e.target.value) })}>${items.slice(from - 1, to).map((x, i) => html`<option key=${from + i} value=${from + i}>${label(from + i)} ${shortTitle(x.title).slice(0, 20)}</option>`)}</select></label>
         <label>時間<input value=${memo.time} onChange=${(e) => setMemo({ ...memo, time: e.target.value })} placeholder="9:50" /></label></div>
       <label>何を見直す？<input value=${memo.text} onChange=${(e) => setMemo({ ...memo, text: e.target.value })} /></label></div></details>
+    ${!end && html`<${DayRecords} s=${s} day=${day} open=${open} />`}
 
     <div class="rec-save">
       <p class="next-note">次回は <b>${afterText}</b></p>
       <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${mid ? '' : 'まで'}を記録する`}</button>
-      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだ見ている</button><button class="link" onClick=${quit}>記録しないでやめる</button></div>`}
+      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだ見ている</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
     </div>
   <//>`;
 }
 
-// ページをタップで進める(参考書・問題集)。text は「次はここ」のページ(空なら動かさない)。+1・+3・+5・+10 をタップで足せる
-export function PagePick({ base, max, text, onChange }) {
-  const v = text ? Number(text) : base || 0;
-  const put = (n) => onChange(String(Math.max(1, Math.min(max, Math.round(n || 0)))));
-  const moved = base && text && v !== base ? v - base : 0;
-  return html`<div class="timepick pagepick">
-    <div class="tp-main"><button type="button" class="step" onClick=${() => put(v - 1)} disabled=${v <= 1} aria-label="1ページもどす">−1</button>
-      <label class="tp-num"><span>p.</span><input type="number" inputmode="numeric" min="1" max=${max} value=${v || ''} placeholder=${base || '1'} onChange=${(e) => (e.target.value ? put(Number(e.target.value)) : onChange(''))} aria-label="次に読むページ" /></label>
-      <button type="button" class="step" onClick=${() => put(v + 1)} aria-label="1ページ進める">＋1</button></div>
-    <p class="tp-note">${moved > 0 ? html`<b>p.${base} → p.${v}</b>(${moved}ページ進んだ) ` : base ? `いまは p.${base} ` : ''}${text && v !== base ? html`<button type="button" class="link" onClick=${() => onChange('')}>${base ? `p.${base} に戻す` : 'ページを入れない'}</button>` : ''}</p>
-    <div class="chips wrap" role="group" aria-label="ページを足す">${[3, 5, 10, 20].map((n) => html`<button type="button" key=${n} class="chip" onClick=${() => put((v || base || 0) + n)}>＋${n}</button>`)}</div>
+// 読んだページ: 読書記録の「読書終了」と同じ形。左=前回までのページ、右=今のページ(ここまで読んだ)
+function PageEnd({ base, max, end, word, onChange }) {
+  const put = (n) => onChange(Math.max(0, Math.min(max || 3000, Math.round(n || 0))));
+  const count = end - base;
+  const u = word ? '語' : 'ページ', p = word ? 'No.' : 'p.';
+  return html`<div class="pageend">
+    <div class="pg-two"><div><span>前回まで<small>${word ? 'おぼえた番号' : '読み終わったページ'}</small></span><b class="num">${base ? `${p}${base}` : 'はじめ'}</b></div>
+      <label><span>今の${word ? '番号' : 'ページ'}<small>ここまで${word ? 'おぼえた' : '読んだ'}</small></span><input type="text" inputmode="numeric" value=${end || ''} placeholder="0" onFocus=${(e) => e.target.select()} onChange=${(e) => put(Number(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4)))} aria-label=${word ? '今の番号' : '今のページ'} /></label></div>
+    <div class="pg-add" role="group" aria-label="足す">${[1, 3, 5, 10, 30].map((n) => html`<button type="button" key=${n} class="chip" onClick=${() => put(end + n)}>＋${n}</button>`)}</div>
+    <div class="pg-add minus" role="group" aria-label="へらす">${[1, 5].map((n) => html`<button type="button" key=${n} class="chip" disabled=${!end} onClick=${() => put(end - n)}>−${n}</button>`)}${max ? html`<button type="button" class="chip wide" onClick=${() => put(max)}>最後まで${word ? '' : '読んだ'}</button>` : ''}</div>
+    <p class="pg-n">${word ? '今回おぼえた' : '今回読んだ'} <b class="num">${Math.max(0, count)}</b>${u}${max ? html`<small class="num">全${max}${u}</small>` : ''}</p>
   </div>`;
 }
 
-function BookMove({ s, tr, pick, onClose, toast, open }) {
+function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
   const words = WORDS[tr.id];
+  const paged = isPaged(tr);
   const chapters = tr.kind === 'book' && !words ? s.subjects.find((x) => x.id === tr.subject_id)?.chapters || [] : [];
   const place = bookPlace(tr);
-  const maxPage = bookOf(s, tr.id)?.pages || 3000;
-  const paged = !words && tr.kind !== 'web';
+  const max = words || bookOf(s, tr.id)?.pages || 0;
+  const [start] = useState(() => startPageOf(tr)); // 今回読み始めたページ
+  const base = start - 1;
+  const [end, setEnd] = useState(base);
   const [ch, setCh] = useState(place.chapter || 0);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(''); // サイトなど、ページで数えないもの
   const [min, setMin] = useState(null);
-  const [day, setDay] = useState(today());
+  const [day, setDay] = useState(day0 || today());
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const auto = day === today() ? measured(tr, 'focus') : 0;
   const minutes = min ?? auto;
+  const P = words ? 'No.' : 'p.';
+  // 前のページにもどって読み直したときは、次の場所を動かさない
+  const review = paged && place.page && start < place.page && end > base && end + 1 <= place.page;
+  const turned = paged && end !== base && !review;
+  const next = turned ? end + 1 : place.page || 0;
+  const back = turned && end < base; // 前回より前を入れた=場所の直し(読んだ量は0)
+  const afterText = !paged ? (text.trim() || (tr.next_title ? shortTitle(tr.next_title) : '')) : max && next > max ? '最後まで終わり' : next ? `${P}${next} から` : '';
   const save = async () => {
     const x = text.trim();
-    const span = paged && place.page && /^\d+$/.test(x) && Number(x) > place.page ? `p.${place.page}${Number(x) - 1 > place.page ? `〜${Number(x) - 1}` : ''}を読んだ` : '';
+    const verb = words ? 'おぼえた' : '読んだ';
+    const span = paged && end > base ? `${P}${start}${end > start ? `〜${end}` : ''}を${verb}` : '';
     const memo = [span, note.trim()].filter(Boolean).join(' ');
     const a = { id: tr.id, mode: 'focus', minutes, day, note: memo };
     let move = false;
-    if (words && x) {
-      if (!isNum(Number(x), 1, words + 1)) { toast({ text: `単語の番号を 1〜${words} で入れてください` }); return; }
-      a.next_page = Number(x); a.next_title = `No.${x}`; move = true;
-    } else if (chapters.length && (x || (ch && ch !== place.chapter))) {
-      if (x && !/^\d+$/.test(x)) { toast({ text: 'ページは数字で入れてください' }); return; }
+    if (paged) {
       const c = chapters[ch - 1];
-      a.next_title = !ch ? `p.${x}` : c ? `${ch}章 ${c.name}${x ? ` p.${x}` : ''}` : `${ch}章 (全部読んだ)`;
-      if (x) a.next_page = Number(x);
-      move = true;
-    } else if (!words && !chapters.length && x) {
+      if (turned || (ch && ch !== place.chapter)) {
+        const at = next ? `${P}${next}` : '';
+        a.next_title = !ch ? at : c ? `${ch}章 ${c.name}${at ? ` ${at}` : ''}` : `${ch}章 (全部読んだ)`;
+        if (next) a.next_page = next;
+        move = true;
+      }
+    } else if (x) {
       if (/^\d+$/.test(x)) a.next_page = Number(x); else if (/^https?:\/\//.test(x)) a.next_url = x; else a.next_title = x;
       move = true;
     }
@@ -269,30 +295,36 @@ function BookMove({ s, tr, pick, onClose, toast, open }) {
     setBusy(true);
     try {
       if (move) {
-        const { r } = await store.moveTrack(a);
+        await store.moveTrack(a);
         // 参考書は、前の章までに「読んだ」を付ける
         for (const c of ch > 1 ? chapters.slice(0, ch - 1) : []) {
           if (!s.marks.some((k) => k.subject_id === tr.subject_id && k.chapter_id === c.id && k.read_on)) await store.mark(tr.subject_id, c.id, 'read', true);
         }
-        toast({ text: `${minutes ? `${fmtMin(minutes)}を記録しました。` : ''}次は「${r.next_title || ''}」から` });
+        toast({ text: `${[span, minutes ? fmtMin(minutes) : ''].filter(Boolean).join('・') || '場所'}を記録しました。${afterText ? `次は${afterText}` : ''}` });
       } else {
         await store.stopTrack(tr.id, minutes, { day, mode: 'focus', note: memo });
-        toast({ text: `${tr.name}を${fmtMin(minutes)}記録しました` });
+        toast({ text: `${tr.name}を${fmtMin(minutes)}記録しました${review ? '。読み直しなので、次の場所はそのまま' : ''}` });
       }
+      setStartPage(tr, null);
       onClose();
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
-  const quit = async () => { try { await store.stopTrack(tr.id, 0); onClose(); toast({ text: '記録しないでやめました' }); } catch (err) { toast({ text: err.message }); } };
-  return html`<${Sheet} title="記録する" onClose=${onClose}>
-    ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode="focus" open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, pick: true })} />`}
-    <section class="rec"><h3>次はどこから？${tr.next_title ? html`<small>いまは ${shortTitle(tr.next_title)}</small>` : ''}</h3>
+  const quit = async () => { try { await store.stopTrack(tr.id, 0); setStartPage(tr, null); onClose(); toast({ text: '記録しないでやめました' }); } catch (err) { toast({ text: err.message }); } };
+  return html`<${Sheet} title=${ending ? '勉強終了' : '記録する'} onClose=${onClose}>
+    ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode="focus" day=${day0} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, pick: true })} />`}
+    <section class="rec">
+      ${paged ? html`<${PageEnd} base=${base} max=${max} end=${end} word=${!!words} onChange=${setEnd} />`
+        : html`<h3>次はどこから？${tr.next_title ? html`<small>いまは ${shortTitle(tr.next_title)}</small>` : ''}</h3><input value=${text} onChange=${(e) => setText(e.target.value)} placeholder="次の回・ページ・リンク(例：第5回)" aria-label="次のところ" />`}
       ${chapters.length > 0 && html`<label class="chsel">章<select value=${ch} onChange=${(e) => setCh(Number(e.target.value))}><option value="0">選ばない</option>${[...chapters.map((c, i) => [i + 1, `${i + 1}. ${c.name.replace(/^\d+[.．、\s]*/, '')}`]), [chapters.length + 1, '全部読んだ']].map(([i, l]) => html`<option key=${i} value=${i}>${l}</option>`)}</select></label>`}
-      ${paged ? html`<${PagePick} base=${place.page} max=${maxPage} text=${text} onChange=${setText} />` : html`<input value=${text} inputmode=${words ? 'numeric' : 'text'} onChange=${(e) => setText(e.target.value)} placeholder=${words ? '次に覚える単語の番号(例：121)' : '次のページ・回・リンク(例：第5回)'} aria-label="次のところ" />`}</section>
-    <section class="rec"><h3>時間${auto && min == null ? html`<small>測った時間</small>` : html`<small>なくてもよい</small>`}</h3><${TimePick} auto=${auto} value=${min} onChange=${setMin} /></section>
+      ${review && html`<p class="hint">前のページの読み直しとして記録します。「次はここから」は動きません。</p>`}
+      ${back && html`<p class="hint">前回より前の${words ? '番号' : 'ページ'}です。「次はここから」を${P}${next}に戻します。</p>`}</section>
+    <${LongAsk} tr=${tr} mode="focus" value=${min} onUse=${setMin} />
+    ${auto ? html`<${TimeLine} auto=${auto} note="測った時間" value=${min} onChange=${setMin} />` : html`<section class="rec"><h3>時間<small>なくてもよい</small></h3><${TimePick} auto=${0} value=${min} onChange=${setMin} /></section>`}
     <${DayLine} day=${day} onChange=${setDay} />
     <details class="rline memo-in"><summary>メモ</summary><div class="form"><input value=${note} onChange=${(e) => setNote(e.target.value)} placeholder="例：3章の例題をもう一度" aria-label="メモ" /></div></details>
-    <div class="rec-save"><button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${minutes ? `${fmtMin(minutes)}を` : ''}記録する`}</button>
-      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだやっている</button><button class="link" onClick=${quit}>記録しないでやめる</button></div>`}</div>
+    ${!ending && html`<${DayRecords} s=${s} day=${day} open=${open} />`}
+    <div class="rec-save">${afterText && html`<p class="next-note">次回は <b>${afterText}</b></p>`}<button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${[paged && end > base ? `${end - base}${words ? '語' : 'ページ'}` : '', minutes ? fmtMin(minutes) : ''].filter(Boolean).join('・')}${(paged && end > base) || minutes ? 'を記録する' : back ? '場所を戻す' : '記録する'}`}</button>
+      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだやっている</button><button class="link" onClick=${quit}>記録せずにやめる</button></div>`}</div>
   <//>`;
 }
 

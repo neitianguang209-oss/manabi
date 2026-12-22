@@ -202,7 +202,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               try { if (p.getPlaybackRate() !== r.current.rate) p.setPlaybackRate(r.current.rate); } catch { /* 無視 */ }
               try { const d = p.getDuration(); if (d) setDur(d); } catch { /* 無視 */ }
               const now = store.getState().tracks.find((x) => x.id === tr.id);
-              if (now && !now.started_at) startTrack(tr, mode, toast);
+              if (now && !now.started_at) startTrack(tr, mode, toast, true);
               clearTimeout(check);
               check = setTimeout(() => {
                 try { const v = p.getVideoData?.()?.backgroundable; if (typeof v === 'boolean') setPrem(v); } catch { /* 分からない */ }
