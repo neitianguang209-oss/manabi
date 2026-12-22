@@ -33,7 +33,7 @@ function applyTheme(v) {
   document.documentElement.dataset.theme = v;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     const dark = v ? v === 'dark' : m.media.includes('dark');
-    m.content = dark ? '#14201b' : '#ffffff';
+    m.content = dark ? '#000000' : '#f8f7f2';
   });
 }
 applyTheme(lsGet('manabi:theme') || '');

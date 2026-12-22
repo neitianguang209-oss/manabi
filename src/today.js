@@ -1,7 +1,7 @@
 // きょう(v11): 「次の1つ」を特大の番号で出し、ほかの教材は下に1行ずつ。押すと上に入れ替わる。
 //  ①今日の時間(1行) ②科目 ③次の1つ(集中 / ながら の場所は別) ④ほかの教材 ⑤今日の記録
 import React, { useState } from 'react';
-import { html, today, dateJa, daysBetween, lsGet, lsSet } from './core.js';
+import { html, today, dateJa, daysBetween, lsGet, lsSet, lsJson } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { entries, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone } from './logic.js';
@@ -12,16 +12,17 @@ import { Code } from './items.js';
 import { waysOf, wayToday } from './setup.js';
 import { bookOf } from './book.js';
 
-// 今日の時間。1行だけ
+// 今日の時間(読書記録の通帳と同じ形のカード)
 function DayLine({ s, all, t, open }) {
   const goal = goalOf(s).day;
   const day = sum(all.filter((e) => e.day === t && counted(e)));
   const ear = sum(all.filter((e) => e.day === t && heard(e)));
   const run = streak(all, t);
-  return html`<button class="dayline" onClick=${() => open({ type: 'goal' })} aria-label="今日の目標を変える">
-    <span><b class="num">${fmtMin(day)}</b><span class="num"> / ${fmtMin(goal)}</span></span>
-    <span class="num">${[ear ? `ながら ${fmtMin(ear)}` : '', run > 1 ? `${run}日つづけて` : ''].filter(Boolean).join(' ・ ')}</span>
-    <i class=${day >= goal ? 'ok' : ''} style=${{ width: `${Math.min(100, (day / Math.max(1, goal)) * 100)}%` }}></i></button>`;
+  return html`<button class="bank" onClick=${() => open({ type: 'goal' })} aria-label="今日の目標を変える">
+    <span class="bank-k"><span>今日の勉強</span><span class="num">目標 ${fmtMin(goal)}</span></span>
+    <b class="bank-n num">${fmtMin(day)}</b>
+    <span class="bank-bar"><i style=${{ width: `${Math.min(100, (day / Math.max(1, goal)) * 100)}%` }}></i></span>
+    <span class="bank-s num">${[day >= goal ? '目標達成' : `あと${fmtMin(goal - day)}`, ear ? `ながら ${fmtMin(ear)}` : '', run > 1 ? `${run}日つづけて` : ''].filter(Boolean).join(' ・ ')}</span></button>`;
 }
 
 // 残り日数。決めていなければ、ここから決められる
@@ -52,7 +53,7 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
         ${(ch || meta?.pages) && html`<p class="next-m num">${[ch, meta?.pages ? `全${meta.pages}ページ` : ''].filter(Boolean).join(' ・ ')}</p>`}</div>
         <${Thumb} s=${s} tr=${tr} /></div>
       ${pr && html`<span class="bar"><i style=${{ width: `${(pr.done / pr.total) * 100}%` }}></i></span>`}
-      <div class="next-go"><${PlayLink} s=${s} tr=${tr} mode="focus" toast=${toast} open=${open} cls="btn primary">${p.url ? '開いて始める' : 'タイマーで始める'}<//>${record}</div>
+      <div class="next-go"><${PlayLink} s=${s} tr=${tr} mode="focus" toast=${toast} open=${open} cls="btn primary">${p.url ? '開いて時間を測る' : '時間を測って始める'}<//>${record}</div>
     </section>`;
   }
   const total = tr.items.length;
@@ -71,10 +72,14 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
     <p class="next-m num">${where}${p.t ? html` ・ <b>${mmss(p.t)}から</b>` : ''}</p>
     <div class="next-go">${p.finished
       ? html`<button class="btn primary" onClick=${() => store.newLap(tr.id, m).then((r) => toast({ text: `${r.lap}周目の${labelOf(tr, 1).text}からです` })).catch((err) => toast({ text: err.message }))}>${p.lap + 1}周目を始める</button>`
-      : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary">${labelOf(tr, n).text}を${m === 'listen' ? '聞く' : '見る'}<//>`}${record}</div>
+      : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary">${labelOf(tr, n).text}を${p.t ? `${mmss(p.t)}から` : ''}${m === 'listen' ? '聞く' : '見る'}<//>`}${record}</div>
     <button class="link next-l" onClick=${() => open({ type: 'items', id: tr.id, mode: m })}>ほかの動画を選ぶ</button>
   </section>`;
 }
+
+// 参考書・問題でやるか、動画を見るか。先にこれを選ぶ
+const WAYKIND = [['book', 'book', '参考書・問題'], ['video', 'play', '動画']];
+const kindOf = (tr) => (tr.kind === 'video' ? 'video' : 'book');
 
 // 科目の「やり方」(動画・単語・文法など)。押すとそのやり方で時間を測る
 function Ways({ s, sub, t, timerFor }) {
@@ -104,7 +109,12 @@ export function TodayView({ s, toast, open }) {
     else toast({ text: 'いま測っているものを出します' });
     open({ type: 'timer', key: 'timer' });
   };
-  const mats = cur ? byRecent(s, s.tracks.filter((x) => x.subject_id === cur.id && !x.started_at)) : [];
+  const [kinds, setKinds] = useState(() => lsJson('manabi:kind', {}));
+  const every = cur ? byRecent(s, s.tracks.filter((x) => x.subject_id === cur.id && !x.started_at)) : [];
+  const has = new Set(every.map(kindOf));
+  const kind = cur && has.has(kinds[cur.id]) ? kinds[cur.id] : every[0] ? kindOf(every[0]) : 'book';
+  const setKind = (k) => { const next = { ...kinds, [cur.id]: k }; setKinds(next); setChosen(''); lsSet('manabi:kind', JSON.stringify(next)); };
+  const mats = every.filter((x) => kindOf(x) === kind);
   const main = mats.find((x) => x.id === chosen) || mats[0];
   const rest = mats.filter((x) => x !== main);
   const day = all.filter((e) => e.day === t && e.r);
@@ -112,6 +122,7 @@ export function TodayView({ s, toast, open }) {
     <${DayLine} s=${s} all=${all} t=${t} open=${open} />
     ${active.length > 1 && html`<div class="subs" role="tablist" aria-label="科目">${active.map((x) => html`<button key=${x.id} role="tab" aria-selected=${x.id === cur.id} class=${x.id === cur.id ? 'on' : ''} onClick=${() => choose(x.id)}>${x.name}</button>`)}</div>`}
     ${cur && html`<div class="sub-h"><h2><a href=${`#/progress/${encodeURIComponent(cur.id)}`}>${active.length > 1 && cur.exam_date ? html`<small>目標日</small> ${dateJa(cur.exam_date)}` : cur.name}</a></h2>${(cur.exam_date || !isHobby(s, cur.id)) && html`<${Left} sub=${cur} t=${t} open=${open} />`}</div>`}
+    ${has.size > 1 && html`<div class="kinds" role="group" aria-label="何でやる">${WAYKIND.map(([k, ic, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><${Icon} name=${ic} size=${20} /><span>${l}</span></button>`)}</div>`}
     ${main && html`<${Next} key=${main.id} s=${s} sub=${cur} tr=${main} mode=${mode} setMode=${setMode} t=${t} toast=${toast} open=${open} />`}
     ${cur && !main && !s.tracks.some((x) => x.subject_id === cur.id) && html`<div class="blank"><p>まだ教材がありません。</p><a class="btn primary wide" href=${`#/add?s=${encodeURIComponent(cur.id)}`}>教材を登録する</a></div>`}
     ${cur && html`<section class="sec">${rest.length > 0 && html`<h3>ほかの教材</h3>`}

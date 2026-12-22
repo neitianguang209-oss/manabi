@@ -2,21 +2,24 @@
    --key 押すところ / --mark いま・選んだところ / --c 科目の色(グラフと細い帯だけに使う) */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #14201b);
-  --bg2: light-dark(#f0f3f0, #1f2e27);
-  --line: light-dark(#d9dfda, #33463d);
-  --ink: light-dark(#17211c, #eef4ef);
-  --ink2: light-dark(#4b5851, #bdcbc2);
-  --ink3: light-dark(#647068, #95a79c);
-  --key: light-dark(#0b6448, #f0f5f1);
-  --on-key: light-dark(#ffffff, #14201b);
-  --key-ink: light-dark(#0b6448, #93d8b8);
-  --mark: light-dark(#ffe45c, #f3d648);
-  --mark-ink: #1b1f12;
-  --mark-soft: light-dark(#fff7cc, #3a3f22);
+  --bg: light-dark(#f8f7f2, #000000);
+  --surface: light-dark(#ffffff, #151517);
+  --shadow: 0 0 0 1px light-dark(rgba(0, 0, 0, .07), rgba(255, 255, 255, .08)), 0 1px 3px rgba(0, 0, 0, .04);
+  --pill: 999px;
+  --bg2: light-dark(#f0eee7, #262628);
+  --line: light-dark(#e9e7e0, #2c2c2f);
+  --ink: light-dark(#1f1f1f, #ffffff);
+  --ink2: light-dark(#55534f, #c4c4c8);
+  --ink3: light-dark(#706d68, #98989e);
+  --key: light-dark(#3a8459, #2fd075);
+  --on-key: light-dark(#ffffff, #07140c);
+  --key-ink: light-dark(#3a8459, #5fdc96);
+  --mark: light-dark(#3a8459, #2fd075);
+  --mark-ink: light-dark(#ffffff, #07140c);
+  --mark-soft: light-dark(#e7f2ea, #14301f);
   --warn: light-dark(#b3341d, #ff9c86);
-  --board: light-dark(#0b4a37, #22392f);
-  --card: var(--bg);
+  --board: linear-gradient(135deg, #1f4d37, #3f8361);
+  --card: var(--surface);
   /* グラフの色(科目の並び順で固定。色の見分けやすさを確かめてある並び) */
   --s1: light-dark(#2a78d6, #3987e5);
   --s2: light-dark(#eb6834, #d95926);
@@ -27,7 +30,7 @@
   --s7: light-dark(#4a3aa7, #9085e9);
   --s8: light-dark(#e34948, #e66767);
   --tc: var(--key);
-  --r: 6px;
+  --r: 10px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --tabh: calc(58px + var(--safe-b));
@@ -345,3 +348,65 @@ details .form { padding-bottom: 12px; }
 .sheet-bg ~ .toast { bottom: auto; top: calc(8px + var(--safe-t)); }
 .sec > .fine + .btn { margin-top: 10px; }
 .rec-save { box-shadow: 0 4px 0 var(--bg); }
+
+/* ---- v12: 読書記録に寄せる(生成りの地・白いカード・丸い形・やわらかい緑) ---- */
+.btn, .chip, .plus9, .tabbar .rec9 { border-radius: var(--pill); }
+.chip.step { border-radius: var(--pill); }
+.btn { border-color: light-dark(rgba(58, 132, 89, .45), rgba(47, 208, 117, .45)); color: var(--key-ink); }
+.btn.primary { color: var(--on-key); }
+.btn.danger { color: var(--warn); }
+.chip { background: var(--surface); }
+.chip.on { background: var(--mark); color: var(--mark-ink); }
+:where(#root) :is(input, select, textarea) { background-color: var(--surface); border-color: var(--line); }
+.sheet { border-radius: 18px 18px 0 0; }
+.tabbar { background: var(--surface); }
+.tabbar a.on { box-shadow: none; }
+
+.seg { background: var(--bg2); border: 0; border-radius: var(--pill); padding: 3px; gap: 2px; }
+.seg button { min-height: 44px; margin: 0; border: 0; border-radius: var(--pill); }
+.seg button.on { background: var(--surface); box-shadow: var(--shadow); }
+
+.bank { display: block; width: 100%; margin-top: 2px; padding: 16px 20px 18px; border-radius: 18px; background: var(--board); color: #fff; }
+.bank > * { display: block; }
+.bank-k { display: flex; justify-content: space-between; font-size: 12.5px; opacity: .9; }
+.bank-n { font-size: 40px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; margin-top: 4px; }
+.bank-bar { height: 6px; border-radius: var(--pill); background: rgba(255, 255, 255, .25); overflow: hidden; margin: 8px 0; }
+.bank-bar i { display: block; height: 100%; background: #fff; }
+.bank-s { font-size: 13px; opacity: .92; }
+
+.subs { gap: 8px; border: 0; padding-top: 4px; padding-bottom: 2px; margin-top: 10px; }
+.subs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); }
+.subs button.on { background: var(--key); border-color: var(--key); color: var(--on-key); }
+
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.kinds button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-weight: 700; color: var(--ink2); }
+.kinds button.on { background: var(--mark-soft); box-shadow: inset 0 0 0 2px var(--key-ink); color: var(--key-ink); }
+
+.next { background: var(--surface); box-shadow: var(--shadow); border-radius: 14px; padding: 6px 16px 16px; }
+.next-b { margin-top: 12px; }
+.lanes { border: 0; background: var(--bg2); border-radius: var(--pill); padding: 3px; gap: 2px; }
+.lanes button { min-height: 44px; border-radius: var(--pill); }
+.lanes button.on { background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+.thumb { border-radius: 8px; }
+
+.sec > .mat, .shelf .mat, .det-lane { background: var(--surface); box-shadow: var(--shadow); border: 0; border-radius: 14px; padding: 10px 14px; margin-bottom: 8px; }
+.shelf .mat:last-of-type, .sec > .mat:last-child { border-bottom: 0; }
+.ways { background: var(--surface); box-shadow: var(--shadow); border: 0; border-radius: 14px; padding: 0 14px; }
+.ways .ok b { background: var(--mark-soft); padding: 0 6px; border-radius: var(--pill); }
+.masu.here { background: #c9a45b; color: #1f1f1f; }
+.next-k mark { border-radius: var(--pill); padding: 1px 10px; }
+
+section.now { margin: 4px 0 0; border-radius: 18px; }
+.run { margin: 0 0 12px; border-radius: 14px; }
+section.now .btn { color: #fff; border-color: rgba(255, 255, 255, .55); }
+section.now .btn.primary, .run .btn.primary { background: #fff; border-color: #fff; color: #1f4d37; }
+.timer .btn { color: #fff; } .timer .btn.primary { color: #1b1f12; }
+.player .btn { color: #fff; } .player .btn.primary { color: #1b1f12; }
+.timer-seg { background: rgba(255, 255, 255, .12); }
+.timer-seg button.on { background: rgba(255, 255, 255, .2); box-shadow: none; }
+
+/* 記録の一覧の札 */
+.item.after { box-shadow: inset 0 0 0 2px var(--key-ink); }
+.next-note { text-align: center; font-size: 14px; color: var(--ink2); margin-bottom: 8px !important; }
+.next-note b { color: var(--ink); font-size: 16px; }
+@media (max-width: 350px) { section.now, .run { margin-left: 0; margin-right: 0; } }

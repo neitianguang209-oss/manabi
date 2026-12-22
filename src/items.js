@@ -10,7 +10,8 @@ export function Code({ tr, n, big }) {
 }
 
 // 一覧。from〜to は蛍光ペンの色、cur は「次はここ」。上の記号を押すとそこまで飛ぶ
-export function ItemList({ tr, from, to, cur, focus, onPick }) {
+// tag を渡すと「次はここ」の代わりに、その札を出す(記録の窓)
+export function ItemList({ tr, from, to, cur, focus, tag, onPick }) {
   const box = useRef(null);
   const jumps = jumpsOf(tr);
   const top = (n) => { const el = box.current?.querySelector(`[data-n="${n}"]`); return el ? el.offsetTop : 0; };
@@ -30,9 +31,10 @@ export function ItemList({ tr, from, to, cur, focus, onPick }) {
     <div class="itemlist" ref=${box}>${tr.items.map((it, i) => {
       const n = i + 1, c = labelOf(tr, n);
       const on = to ? n === to : n === cur;
-      return html`<button type="button" key=${n} data-n=${n} class=${'item' + (from && n >= from && n <= to ? ' span' : '') + (on ? ' on' : '')} aria-pressed=${on} aria-label=${`${c.text} ${shortTitle(it.title)}`} onClick=${() => onPick(n)}>
+      const mark = tag ? tag(n) : n === cur ? '次はここ' : '';
+      return html`<button type="button" key=${n} data-n=${n} class=${'item' + (from && n >= from && n <= to ? ' span' : '') + (on ? ' on' : '') + (mark === '次回ここから' ? ' after' : '')} aria-pressed=${on} aria-label=${`${c.text} ${shortTitle(it.title)}`} onClick=${() => onPick(n)}>
         <${Code} tr=${tr} n=${n} />
         <span class="item-t">${shortTitle(it.title)}</span>
-        <span class="item-r num">${n === cur ? html`<em>次はここ</em>` : ''}${it.d ? mmss(it.d) : ''}</span></button>`;
+        <span class="item-r num">${mark ? html`<em>${mark}</em>` : ''}${it.d ? mmss(it.d) : ''}</span></button>`;
     })}</div></div>`;
 }

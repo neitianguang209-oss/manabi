@@ -102,7 +102,8 @@ function firstGuess(tr, mode, pos) {
     if ((p.t || 0) >= 5) return { from, to: p.n, mid: mmss(Math.floor(p.t)), why: 'player' };
     if (p.n > from) return { from, to: p.n - 1, mid: '', why: 'player' };
   }
-  const min = measured(tr, mode);
+  // 測った時間と動画の長さから予想するのは ながら だけ(集中は自分で選ぶ)
+  const min = mode === 'listen' ? measured(tr, mode) : 0;
   const to = min ? guessTo(tr, from, min, { startT: st.t, speed: speedOf(tr) }) : from;
   return { from, to, mid: '', why: to > from ? 'time' : '' };
 }
@@ -132,7 +133,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   const long = items[to - 1]?.d || 0;
   const speed = speedOf(tr);
   const raw = day === today() ? measured(tr, m) : 0;
-  const est = roundMin(estMinutes(tr, from, to, { startT, endT: mid ? sec || long / 2 : null, speed }));
+  // 集中して見た分は測った時間だけ。動画の長さからの概算は ながら だけ(本人の指定 2026-12-22)
+  const est = m === 'listen' ? roundMin(estMinutes(tr, from, to, { startT, endT: mid ? sec || long / 2 : null, speed })) : null;
   // 測り始めるのを忘れて途中で押したときなど、動画の長さの4割にも届かなければ測った時間は使わない
   const got = est && raw < est * 0.4 ? 0 : raw;
   const auto = got || est;
@@ -143,6 +145,15 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
   const count = to - from + 1;
   const review = m === 'focus' && n < base;
   const label = (k) => labelOf(tr, k).text;
+  // 保存したあとに「ここから」になる場所。一覧の札と保存ボタンの上に、同じものを出す
+  const after = review ? base : wrap ? 1 : n;
+  const afterText = after > total ? '全部おわり' : `${label(after)}${!review && mid && sec ? ` の ${mmss(sec)}` : ''} から`;
+  const tagOf = (k) => {
+    if (startPick) return '';
+    if (k === to) return mid ? '途中まで' : 'ここまで';
+    if (!review && !mid && k === after) return '次回ここから';
+    return k < base ? (m === 'listen' ? '聞いた' : '見た') : '';
+  };
   const clear = () => { setMid(false); setMidSec(0); setMin(null); };
   const setMode = (k) => { const x = firstGuess(tr, k, null); setM(k); setG(x); clear(); setMid(!!x.mid); setMidSec(parseTime(x.mid) || 0); setStartPick(false); };
   const setTo = (k) => { setG({ from: Math.min(from, k), to: Math.max(1, Math.min(total, k)), why: '' }); clear(); };
@@ -181,7 +192,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
         <div class=${'range-c' + (count > 1 && (label(from) + label(to)).length > 8 ? ' long' : '')}><b class="num">${count > 1 ? html`${label(from)}<i>から</i>${label(to)}` : label(to)}</b>
           <small>${count}本 ・ <button type="button" class="link" onClick=${() => setStartPick(!startPick)}>${startPick ? 'やめる' : '見始めを変える'}</button></small></div>
         <button type="button" class="step" disabled=${to >= total} onClick=${() => setTo(to + 1)} aria-label="1本ふやす">＋</button></div>
-      <${ItemList} key=${m} tr=${tr} from=${from} to=${to} cur=${st.finished ? 0 : base} focus=${startPick ? from : to} onPick=${choose} />
+      <${ItemList} key=${m} tr=${tr} from=${from} to=${to} cur=${st.finished ? 0 : base} focus=${startPick ? from : to} tag=${tagOf} onPick=${choose} />
       <div class="seg end" role="group" aria-label=${`${label(to)}の終わり方`}>${[[false, `${label(to)}は最後まで`], [true, '途中で止めた']].map(([k, l]) => html`<button type="button" key=${l} class=${mid === k ? 'on' : ''} aria-pressed=${mid === k} onClick=${() => setMid(k)}>${l}</button>`)}</div>
       ${mid && html`<${TimeAt} key=${`${m}${to}`} value=${midSec} max=${long} onChange=${setMidSec} />`}
       ${wrap && html`<p class="hint">これで <b>${lap}周目</b> を見終わります。次は${lap + 1}周目の${label(1)}から。</p>`}
@@ -200,7 +211,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, onClose, toast, open }) {
       <label>何を見直す？<input value=${memo.text} onChange=${(e) => setMemo({ ...memo, text: e.target.value })} /></label></div></details>
 
     <div class="rec-save">
-      <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}を記録する`}</button>
+      <p class="next-note">次回は <b>${afterText}</b></p>
+      <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${mid ? '' : 'まで'}を記録する`}</button>
       ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>まだ見ている</button><button class="link" onClick=${quit}>記録しないでやめる</button></div>`}
     </div>
   <//>`;
