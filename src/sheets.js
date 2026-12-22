@@ -6,7 +6,8 @@ import { itemState, STATE_LABEL, goalOf, chapterPassed, fmtMin, mmss, labelOf } 
 import { REVIEW_DAYS } from './plan.js';
 import { MODE, startTrack, runningList } from './parts.js';
 import { Switcher, TimePick, DayPick, DayRecords } from './record.js';
-import { bookOf, withBook, findByIsbn, normalizeIsbn, BookCover } from './book.js';
+import { bookOf, withBook, findByIsbn, normalizeIsbn } from './book.js';
+import { CoverPick } from './cover.js';
 import { KIND } from './tracks.js';
 import { speedOf, SPEEDS, vidOf } from './player.js';
 import { howOf, waysText, parseWays, withSubjectWays, withTrackHow, withStatus, PRESET_WAYS, waysOf } from './setup.js';
@@ -149,7 +150,7 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
     const b = await findByIsbn(isbn).catch(() => null);
     setBusy(false);
     if (!b) { toast({ text: '見つかりませんでした' }); return; }
-    setBk({ ...bk, ...b, pages: bk.pages || b.pages || '' });
+    setBk((x) => ({ ...x, ...b, pages: x.pages || b.pages || '' }));
   };
   const [busy, setBusy] = useState(false);
   const sub = subjects.find((x) => x.id === v.subject_id);
@@ -203,7 +204,7 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
     try {
       await store.saveTrack(a);
       if (!isNew && v.kind !== 'video' && v.kind !== 'web') {
-        const nb = { ...(bookOf(s, a.id) || {}), isbn: normalizeIsbn(bk.isbn) || '', pages: Number(bk.pages) || 0, cover: bk.cover || '', author: bk.author || '', publisher: bk.publisher || '' };
+        const nb = { ...(bookOf(s, a.id) || {}), isbn: normalizeIsbn(bk.isbn) || '', pages: Number(bk.pages) || 0, cover: await store.putCover(a.id, bk.cover), author: bk.author || '', publisher: bk.publisher || '' };
         if (JSON.stringify(nb) !== JSON.stringify(bookOf(s, a.id) || {})) await store.savePref('study_setup', withBook(store.getState(), a.id, nb));
       }
       if (v.kind === 'video') {
@@ -224,9 +225,10 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
       ${!isNew && v.kind === 'video' && html`<div class="form-sec"><label>この教材に動画を足す<textarea rows="2" value=${more} onChange=${(e) => setMore(e.target.value)} placeholder="動画か再生リストの URL(いくつでも)"></textarea></label>
         <button type="button" class="btn wide" disabled=${busy || !more.trim()} onClick=${addMore}>${busy ? '読み込み中…' : '足す(いまの続きはそのまま)'}</button></div>`}
       ${isNew && v.kind === 'video' ? [urlBox, nameBox, subjectBox] : isNew ? [nameBox, urlBox, subjectBox] : [subjectBox, nameBox, urlBox]}
-      ${!isNew && (v.kind === 'book' || v.kind === 'drill') && html`<div class="form-sec book-found"><${BookCover} b=${bk} /><div class="grow">
+      ${!isNew && (v.kind === 'book' || v.kind === 'drill') && html`<div class="form-sec">
+        <${CoverPick} b=${bk} onPick=${(cover) => setBk((x) => ({ ...x, cover }))} toast=${toast} busy=${busy} />
         <div class="row-in"><input value=${bk.isbn} inputmode="numeric" onChange=${(e) => setBk({ ...bk, isbn: e.target.value })} placeholder="ISBN(本の裏の978…)" aria-label="ISBN" /><button type="button" class="btn" disabled=${busy} onClick=${lookIsbn}>表紙を出す</button></div>
-        <label>ページ数<input type="number" inputmode="numeric" value=${bk.pages || ''} onChange=${(e) => setBk({ ...bk, pages: e.target.value })} placeholder="進み具合の帯に使います" /></label></div></div>`}
+        <label>ページ数<input type="number" inputmode="numeric" value=${bk.pages || ''} onChange=${(e) => setBk({ ...bk, pages: e.target.value })} placeholder="進み具合の帯に使います" /></label></div>`}
       ${v.kind === 'video' && html`<div class="form-sec"><p class="fine">この動画の開き方</p>
         <div class="seg">${[['yt', 'YouTubeへ飛ぶ'], ['app', 'アプリの中で流す']].map(([k, l]) => html`<button type="button" key=${k} class=${how === k ? 'on' : ''} aria-pressed=${how === k} onClick=${() => setHow(k)}>${l}</button>`)}</div>
         ${how === 'app' ? html`<p class="fine">広告が出ます。速さは流す前に決められ、次の動画でも変わりません。</p>

@@ -118,6 +118,12 @@ function useVeil(on) {
     const id = setInterval(() => { if (Date.now() >= at.current && document.activeElement?.tagName !== 'INPUT') setDark(true); }, 500);
     return () => clearInterval(id);
   }, [on]);
+  // 別のアプリやロック画面から戻ったときは、暗いままにせず時間を見せる
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === 'visible') wake(); };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []);
   useEffect(() => {
     if (!dark) return undefined;
     const metas = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
@@ -182,6 +188,11 @@ function Running({ s, x, toast, open, onClose, covered }) {
   </div>`;
 }
 
+const OPEN = 'manabi:open';
+export function reopen(s) {
+  const key = lsGet(OPEN);
+  return key && runningList(s).some((x) => x.key === key) ? { key } : null;
+}
 // view = { key: 教材の id か 'timer', ready: 開始前の画面を出してよいか }。閉じても計測は続く
 export function StudyScreen({ s, view, toast, open, onClose, covered }) {
   const x = runningList(s).find((r) => r.key === view.key);
@@ -190,6 +201,9 @@ export function StudyScreen({ s, view, toast, open, onClose, covered }) {
   if (x) seen.current = true;
   const gone = !x && (seen.current || !view.ready || !tr);
   useEffect(() => { if (gone) onClose(); }, [gone]);
+  // iPhone が裏でアプリを終わらせても、開き直したらこの画面に戻れるように覚えておく
+  const on = !!x;
+  useEffect(() => { if (!on) return undefined; lsSet(OPEN, view.key); return () => lsSet(OPEN, null); }, [on, view.key]);
   useEffect(() => { document.body.classList.add('studying'); return () => document.body.classList.remove('studying'); }, []);
   if (gone) return null;
   return x ? html`<${Running} s=${s} x=${x} toast=${toast} open=${open} onClose=${onClose} covered=${covered} />` : html`<${Ready} s=${s} tr=${tr} toast=${toast} open=${open} onClose=${onClose} />`;

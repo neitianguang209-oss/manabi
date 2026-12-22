@@ -1,14 +1,15 @@
 // 勉強の記録。正本は Supabase の study_*(入口は study_api)。端末には控え。
 // 読書記録の分は study_load が読むだけで持ってくる(このアプリから読書記録は書き換えない)。
 // 押したらすぐ画面に出して、電波がないときは未送信の控え(outbox)にためる
-import { rpc, lsSet, lsJson, today, getKey, SB_URL, SB_KEY } from './core.js';
+import { rpc, lsSet, lsJson, today, uuid, getKey, ApiError, SB_URL, SB_KEY } from './core.js';
 import * as outbox from './outbox.js';
 import { learns, lapOf } from './logic.js';
 
 const CACHE = 'manabi:study';
 const COVERS = 'manabi:covers';
+const PICS = 'manabi:pics';
 const FIELDS = ['subjects', 'marks', 'records', 'tracks', 'logs', 'books', 'prefs', 'todo_due', 'syncedAt'];
-let state = { subjects: [], marks: [], records: [], tracks: [], logs: [], books: [], prefs: {}, syncedAt: null, ...lsJson(CACHE, {}), covers: lsJson(COVERS, {}), loading: false, error: '' };
+let state = { subjects: [], marks: [], records: [], tracks: [], logs: [], books: [], prefs: {}, syncedAt: null, ...lsJson(CACHE, {}), covers: lsJson(COVERS, {}), pics: lsJson(PICS, {}), loading: false, error: '' };
 const subs = new Set();
 const keep = (s) => Object.fromEntries(FIELDS.map((k) => [k, s[k]]));
 const set = (patch) => {
@@ -37,6 +38,18 @@ function apply(s, action, a) {
     const rest = s.subjects.filter((x) => x.id !== a.id);
     return { ...s, subjects: a.hidden ? rest : [...rest, { ...a }].sort((x, y) => (x.sort ?? 100) - (y.sort ?? 100)) };
   }
+  // 測り始め・一時停止・再開。at は押した時刻(あとから送り直しても、押した時刻のまま)
+  if (action === 'start' || action === 'pause' || action === 'resume') {
+    return { ...s, tracks: s.tracks.map((t) => {
+      if (t.id !== a.id) return t;
+      if (action === 'start') return { ...t, started_at: a.at, started_mode: a.mode, paused_at: null };
+      if (!t.started_at) return t;
+      if (action === 'pause') return t.paused_at ? t : { ...t, paused_at: a.at };
+      if (!t.paused_at) return t;
+      const gap = Math.max(0, new Date(a.at).getTime() - new Date(t.paused_at).getTime());
+      return { ...t, paused_at: null, started_at: new Date(new Date(t.started_at).getTime() + gap).toISOString() };
+    }) };
+  }
   if (action === 'pref') return { ...s, prefs: { ...s.prefs, [a.key]: a.value } };
   if (action === 'master') {
     return { ...s, tracks: s.tracks.map((t) => {
@@ -64,6 +77,7 @@ export async function load(force = true) {
     const merged = outbox.pendingFor('study').reduce((s, it) => apply(s, it.action, it.args), d);
     set({ ...Object.fromEntries(FIELDS.map((k) => [k, merged[k] ?? (k === 'prefs' ? {} : k === 'todo_due' ? 0 : [])])), syncedAt: new Date().toISOString(), loading: false, error: '' });
     loadCovers().catch(() => {});
+    loadPics().catch(() => {});
   } catch (e) { set({ loading: false, error: outbox.isNetErr(e) ? 'つながりませんでした。押したことは端末にためて、つながったら送ります。' : e.message }); }
 }
 
@@ -75,6 +89,26 @@ async function loadCovers() {
   const covers = { ...state.covers, ...got };
   try { lsSet(COVERS, JSON.stringify(covers)); } catch { /* 容量いっぱいなら覚えない */ }
   set({ covers });
+}
+
+// 自分で貼った教材の表紙。画像は重いので別に取って端末に覚える(study_setup には 'img:版' だけを置く)
+const IMG = /^img:/;
+const picsUsed = () => Object.values(state.prefs?.study_setup?.tracks || {}).map((x) => x?.book?.cover || '').filter((c) => IMG.test(c)).map((c) => c.slice(4));
+const keepPics = (pics) => { try { lsSet(PICS, JSON.stringify(pics)); } catch { /* 容量いっぱいなら覚えない */ } set({ pics }); };
+async function loadPics() {
+  const used = picsUsed(), need = used.filter((v) => !state.pics[v]);
+  if (!need.length) return;
+  const got = await rpc('study_api', 'pics', { vers: need });
+  // 使わなくなった画像は端末から外す
+  keepPics(Object.fromEntries(Object.entries({ ...state.pics, ...got }).filter(([v]) => used.includes(v))));
+}
+// 画像なら先に送って 'img:版' に変える。URL や空はそのまま返す
+export async function putCover(id, cover) {
+  if (!/^data:image\//.test(cover || '')) return cover || '';
+  const ver = uuid();
+  await rpc('study_api', 'pic', { id, ver, image: cover });
+  keepPics({ ...state.pics, [ver]: cover });
+  return `img:${ver}`;
 }
 
 async function send(action, args) {
@@ -100,31 +134,34 @@ export const savePref = (key, value) => send('pref', { key, value });
 export const master = (id, n, on) => send('master', { id, n, on });
 
 // ---- 続きカード。電波が要る操作なので、送ってから読み直す ----
+// 送り待ちの「測り始め」などがあれば先に送る。順番が入れかわると、記録したあとに時計がまた動き出してしまう
+async function flushClock() {
+  if (!outbox.pendingFor('study').length) return;
+  await outbox.flush();
+  if (outbox.pendingFor('study').length) throw new ApiError('いまつながりません。電波のあるところでもう一度押してください', 0);
+}
 async function trackCall(action, args) {
+  await flushClock();
   writes += 1;
   const r = await rpc('study_api', action, args);
   await load();
   return r;
 }
-// 押した瞬間に画面を「計測中」にしてから送る(リンクはすぐ開きたいので待たない)
-export function startTrack(id, mode) {
-  set({ tracks: state.tracks.map((t) => (t.id === id ? { ...t, started_at: new Date().toISOString(), started_mode: mode, paused_at: null } : t)) });
-  return trackCall('start', { id, mode });
+// 測り始め・一時停止・再開は、押した時刻をつけて先に端末にためてから送る。
+// 押してすぐ YouTube などへ移ると iPhone が通信を途中で切るので、送れるまで控えを残して、戻ったときに送り直す(v14)
+async function clockCall(action, args) {
+  const a = { ...args, at: new Date().toISOString() };
+  writes += 1;
+  outbox.enqueue('study', 'study_api', action, a);
+  set({ ...apply(state, action, a), error: '' });
+  await outbox.flush();
 }
+export const startTrack = (id, mode) => clockCall('start', { id, mode });
 export const stopTrack = (id, minutes, more = {}) => trackCall('stop', { id, ...(minutes != null ? { minutes } : {}), ...more });
 export const progressTrack = (args) => trackCall('progress', args);
 // もう一周する(いまの周を「見終わった周」に残して、次の周の1本目に戻す)
 export const newLap = (id, mode = 'focus') => trackCall('newlap', { id, mode });
-// 一時停止・再開(押した瞬間に画面を変えてから送る)
-export function pauseTrack(id, on) {
-  set({ tracks: state.tracks.map((t) => {
-    if (t.id !== id) return t;
-    if (on) return { ...t, paused_at: new Date().toISOString() };
-    const gap = t.paused_at ? Date.now() - new Date(t.paused_at).getTime() : 0;
-    return { ...t, paused_at: null, started_at: new Date(new Date(t.started_at).getTime() + gap).toISOString() };
-  }) });
-  return trackCall(on ? 'pause' : 'resume', { id });
-}
+export const pauseTrack = (id, on) => clockCall(on ? 'pause' : 'resume', { id });
 // 速さ(教材ごと・全端末で同じ)。押した瞬間に画面を変えてから送る。送れなくても流すのは止めない
 export function setSpeed(id, speed) {
   writes += 1;
@@ -155,6 +192,7 @@ export async function bulkMove({ from, ...args }) {
   const back = () => trackCall('progress', { id: args.id, mode: args.mode, quiet: true, next_n: base, lap: origLap, ...(orig.t ? { t: orig.t } : {}) });
   // 全部見終わりで止まっていて、1本目から記録するときは、新しい周として始める
   const finished = (tr.items?.length || 0) > 0 && base > tr.items.length;
+  if (shifted) await flushClock();
   if (shifted) await rpc('study_api', finished && from === 1 ? 'newlap' : 'progress', finished && from === 1 ? { id: args.id, mode: args.mode } : { id: args.id, mode: args.mode, quiet: true, next_n: from });
   let mv;
   try { mv = await moveTrack(args); } catch (e) { if (shifted) await back().catch(() => {}); throw e; }

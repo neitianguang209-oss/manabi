@@ -5,6 +5,7 @@ import { html, Frame } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
 import { setupOf } from './setup.js';
+import { CoverPick } from './cover.js';
 import { statusOf } from './plan.js';
 import { today } from './core.js';
 
@@ -17,7 +18,8 @@ export const withBook = (s, tid, book) => {
   return { ...cur, tracks: { ...cur.tracks, [tid]: { ...cur.tracks?.[tid], book } } };
 };
 // 表紙: 調べて分かったもの → 国会図書館の書影
-export const coverOf = (b) => b?.cover || (b?.isbn ? `https://ndlsearch.ndl.go.jp/thumbnail/${b.isbn}.jpg` : '');
+// 自分で貼った画像('img:版')は端末に覚えた分から出す
+export const coverOf = (b) => (b?.cover?.startsWith('img:') ? store.getState().pics?.[b.cover.slice(4)] || '' : b?.cover) || (b?.isbn ? `https://ndlsearch.ndl.go.jp/thumbnail/${b.isbn}.jpg` : '');
 
 function isbn10to13(x) {
   const core = '978' + x.slice(0, 9);
@@ -177,8 +179,9 @@ export function BookSheet({ s, subjectId, onClose, toast, page }) {
     if (!sid) { toast({ text: '科目を選んでください' }); return; }
     const id = `t${Date.now().toString(36)}`;
     try {
+      const cover = await store.putCover(id, book.cover);
       await store.saveTrack({ id, subject_id: sid, name: book.title.trim().slice(0, 80), kind, source_url: '', sort: 100, hidden: false, items: [] });
-      await store.savePref('study_setup', withBook(store.getState(), id, { isbn: book.isbn || '', cover: book.cover || '', pages: Number(book.pages) || 0, author: book.author || '', publisher: book.publisher || '' }));
+      await store.savePref('study_setup', withBook(store.getState(), id, { isbn: book.isbn || '', cover, pages: Number(book.pages) || 0, author: book.author || '', publisher: book.publisher || '' }));
       onClose(id); toast({ text: `「${book.title}」を登録しました` });
     } catch (err) { toast({ text: err.message }); }
   };
@@ -191,9 +194,10 @@ export function BookSheet({ s, subjectId, onClose, toast, page }) {
         : html`<div class="nohit"><p>${crowded ? '本の調べ先が混み合っていて、探せませんでした。バーコードならすぐ見つかります。' : '見つかりませんでした。'}</p><button class="btn wide" onClick=${() => setBook({ isbn: '', title: q, pages: 0 })}>「${q}」のまま登録する</button></div>`)}
     </div>`}
     ${book && html`<div class="form">
-      <div class="book-found"><${BookCover} b=${book} big=${true} /><div class="grow">
+      <div class="book-found"><div class="grow">
         <label>題<textarea rows="2" value=${book.title} onChange=${(e) => setBook({ ...book, title: e.target.value })}></textarea></label>
         <p class="fine">${[book.author, book.publisher, book.isbn && `ISBN ${book.isbn}`].filter(Boolean).join(' ・ ')}</p></div></div>
+      <${CoverPick} b=${book} onPick=${(cover) => setBook((x) => ({ ...x, cover }))} toast=${toast} />
       <label>ページ数(分からなければ空)<input type="number" inputmode="numeric" value=${book.pages || ''} onChange=${(e) => setBook({ ...book, pages: e.target.value })} /></label>
       <div class="seg">${[['book', '参考書'], ['drill', '問題集']].map(([k, l]) => html`<button type="button" key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}>${l}</button>`)}</div>
       <label>科目<select value=${sid} onChange=${(e) => setSid(e.target.value)}>${subs.map((x) => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select></label>
@@ -204,7 +208,7 @@ export function BookSheet({ s, subjectId, onClose, toast, page }) {
 }
 
 export function BookCover({ b, big }) {
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState(''); // 読めなかった絵(別の絵に変わったらもう一度ためす)
   const src = coverOf(b);
-  return html`<span class=${'bcover' + (big ? ' big' : '')}>${src && !bad ? html`<img src=${src} alt="" loading="lazy" onError=${() => setBad(true)} />` : html`<${Icon} name="book" size=${big ? 28 : 20} />`}</span>`;
+  return html`<span class=${'bcover' + (big ? ' big' : '')}>${src && bad !== src ? html`<img src=${src} alt="" loading="lazy" onError=${() => setBad(src)} />` : html`<${Icon} name="book" size=${big ? 28 : 20} />`}</span>`;
 }

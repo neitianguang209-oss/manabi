@@ -12,8 +12,12 @@ export function useTick(on) {
   const [, tick] = useState(0);
   useEffect(() => {
     if (!on) return undefined;
-    const id = setInterval(() => tick((x) => x + 1), 1000);
-    return () => clearInterval(id);
+    const f = () => tick((x) => x + 1);
+    const id = setInterval(f, 1000);
+    // 画面を切っている間は表示だけ止まる。戻った瞬間に正しい時間へ
+    document.addEventListener('visibilitychange', f);
+    window.addEventListener('pageshow', f);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', f); window.removeEventListener('pageshow', f); };
   }, [on]);
 }
 const elapsedMs = (at, pausedAt, pausedMs = 0) => Math.max(0, (pausedAt ? new Date(pausedAt).getTime() : Date.now()) - new Date(at).getTime() - pausedMs);

@@ -23,9 +23,11 @@ export function enqueue(kind, fn, action, args, extra = {}) {
 // 仮の番号のものに後から変更を足す(足す前に完了・期限変更したとき)
 export const pendingFor = (kind) => q.filter((x) => x.kind === kind);
 
-export const isNetErr = (e) => e && e.status === 0;
+// つながらない・サーバーが一時的に混んでいる(あとで送れば通る)
+export const isNetErr = (e) => !!e && (e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 502);
 
 let running = null;
+let again = 0;
 export function flush() {
   if (running) return running;
   if (!q.length) return Promise.resolve(0);
@@ -44,7 +46,11 @@ export function flush() {
         sent += 1;
         try { handlers[it.kind]?.done?.(it, data); } catch { /* 表示の後始末だけ */ }
       } catch (e) {
-        if (isNetErr(e)) break; // まだつながらない。次の機会に
+        if (isNetErr(e)) { // まだつながらない。画面を見ている間は少しあとにもう一度(見ていないときは戻ったとき)
+          clearTimeout(again);
+          again = setTimeout(() => { if (document.visibilityState === 'visible') flush(); }, 6000);
+          break;
+        }
         q = q.slice(1);
         save();
         try { handlers[it.kind]?.fail?.(it, e); } catch { /* 同上 */ }
@@ -59,4 +65,5 @@ export function flush() {
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => flush());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+  window.addEventListener('pageshow', () => flush());
 }

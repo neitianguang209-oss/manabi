@@ -10,7 +10,7 @@ import { Code } from './items.js';
 import { activeSubjects, stashSubjects, doneSubjects, WORDS } from './plan.js';
 import { KINDS, kindOf } from './study.js';
 import { EditTrack } from './sheets.js';
-import { BookSheet } from './book.js';
+import { BookSheet, bookOf } from './book.js';
 
 export const md = (d) => dateShort(d).replace(/（.）/, '');
 
@@ -150,7 +150,7 @@ function TrackDetail({ s, tr, toast, open }) {
   const memos = [...memosOf(s, tr.id)].sort((a, b) => b.day.localeCompare(a.day));
   const lanes = video ? [['focus', '集中', '見る'], ['listen', 'ながら', '聞く']] : [['focus', '次はここから', tr.kind === 'web' ? '開く' : '始める']];
   return html`<div class="detail" style=${{ '--c': colorOf(s, tr.subject_id) }}>
-    <div class="det-h"><div class="grow"><small>${sub?.name || ''} ・ ${KIND[tr.kind] || '教材'}</small><h2>${tr.name}</h2></div>${!video && html`<${Thumb} s=${s} tr=${tr} />`}</div>
+    <div class="det-h"><div class="grow"><small>${sub?.name || ''} ・ ${KIND[tr.kind] || '教材'}</small><h2>${tr.name}</h2></div>${!video && html`<button class="covbtn" onClick=${() => open({ type: 'cover', id: tr.id })} aria-label="表紙の画像を入れる・変える"><${Thumb} s=${s} tr=${tr} /><small>${bookOf(s, tr.id)?.cover ? '画像を変える' : '画像を入れる'}</small></button>`}</div>
     ${lanes.map(([m, l, go]) => { const p = lane(tr, m); return html`<div class="det-lane" key=${m}><span class="grow"><small>${l}${p.t ? ` ・ ${mmss(p.t)}から` : ''}</small>${video ? (p.finished ? html`<b class="code">完走</b>` : html`<${Code} tr=${tr} n=${p.n || 1} />`) : html`<b class="code num">${placeText(tr, m)}</b>`}</span>
       ${tr.started_at ? (tr.started_mode || 'focus') === m && html`<button class="btn small primary" onClick=${() => open({ type: 'timer', key: tr.id })}>勉強中</button>` : !p.finished && html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn small primary">${go}<//>`}
       <button class="btn small" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>記録する</button></div>`; })}

@@ -8,7 +8,8 @@ import * as outbox from './outbox.js';
 import { TodayView } from './today.js';
 import { ProgressView } from './progress.js';
 import { LogView } from './log.js';
-import { QuickMenu, StartSheet, StudyScreen, MiniBar, MemoSheet } from './study.js';
+import { QuickMenu, StartSheet, StudyScreen, reopen, MiniBar, MemoSheet } from './study.js';
+import { CoverSheet } from './cover.js';
 import { applyTheme } from './settings.js';
 import { Player } from './player.js';
 import { MoveSheet } from './record.js';
@@ -51,7 +52,7 @@ function App() {
   const [hasKey, setHasKey] = useState(!!getKey());
   const [s, setS] = useState(store.getState);
   const [sheet, setSheet] = useState(null);
-  const [study, setStudy] = useState(null); // 開始前・勉強中の画面。窓(sheet)はこの上に重なる
+  const [study, setStudy] = useState(() => (getKey() ? reopen(store.getState()) : null)); // 開始前・勉強中の画面。窓(sheet)はこの上に重なる
   const [toast, toastView] = useToast();
   useEffect(() => {
     const f = () => { setTab(parse()); setHash(location.hash); setSheet(null); setStudy(null); window.scrollTo(0, 0); };
@@ -109,6 +110,7 @@ function App() {
     ${sheet?.type === 'quick' && html`<${QuickMenu} s=${s} onClose=${close} open=${openSheet} />`}
     ${sheet?.type === 'start' && html`<${StartSheet} s=${s} toast=${toast} onClose=${close} open=${openSheet} />`}
     ${sheet?.type === 'memo' && html`<${MemoSheet} s=${s} id=${sheet.id} toast=${toast} onClose=${close} />`}
+    ${sheet?.type === 'cover' && track && html`<${CoverSheet} s=${s} tr=${track} toast=${toast} onClose=${close} />`}
     ${sheet?.type === 'play' && track && html`<${Player} key=${track.id + (sheet.n || '') + (sheet.t || '')} s=${s} tr=${track} mode=${sheet.mode || 'focus'} n=${sheet.n} t=${sheet.t} toast=${toast} open=${openSheet} onClose=${closePlay} />`}
     ${sheet?.type === 'items' && track && isVideo(track) && html`<${ItemsSheet} s=${s} tr=${track} mode=${sheet.mode || 'focus'} onClose=${close} open=${openSheet} />`}
     ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} pos=${sheet.pos} pick=${sheet.pick} back=${sheet.back} end=${sheet.end} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}

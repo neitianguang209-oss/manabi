@@ -80,7 +80,7 @@ export function Thumb({ s, tr, mode = 'focus' }) {
     if (id) return html`<span class="thumb"><img src=${`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" loading="lazy" /></span>`;
   }
   const cv = coverOf(bookOf(s, tr.id));
-  if (cv) return html`<${CoverThumb} s=${s} tr=${tr} src=${cv} />`;
+  if (cv) return html`<${CoverThumb} key=${cv.slice(-60)} s=${s} tr=${tr} src=${cv} />`;
   return html`<span class="thumb plain" style=${{ '--c': colorOf(s, tr.subject_id) }}><${Icon} name=${tr.kind === 'video' ? 'play' : tr.kind === 'web' ? 'web' : tr.kind === 'drill' ? 'pen' : 'book'} size=${22} /></span>`;
 }
 
