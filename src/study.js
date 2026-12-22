@@ -7,7 +7,7 @@ import * as store from './store.js';
 import { sum, fmtMin, lane, entries, counted, goalOf, byRecent, labelOf, mmss, parseTime, shortTitle } from './logic.js';
 import { MODE, EARLY_MS, useTick, clock, chime, runningList, useActions, startTrack } from './parts.js';
 import { PlayLink, Thumb, isVideo, KIND, placeText, urlOf } from './tracks.js';
-import { activeSubjects, bookPlace, WORDS } from './plan.js';
+import { activeSubjects, bookPlace, WORDS, stepOf } from './plan.js';
 import { bookOf } from './book.js';
 import { howOf, waysOf, withMemo } from './setup.js';
 import { spanOf, vidOf } from './player.js';
@@ -18,7 +18,7 @@ const FROM = 'manabi:from';
 const lastOf = (tr) => WORDS[tr.id] || bookOf(store.getState(), tr.id)?.pages || Infinity;
 export const startPageOf = (tr) => {
   const f = lsJson(FROM, null), p = bookPlace(tr).page || 1;
-  return f?.id === tr.id ? f.page : p > lastOf(tr) ? 1 : p; // 最後まで読んだ本は最初から
+  return f?.id === tr.id ? f.page : p >= lastOf(tr) + stepOf(tr) ? 1 : p; // 最後まで読んだ本は最初から
 };
 export const setStartPage = (tr, page) => lsSet(FROM, page ? JSON.stringify({ id: tr.id, page }) : null);
 export const isPaged = (tr) => !isVideo(tr) && tr.kind !== 'web' && tr.kind !== 'video';

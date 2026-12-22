@@ -77,3 +77,5 @@ export function bookPlace(tr) {
 
 // 『金のフレーズ』の語数
 export const WORDS = { 'toeic-kinfure': 1000 };
+// 記録した所と「次はここから」の差(v17)。ページは同じページの続きから始めるので0、単語の番号は次の番号からなので1
+export const stepOf = (tr) => (WORDS[tr?.id] ? 1 : 0);

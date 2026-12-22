@@ -8,7 +8,7 @@ import * as store from './store.js';
 import { rowsOf, fmtSec, mergeListen, lane, shortTitle, mmss, parseTime, colorOf, byRecent, estMinutes, guessTo, lapOf, labelOf, spanText, roundMin, about } from './logic.js';
 import { ItemList } from './items.js';
 import { Thumb, isVideo } from './tracks.js';
-import { bookPlace, WORDS, statusOf } from './plan.js';
+import { bookPlace, WORDS, stepOf, statusOf } from './plan.js';
 import { getPos, clearPos, speedOf, SPEEDS } from './player.js';
 import { withMemo } from './setup.js';
 import { bookOf } from './book.js';
@@ -241,8 +241,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
 export function PageEnd({ start, end, max, word, note, onStart, onEnd }) {
   const u = word ? '語' : 'ページ', w = word ? '番号' : 'ページ', p = word ? 'No.' : 'p.';
   const num = (e) => { const x = e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4); return x ? Math.min(max || 3000, Number(x)) : null; };
-  const add = (n) => onEnd(Math.max(0, Math.min(max || 3000, (end ?? Math.max(0, start - 1)) + n)));
-  const count = end != null && start ? end - start + 1 : 0;
+  const add = (n) => onEnd(Math.max(0, Math.min(max || 3000, (end ?? Math.max(0, start - (word ? 1 : 0))) + n)));
+  const count = end != null && start ? end - start + (word ? 1 : 0) : 0;
   const box = (l, v, on, main) => html`<label class=${main ? 'pg-now' : ''}><span>${l}</span><span class="pg-in">${p}<input type="text" inputmode="numeric" pattern="[0-9]*" value=${v ?? ''} placeholder=${main ? '' : '1'} onFocus=${(e) => e.target.select()} onChange=${(e) => on(num(e))} aria-label=${l} /></span></label>`;
   return html`<div class="pageend">
     <h3>どこまで進んだ？${note && html`<small class="num">${note}</small>`}</h3>
@@ -261,7 +261,8 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
   const max = words || bookOf(s, tr.id)?.pages || 0;
   const [at] = useState(Date.now);
   const [start, setStart] = useState(() => startPageOf(tr)); // 今回読み始めたページ
-  const base = start - 1;
+  const step = stepOf(tr); // ページは0(335まで読んだら次も335から)、単語の番号は1
+  const base = start - step;
   const [endIn, setEnd] = useState(null); // 今のページ(空なら null)
   const end = endIn ?? base;
   const [ch, setCh] = useState(place.chapter || 0);
@@ -274,17 +275,17 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
   const secs = min ?? auto;
   const P = words ? 'No.' : 'p.';
   // 前のページにもどって読み直したときは、次の場所を動かさない
-  const review = paged && place.page && start < place.page && end > base && end + 1 <= place.page;
-  const turned = paged && end !== base && !review;
-  const next = turned ? end + 1 : place.page || 0;
+  const review = paged && place.page && start < place.page && end > base && end + step <= place.page;
+  const turned = paged && endIn != null && !review && (end !== base || end + step !== (place.page || 1));
+  const next = turned ? Math.max(1, end + step) : place.page || 0;
   const back = turned && end < base; // 前回より前を入れた=場所の直し(読んだ量は0)
-  const afterText = !paged ? (text.trim() || (tr.next_title ? shortTitle(tr.next_title) : '')) : max && next > max ? '最後まで終わり' : next ? `${P}${next} から` : '';
+  const afterText = !paged ? (text.trim() || (tr.next_title ? shortTitle(tr.next_title) : '')) : max && next >= max + step ? '最後まで終わり' : next ? `${P}${next} から` : '';
   const save = async () => {
     const x = text.trim();
     const span = paged && end > base ? `${end - base}${words ? '語' : 'ページ'}進んだ(${P}${start}${end > start ? `〜${end}` : ''})` : '';
     if (paged && !start) { toast({ text: `読み始めた${words ? '番号' : 'ページ'}を入れてください` }); return; }
     const memo = note.trim();
-    const a = { id: tr.id, mode: 'focus', secs, day, note: memo, ...(paged && end > base ? { from_n: start } : {}) };
+    const a = { id: tr.id, mode: 'focus', secs, day, note: memo, ...(turned && end >= base ? { from_n: start } : {}) };
     let move = false;
     if (paged) {
       const c = chapters[ch - 1];
@@ -309,7 +310,7 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
         }
         toast({ text: `${[span, secs ? fmtSec(secs) : ''].filter(Boolean).join('・') || '場所'}を記録しました。${afterText ? `次は${afterText}` : ''}` });
       } else {
-        await store.stopTrack(tr.id, secs, { day, mode: 'focus', note: memo, ...(review ? { from_n: start, to_n: end + 1 } : {}) });
+        await store.stopTrack(tr.id, secs, { day, mode: 'focus', note: memo, ...(review ? { from_n: start, to_n: end + step } : {}) });
         toast({ text: `${[span, secs ? fmtSec(secs) : ''].filter(Boolean).join('・')}を記録しました${review ? '。読み直しなので、次の場所はそのまま' : ''}` });
       }
       setStartPage(tr, null);
@@ -320,7 +321,7 @@ function BookMove({ s, tr, pick, end: ending, day0, onClose, toast, open }) {
   return html`<${Sheet} title=${ending ? '勉強終了' : '記録する'} onClose=${onClose}>
     ${pick ? html`<${Switcher} s=${s} id=${tr.id} mode="focus" day=${day0} open=${open} />` : html`<${Name} s=${s} tr=${tr} onSwitch=${() => open({ type: 'move', id: tr.id, pick: true })} />`}
     <section class="rec">
-      ${paged ? html`<${PageEnd} start=${start} end=${endIn} max=${max} word=${!!words} note=${`前回は ${place.page > 1 ? `${P}${place.page - 1} まで` : 'はじめ'}${max ? ` ・ 全${max}${words ? '語' : 'ページ'}` : ''}`} onStart=${setStart} onEnd=${setEnd} />`
+      ${paged ? html`<${PageEnd} start=${start} end=${endIn} max=${max} word=${!!words} note=${`前回は ${place.page > 1 ? `${P}${place.page - step} まで` : 'はじめ'}${max ? ` ・ 全${max}${words ? '語' : 'ページ'}` : ''}`} onStart=${setStart} onEnd=${setEnd} />`
         : html`<h3>次はどこから？${tr.next_title ? html`<small>いまは ${shortTitle(tr.next_title)}</small>` : ''}</h3><input value=${text} onChange=${(e) => setText(e.target.value)} placeholder="次の回・ページ・リンク(例：第5回)" aria-label="次のところ" />`}
       ${chapters.length > 0 && html`<label class="chsel">章<select value=${ch} onChange=${(e) => setCh(Number(e.target.value))}><option value="0">選ばない</option>${[...chapters.map((c, i) => [i + 1, `${i + 1}. ${c.name.replace(/^\d+[.．、\s]*/, '')}`]), [chapters.length + 1, '全部読んだ']].map(([i, l]) => html`<option key=${i} value=${i}>${l}</option>`)}</select></label>`}
       ${review && html`<p class="hint">前のページの読み直しとして記録します。「次はここから」は動きません。</p>`}

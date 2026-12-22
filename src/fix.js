@@ -7,7 +7,7 @@ import { colorOf, nameOf, secOf, fmtSec, labelOf, shortTitle, estMinutes, roundM
 import { TimePick, TimeAt, DayPick, PageEnd } from './record.js';
 import { isVideo } from './tracks.js';
 import { isPaged } from './study.js';
-import { WORDS } from './plan.js';
+import { WORDS, stepOf } from './plan.js';
 import { bookOf } from './book.js';
 import { waysOf } from './setup.js';
 import { speedOf } from './player.js';
@@ -18,11 +18,11 @@ export function FixSheet({ s, rec, log, onClose, toast }) {
   const paged = !!log && !!tr && isPaged(tr) && log.from_n != null;
   const video = !!log && !!tr && isVideo(tr) && !!tr.items?.length && log.from_n != null && log.to_n != null;
   const total = video ? tr.items.length : 0;
-  const word = !!tr && !!WORDS[tr.id];
+  const word = !!tr && !!WORDS[tr.id], step = stepOf(tr);
   const sec0 = rec ? secOf(rec) : 0;
   const still = log && log.to_n === log.from_n; // 場所が動いていない(時間だけの)記録
   const [start, setStart] = useState(log?.from_n || 1);
-  const [end, setEnd] = useState(paged && !still ? log.to_n - 1 : null);
+  const [end, setEnd] = useState(paged && !still ? log.to_n - step : null);
   const [from, setFrom] = useState(video ? Math.min(log.from_n, total) : 1);
   const [mid, setMid] = useState(video && (!!log.t || still));
   const [last, setLast] = useState(video ? Math.max(1, Math.min(total, log.t || still ? log.to_n : log.to_n - 1)) : 1);
@@ -41,7 +41,7 @@ export function FixSheet({ s, rec, log, onClose, toast }) {
   const t = mid && midSec ? midSec : null;
   const moved = video && (from !== log.from_n || to !== log.to_n || t !== (log.t || null));
   const est = video && hear && (moved || !rec || rec.mode !== 'listen') ? roundMin(estMinutes(tr, from, last, { endT: mid ? midSec || long / 2 : null, speed: speedOf(tr) })) : null;
-  const pagesMoved = paged && (start !== log.from_n || end !== (still ? null : log.to_n - 1));
+  const pagesMoved = paged && (start !== log.from_n || end !== (still ? null : log.to_n - step));
   const send = async (more, done) => {
     setBusy(true);
     try {
@@ -59,7 +59,7 @@ export function FixSheet({ s, rec, log, onClose, toast }) {
     if (video && last < from) { toast({ text: '見終わりが、見始めより前になっています' }); return; }
     if (video && long && midSec > long && mid) { toast({ text: `止めた位置が動画の長さ(${mmss(long)})を超えています` }); return; }
     if (!hear && !sec && !log) { toast({ text: '時間を入れてください' }); return; }
-    const place = pagesMoved ? { from_n: start, to_n: end == null ? start : end + 1 } : moved ? { from_n: from, to_n: to, t } : {};
+    const place = pagesMoved ? { from_n: start, to_n: end == null ? start : end + step } : moved ? { from_n: from, to_n: to, t } : {};
     // 触っていない時間は送らない(秒のない昔の記録を、そのままにするため)
     const time = hear ? (est != null ? { minutes: est } : {}) : sec !== sec0 ? { secs: sec } : {};
     send({ ...place, ...time, day, mode, note: note.trim(), ...(tr ? {} : { subject_id: subj, way: ways.some((w) => w.name === way) ? way : '' }) }, '記録を直しました');

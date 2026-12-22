@@ -6,7 +6,7 @@ import { getState } from './store.js';
 import { lane, shortTitle, countStates, colorOf, forecast, lapLine, labelOf } from './logic.js';
 import { ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
-import { bookPlace, WORDS, REVIEW_DAYS } from './plan.js';
+import { bookPlace, WORDS, stepOf, REVIEW_DAYS } from './plan.js';
 import { vidOf } from './player.js';
 import { howOf } from './setup.js';
 import { bookOf, coverOf } from './book.js';
@@ -25,7 +25,7 @@ export function progressOf(s, tr) {
   const meta = bookOf(s, tr.id);
   if (meta?.pages && tr.kind !== 'web' && !WORDS[tr.id]) {
     const { page } = bookPlace(tr);
-    return { done: Math.min(meta.pages, Math.max(0, (page || 1) - 1)), total: meta.pages, unit: 'ページ' };
+    return { done: Math.min(meta.pages, page > 1 ? page : 0), total: meta.pages, unit: 'ページ' };
   }
   if (tr.kind === 'book') {
     const words = WORDS[tr.id];
@@ -99,7 +99,7 @@ export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {
   return html`<button class=${cls} aria-label=${label} onClick=${begin}>${children}</button>`;
 }
 
-const progressDone = (tr, page) => page > (WORDS[tr.id] || bookOf(getState(), tr.id)?.pages || Infinity);
+const progressDone = (tr, page) => page >= (WORDS[tr.id] || bookOf(getState(), tr.id)?.pages || Infinity) + stepOf(tr);
 // 「次はここ」を短く: 動画は番号、本はページ
 export function placeText(tr, mode) {
   if (isVideo(tr)) { const p = lane(tr, mode); return p.finished ? '完走' : labelOf(tr, p.n || 1).text; }

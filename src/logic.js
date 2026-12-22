@@ -3,6 +3,7 @@
 //  ・集中して見た分を「勉強時間」(目標・ノルマ)に数える
 //  ・ながら聞きの分は「ながらの時間」として別に数え、目標にも習得にも入れない
 import { addDays, daysBetween, weekStart } from './core.js';
+import { stepOf } from './plan.js';
 
 export const PASS = 60; // 過去問の合格の目安(%)
 export const MASTER = 80; // 章の問題がこの割合以上なら「身についた」
@@ -184,7 +185,10 @@ export function moved(tr, l) {
   const { from_n: from, to_n: to } = l;
   if (from == null || to == null) return '';
   if (tr?.kind === 'web') return from !== to ? `${from}→${to}` : '';
-  if (tr?.kind !== 'video') return to > from ? `${to - from}ページ進んだ(p.${from}〜${to - 1})` : from !== to ? `p.${to}に戻した` : '';
+  if (tr?.kind !== 'video') {
+    const w = stepOf(tr), p = w ? 'No.' : 'p.';
+    return to > from ? `${to - from}${w ? '語' : 'ページ'}進んだ(${p}${from}〜${to - w})` : from !== to ? `${p}${to}に戻した` : '';
+  }
   const total = tr.items?.length || 0;
   const name = (n) => labelOf(tr, n).text;
   const end = l.t ? `${name(to)}の${mmss(l.t)}まで` : '';
