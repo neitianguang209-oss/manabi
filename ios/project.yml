@@ -1,0 +1,71 @@
+# XcodeGen の設定。Mac を持っていないので、プロジェクトはクラウド(GitHub Actions)の Mac の上で毎回作る
+name: Manabi
+options:
+  deploymentTarget:
+    iOS: "16.4"
+targets:
+  Manabi:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: まなび
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ja
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBG
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # 画面を切っても・ほかのアプリに移っても、動画の音を流しつづけるための届け出(Keep.swift)
+        UIBackgroundModes: [audio]
+        # この2つのサイトのページを、このアプリの「身内」にする。電波が弱いときも開けるしくみ(Service Worker)は、身内のページでだけ使える
+        WKAppBoundDomains: [neitianguang209-oss.github.io, youtube.com]
+        NSCameraUsageDescription: 参考書の表紙やバーコードを、その場で撮るときに使います
+        NSPhotoLibraryAddUsageDescription: 書き出した画像を、写真に保存するときに使います
+        # 設定アプリに「サイト越えトラッキングを許可」の切り替えを出す(Web.swift の passage が効かないときの控え)
+        NSCrossWebsiteTrackingUsageDescription: まなびの中の YouTube に、自分の YouTube Premium のログインを届けるために使います
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.manabi.study
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 署名はしない。パソコンの Sideloadly が、本人の Apple ID で署名して入れる
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+  # 画面を切っても流れつづけるかの試験(本番のアプリには入らない)
+  ManabiUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Manabi
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.manabi.study.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  Manabi:
+    build:
+      targets:
+        Manabi: all
+        ManabiUITests: [test]
+    test:
+      targets: [ManabiUITests]

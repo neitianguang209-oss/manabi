@@ -1,0 +1,134 @@
+# 専用アプリ(iPhone・iPad)をクラウドの Mac で組み立てる。
+# できた manabi.ipa は Releases の「ios」に置く(署名なし。パソコンの Sideloadly が本人の Apple ID で署名して入れる)
+name: iPhone・iPad アプリ
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: 裏で流れつづけるかの試験の名前(空なら、ふだんの組)
+        required: false
+  push:
+    branches: [main, ios-app]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 確かめる ${{ matrix.on }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # iOS 27 と iOS 26(混んでいて始まらないことがあるので、Mac の種類を分ける)
+        # 結果が abandoned のときは、混んでいて始まらなかっただけ(もう一度送れば動く)
+        on: [xcode-27, macos-26-intel]
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: シミュレーター用に作る
+        run: |
+          (xcrun simctl list devices available > /dev/null &) || true
+          brew install --quiet xcodegen
+          xcodegen generate
+          mkdir -p out
+          xcodebuild -version > out/xcode.txt
+          xcrun simctl list devices available >> out/xcode.txt
+          PHONE=$(xcrun simctl list devices available | grep -E "^ +iPhone" | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$PHONE" || true
+          xcodebuild build-for-testing -project Manabi.xcodeproj -scheme Manabi -destination "id=$PHONE" -configuration Release \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS=SELFTEST CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES > out/build.log 2>&1 \
+            || { grep -E "error:" out/build.log | sort -u; exit 1; }
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
+      - name: 裏に回しても・画面を切っても流れつづけるか
+        env:
+          TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-js-home,hls-none-lock,hls-js-lock,hls-now-lock,hls-web-lock,hls-fg-lock,hls-skip-lock,yt-none-home,yt-js-home,yt-js-lock,yt-web-lock,yt-skip-lock' }}
+        run: |
+          xcodebuild test-without-building -project Manabi.xcodeproj -scheme Manabi -destination "id=$PHONE" -configuration Release \
+            -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath out/ui.xcresult > out/uitest.log 2>&1 || true
+          grep -E "MNCASE|error:|Failing|passed|failed" out/uitest.log | head -60 || true
+          D=$(xcrun simctl get_app_container "$PHONE" app.manabi.study data)
+          cp "$D"/Documents/bg-*.json out/ || true
+          ls out
+          xcrun simctl spawn "$PHONE" log show --last 30m --style compact --predicate 'subsystem == "com.apple.WebKit" AND (category == "Media" OR category == "ProcessSuspension" OR category == "ViewState")' 2> /dev/null \
+            | grep -E "nterruption|denied|ermitted|UnderLock|EnterBackground|EnterForeground|udibleActivity|playing audio|PrepareToSuspend|uspended|PlatformMediaSession::setState" | tail -c 3000000 > out/webkit.log || true
+          (cd out && xcrun xcresulttool export attachments --path ui.xcresult --output-path shots > /dev/null 2>&1; rm -rf ui.xcresult) || true
+          ls out/bg-*.json
+      - name: 画面の写真
+        if: ${{ !cancelled() }}
+        run: |
+          APP=build/Build/Products/Release-iphonesimulator/Manabi.app
+          ID=app.manabi.study
+          PAD=$(xcrun simctl list devices available | grep -E "^ +iPad" | tail -1 | grep -oE '[0-9A-F-]{36}')
+          snap() { # 端末 名前(撮れないときは、シミュレーターの窓を開いてもう一度)
+            xcrun simctl io "$1" screenshot "out/$2.png" 2>> out/shot.txt && return 0
+            open -a Simulator; sleep 12
+            xcrun simctl io "$1" screenshot "out/$2.png" 2>> out/shot.txt || echo "撮れない $2" >> out/shot.txt
+          }
+          shot() { # 端末 名前
+            xcrun simctl launch "$1" $ID; sleep 14; snap "$1" "$2"; xcrun simctl terminate "$1" $ID || true
+            xcrun simctl launch "$1" $ID -login; sleep 12; snap "$1" "$2-login"; xcrun simctl terminate "$1" $ID || true
+          }
+          shot "$PHONE" phone
+          xcrun simctl shutdown all
+          xcrun simctl boot "$PAD"; xcrun simctl bootstatus "$PAD" -b > /dev/null
+          xcrun simctl install "$PAD" "$APP"; shot "$PAD" pad
+          [ -f out/phone.png ] && [ -f out/pad.png ]
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.on }}
+          path: ios/out
+
+  app:
+    name: 本番のアプリを作る
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: 作る
+        run: |
+          brew install --quiet xcodegen
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
+          xcodegen generate
+          xcodebuild -project Manabi.xcodeproj -scheme Manabi -sdk iphoneos -configuration Release \
+            -derivedDataPath build build > build.log 2>&1 || { grep "error:" build.log | sort -u; exit 1; }
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Manabi.app Payload/
+          zip -qry manabi.ipa Payload && ls -la manabi.ipa
+      - name: 置く
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view ios > /dev/null 2>&1 || gh release create ios --prerelease --target "${{ github.sha }}" --title "iPhone・iPad アプリ" --notes "まなびの専用アプリ(署名なし)。パソコンの Sideloadly で入れる。"
+          gh release upload ios manabi.ipa --clobber
+
+  result:
+    name: 結果を ios-test に置く
+    needs: [test, app]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          path: out
+      - run: |
+          mkdir -p out && cd out && echo "${{ needs.test.result }} ${{ needs.app.result }} 組み立て ${{ github.run_number }}" > result.txt
+          git init -q -b ios-test && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "シミュレーターの結果 ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ios-test

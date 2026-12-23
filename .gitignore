@@ -1,2 +1,5 @@
 .devdata/
 *.bak
+ios/build/
+ios/*.xcodeproj/
+ios/App/Info.plist
