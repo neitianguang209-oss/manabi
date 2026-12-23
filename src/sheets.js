@@ -229,7 +229,7 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
         <label>ページ数<input type="number" inputmode="numeric" value=${bk.pages || ''} onChange=${(e) => setBk({ ...bk, pages: e.target.value })} placeholder="進み具合の帯に使います" /></label></div>`}
       ${v.kind === 'video' && html`<div class="form-sec"><p class="fine">この動画の開き方</p>
         <div class="seg">${[['yt', 'YouTubeへ飛ぶ'], ['app', 'アプリの中で流す']].map(([k, l]) => html`<button type="button" key=${k} class=${how === k ? 'on' : ''} aria-pressed=${how === k} onClick=${() => setHow(k)}>${l}</button>`)}</div>
-        ${how === 'app' ? html`<p class="fine">広告が出ます。速さは流す前に決められ、次の動画でも変わりません。</p>
+        ${how === 'app' ? html`<p class="fine">最初から決めた速さで流れ、止めた場所も自動で入ります。Premium が届かない端末では広告が出ます。</p>
           <div class="chips wrap" role="group" aria-label="速さ">${SPEEDS.map((v2) => html`<button type="button" key=${v2} class=${'chip' + (speed === v2 ? ' on' : '')} aria-pressed=${speed === v2} onClick=${() => setSpeedV(v2)}>${v2}倍</button>`)}</div>`
           : html`<p class="fine">戻ってきたときに「どこまで見た？」が出ます。</p>`}</div>`}
       ${v.kind === 'video' && html`<button type="button" class="btn" onClick=${fetchLists} disabled=${busy}>${busy ? '読み込み中…' : isNew ? '先に中身を確かめる' : '上の URL を全部読み込み直す'}</button>`}

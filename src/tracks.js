@@ -2,13 +2,13 @@
 import React, { useState } from 'react';
 import { html, today, daysBetween, lsSet, Sheet } from './core.js';
 import { Icon } from './icons.js';
-import { getState } from './store.js';
+import { getState, setSpeed, savePref } from './store.js';
 import { lane, shortTitle, countStates, colorOf, forecast, lapLine, labelOf } from './logic.js';
 import { ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, stepOf, REVIEW_DAYS } from './plan.js';
-import { vidOf } from './player.js';
-import { howOf } from './setup.js';
+import { vidOf, speedOf, SPEEDS } from './player.js';
+import { howOf, setupOf, withTrackHow } from './setup.js';
 import { bookOf, coverOf } from './book.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
@@ -86,6 +86,18 @@ export function Thumb({ s, tr, mode = 'focus' }) {
 
 // 教材を開くリンク。サイトは登録したときの URL も使う
 export const urlOf = (tr) => lane(tr, 'focus').url || (tr.kind === 'web' ? String(tr.source_url || '').split(/\s+/).find((x) => /^https?:\/\//.test(x)) || '' : '');
+
+// 開く速さ(v20)。速さを選ぶとアプリの中で最初からその速さで流れる。YouTube は、向こうの速さで開く(リンクでは速さを渡せない)
+export const inAppOf = (s, tr, mode) => isVideo(tr) && mode !== 'listen' && howOf(s, tr.id) === 'app' && !!vidOf(lane(tr, 'focus').url);
+export function OpenSpeed({ s, tr, toast }) {
+  const app = howOf(s, tr.id) === 'app', cur = speedOf(tr);
+  const pick = (v) => {
+    if (v) setSpeed(tr.id, v);
+    if (app !== !!v || !setupOf(s).tracks?.[tr.id]?.how) savePref('study_setup', withTrackHow(s, tr.id, v ? 'app' : 'yt')).catch((e) => toast({ text: e.message }));
+  };
+  return html`<div class="ospeed"><p>開く速さ(倍)<small>${app ? 'アプリの中で、最初からこの速さ' : 'YouTubeでは、向こうで速さを選びます'}</small></p>
+    <div role="group" aria-label="開く速さ">${SPEEDS.map((v) => html`<button key=${v} class=${app && cur === v ? 'on' : ''} aria-pressed=${app && cur === v} aria-label=${`${v}倍`} onClick=${() => pick(v)}>${v}</button>`)}<button class=${'yt' + (app ? '' : ' on')} aria-pressed=${!app} onClick=${() => pick(0)}>YouTube</button></div></div>`;
+}
 
 // 流す・始めるボタン。開き方(YouTube / アプリの中)と、動画かどうかをここで吸収する
 export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {

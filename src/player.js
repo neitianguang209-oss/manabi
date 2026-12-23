@@ -155,6 +155,8 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const setLoop = (v) => { setLoopS(v); lsSet('manabi:loop', JSON.stringify({ ...lsJson('manabi:loop', {}), [tr.id]: v })); };
   const ends = useRef({}); // この画面で最後まで流した回数 {n: 回数}
   const lap0 = useRef(pickN || from); // この周で流し始めた動画(飛ばした分を「見た」に入れない)
+  // 止めた場所を、1秒おきの控えではなくその瞬間の位置で取る(v20。2倍だと控えは2〜3秒手前になる)
+  const live = () => { const p = pRef.current; if (!r.current.on || !p?.getCurrentTime) return; try { const x = p.getCurrentTime(); if (x > 0) r.current.t = x; } catch { /* 控えのまま */ } };
   const [turns, setTurns] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
@@ -210,12 +212,19 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
             if (gone) return;
             pRef.current = p;
             setReady(true);
-            try { p.setPlaybackRate(r.current.rate); } catch { /* まだ */ }
+            r.current.goal = sec(r.current.t);
+            // 「見る」を押して開いたので、そのまま流し始める(iPhone で始まらないときは ▶ を1回)
+            try { p.setPlaybackRate(r.current.rate); p.playVideo(); } catch { /* まだ */ }
+            setTimeout(() => { if (!gone && !r.current.on) setHint('始まらないときは、動画の上の ▶ を押してください'); }, 2500);
           },
           onStateChange: (e) => {
             if (gone) return;
             const code = e.data;
             if (code === 1) {
+              r.current.on = true;
+              // 流れ始めが頼んだ場所と違ったら合わせる(YouTube は区切りのよい所から始めることがある)
+              const goal = r.current.goal; r.current.goal = null;
+              if (goal > 0) { try { if (Math.abs(p.getCurrentTime() - goal) > 0.7) p.seekTo(goal, true); } catch { /* 無視 */ } }
               setPlaying(true); setHint(''); r.current.played = true;
               // 本が変わると YouTube が速さを1倍に戻すことがあるので、流れ始めるたびにかけ直す
               try { if (p.getPlaybackRate() !== r.current.rate) p.setPlaybackRate(r.current.rate); } catch { /* 無視 */ }
@@ -227,7 +236,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               check = setTimeout(() => {
                 try { const v = p.getVideoData?.()?.backgroundable; if (typeof v === 'boolean') setPrem(v); } catch { /* 分からない */ }
               }, 1500);
-            } else if (code === 2) { setPlaying(false); remember(); }
+            } else if (code === 2) { setPlaying(false); live(); setT(r.current.t); remember(); }
             else if (code === 0) {
               setPlaying(false);
               // 見終わった → 次の本へ(くり返しなら、もう一度か最初から)
@@ -241,7 +250,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               if (r.current.loop === 'all' && k >= total) { flushLoops(); nextLap(); return; }
               if (k < total) {
                 const nx = itemAt(k + 1);
-                r.current.n = k + 1; r.current.t = 0; r.current.done = false;
+                r.current.on = false; r.current.n = k + 1; r.current.t = 0; r.current.done = false;
                 setN(k + 1); setT(0); setDone(false); setDur(0);
                 remember({ n: k + 1, t: 0, done: false });
                 try { p.loadVideoById({ videoId: vidOf(nx?.url), startSeconds: 0 }); } catch { /* 無視 */ }
@@ -260,7 +269,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       });
     }).catch((e) => { if (!gone) setErr(e.message); });
     return () => {
-      gone = true; clearTimeout(check);
+      live(); gone = true; clearTimeout(check);
       try { p?.destroy(); } catch { /* 無視 */ }
       pRef.current = null;
       if (wrap.current) wrap.current.innerHTML = '';
@@ -273,7 +282,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     let i = 0;
     const id = setInterval(() => {
       const p = pRef.current;
-      if (!p?.getCurrentTime) return;
+      if (!p?.getCurrentTime || !r.current.on) return;
       let now = 0;
       try { now = p.getCurrentTime() || 0; } catch { return; }
       r.current.t = now;
@@ -286,18 +295,18 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       i += 1;
       if (i % 5 === 0) remember();
     }, 1000);
-    const hide = () => { if (document.visibilityState === 'hidden') remember(); };
+    const hide = () => { if (document.visibilityState === 'hidden') { live(); remember(); } };
     document.addEventListener('visibilitychange', hide);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', hide); };
   }, [ready, dur]);
 
   // 閉じるときも控える
-  useEffect(() => { r.current.alive = true; return () => { r.current.alive = false; remember(); flushLoops(); }; }, []);
+  useEffect(() => { r.current.alive = true; return () => { r.current.alive = false; live(); remember(); flushLoops(); }; }, []);
 
   const go = (k, tt = 0, play = true) => {
     if (k < 1 || k > total) return;
     const p = pRef.current;
-    r.current.n = k; r.current.t = tt; r.current.done = false;
+    r.current.on = false; r.current.goal = tt; r.current.n = k; r.current.t = tt; r.current.done = false;
     if (k < lap0.current) lap0.current = k;
     setN(k); setT(tt); setDone(false); setDur(0); setAllDone(false); setTurns(ends.current[k] || 0);
     remember({ n: k, t: tt, done: false });
@@ -325,6 +334,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   };
   // 見ている場面をメモ(いまの本・いまの時間つき。あとで「見直したいところ」から、その場面を開ける)
   const addMemo = () => {
+    live();
     const m = { id: uuid(), n: r.current.n, t: sec(r.current.t), text: memo.trim().slice(0, 100), day: today() };
     store.savePref('study_setup', withMemo(store.getState(), tr.id, m)).then(() => {
       setMemo('');
@@ -332,6 +342,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     }).catch((err) => toast({ text: err.message }));
   };
   const finish = () => {
+    live();
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
     const again = ends.current[r.current.n] > 0;
     if (again && r.current.done && sec(r.current.t) > 30) ends.current[r.current.n] += 1; // 終わりぎわで止めた回も1回
@@ -341,7 +352,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     if (pos && looped) pos.looped = looped;
     open({ type: 'move', id: tr.id, mode, pos, end: running });
   };
-  const outside = () => { try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
+  const outside = () => { live(); try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
 
   // パソコンのキー: スペース=再生/停止、←→=10秒、< >=速さ、N=次の本
   useEffect(() => {

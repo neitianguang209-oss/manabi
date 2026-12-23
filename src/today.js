@@ -7,9 +7,10 @@ import * as store from './store.js';
 import { entries, rowsOf, counted, heard, sum, fmtMin, streak, goalOf, colorOf, lane, shortTitle, mmss, byRecent, subjectUsed, isHobby, sectionOf, labelOf, mergeListen, lapsDone, about } from './logic.js';
 import { activeSubjects, normaOf, bookPlace, WORDS } from './plan.js';
 import { RecordList } from './log.js';
-import { PlayLink, Thumb, isVideo, progressOf, KIND, placeText, urlOf } from './tracks.js';
+import { OpenSpeed, inAppOf, PlayLink, Thumb, isVideo, progressOf, KIND, placeText, urlOf } from './tracks.js';
 import { Code } from './items.js';
 import { waysOf, wayToday } from './setup.js';
+import { speedOf } from './player.js';
 import { bookOf } from './book.js';
 import { KINDS, kindOf, startTimer } from './study.js';
 import { RunBtns, endOf, runningList, useTick, clock } from './parts.js';
@@ -69,7 +70,7 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
     : [ch, WORDS[tr.id] ? `全${WORDS[tr.id]}語` : pages ? `全${pages}ページ` : '']).filter(Boolean).join(' ・ ');
   const pct = pr ? Math.round((pr.done / pr.total) * 100) : null;
   const go = video && p.finished ? html`<button class="btn primary" onClick=${() => store.newLap(tr.id, m).then((r) => toast({ text: `${r.lap}周目の${labelOf(tr, 1).text}からです` })).catch((err) => toast({ text: err.message }))}>${p.lap + 1}周目を始める</button>`
-    : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary">${video ? `${labelOf(tr, n).text}を${p.t ? `${mmss(p.t)}から` : ''}${m === 'listen' ? '聞く' : '見る'}` : urlOf(tr) ? '開いて始める' : '勉強を始める'}<//>`;
+    : html`<${PlayLink} s=${s} tr=${tr} mode=${m} toast=${toast} open=${open} cls="btn primary">${video ? `${p.t && inAppOf(s, tr, m) ? '' : `${labelOf(tr, n).text}を`}${p.t ? `${mmss(p.t)}から` : ''}${m === 'listen' ? '聞く' : inAppOf(s, tr, m) ? `${speedOf(tr)}倍で見る` : '見る'}` : urlOf(tr) ? '開いて始める' : '勉強を始める'}<//>`;
   return html`<section class="hero card" style=${{ '--c': colorOf(s, sub.id) }}><${FrogPeek} />
     <div class="hero-b"><${Thumb} s=${s} tr=${tr} mode=${m} />
       <div class="grow"><a class="hero-n" href=${`#/shelf/${encodeURIComponent(tr.id)}`}>${tr.name}</a>
@@ -82,6 +83,7 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
     ${pct != null && html`<div class="mat-bar"><span class="bar"><i style=${{ width: `${pct}%` }}></i></span><small class="num">${pct}%</small></div>`}
     ${(where || norma) && html`<p class="next-m num">${where}${norma ? html`<mark>${norma}</mark>` : ''}</p>`}
     ${!run && html`<div class="next-go">${go}<button class="btn" onClick=${() => open({ type: 'move', id: tr.id, mode: m })}>記録する</button></div>`}
+    ${video && !run && m !== 'listen' && !p.finished && html`<${OpenSpeed} s=${s} tr=${tr} toast=${toast} />`}
     ${video && !run && html`<button class="link next-l" onClick=${() => open({ type: 'items', id: tr.id, mode: m })}>ほかの動画を選ぶ</button>`}
   </section>`;
 }
