@@ -14,7 +14,7 @@ import { MODE, startTrack, RunBtns, runningList } from './parts.js';
 import { normaOf } from './plan.js';
 import { withMemo } from './setup.js';
 import { uuid } from './core.js';
-import { NATIVE, keepPlaying, pressPlay, useAwake, YtLogin } from './native.js';
+import { NATIVE, keepPlaying, pressPlay, useAwake, useBarColor, YtLogin } from './native.js';
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 export const DEFAULT_SPEED = 2;
@@ -168,6 +168,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const itemAt = (k) => items.find((x) => x.n === k) || items[k - 1];
   const it = itemAt(n);
   useAwake(playing);
+  useBarColor(true, '#0d1411');
   useEffect(() => { document.body.classList.add('noscroll'); return () => document.body.classList.remove('noscroll'); }, []);
 
   // 控えるのは、一度でも流したあとだけ(一覧を見て回っただけで「進んだ」にしない)

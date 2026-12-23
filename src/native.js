@@ -29,7 +29,7 @@ export function YtLogin({ prem, toast, onDone, quiet }) {
 
 /* ---- 画面を切っても・ほかのアプリに移っても流しつづける ---- */
 // 作戦の中身(意味は ios/App/Keep.swift)。アプリを入れ直さなくても直せるように、こちらから渡す
-const PLAN = { ways: ['js'], waits: [0, 0.12, 0.35, 0.8, 1.6, 3, 5, 8], steady: 1.5, linger: 900, silent: true };
+const PLAN = { ways: ['page', 'js'], waits: [0, 0.12, 0.35, 0.8, 1.6, 3, 5, 8], steady: 1.5, linger: 1200, silent: 1 };
 export const keepPlaying = (on) => { if (NATIVE) ask('keep', on ? { on: true, plan: PLAN } : { on: false }).catch(() => {}); };
 // アプリの側から ▶ を押してもらう(見えていない画面が自分で流そうとすると、iPhone に断られることがある)
 export const pressPlay = () => { if (NATIVE) ask('play').catch(() => {}); };
@@ -65,6 +65,16 @@ export function useAwake(on) {
     get();
     document.addEventListener('visibilitychange', get);
     return () => { gone = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', get); };
+  }, [on]);
+}
+
+/* ---- いちばん上(時計の行)の色を、いま出している暗い画面に合わせる ---- */
+export function useBarColor(on, color) {
+  useEffect(() => {
+    if (!on) return undefined;
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
+    metas.forEach(([m]) => { m.content = color; });
+    return () => metas.forEach(([m, c]) => { m.content = c; });
   }, [on]);
 }
 

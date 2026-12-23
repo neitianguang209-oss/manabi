@@ -4,10 +4,32 @@ import XCTest
 /// 結果の数字は、アプリの側が Documents/bg-*.json に書く(BgTest.swift)
 @MainActor
 final class BgUITests: XCTestCase {
-    func testAll() {
-        continueAfterFailure = true
-        let list = ProcessInfo.processInfo.environment["MN_CASES"] ?? "hls-none-home,hls-js-home"
-        for c in list.split(separator: ",").map(String.init) { one(c) }
+    private let list = (ProcessInfo.processInfo.environment["MN_CASES"] ?? "hls-none-home,hls-all-home").split(separator: ",").map(String.init)
+    private let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    // 1件ずつ別の試験にする(1つがうまくいかなくても、残りが止まらないように)
+    func test01() throws { try one(0) }
+    func test02() throws { try one(1) }
+    func test03() throws { try one(2) }
+    func test04() throws { try one(3) }
+    func test05() throws { try one(4) }
+    func test06() throws { try one(5) }
+    func test07() throws { try one(6) }
+    func test08() throws { try one(7) }
+    func test09() throws { try one(8) }
+    func test10() throws { try one(9) }
+    func test11() throws { try one(10) }
+    func test12() throws { try one(11) }
+    func test13() throws { try one(12) }
+    func test14() throws { try one(13) }
+
+    private func wait(_ s: TimeInterval) { Thread.sleep(forTimeInterval: s) }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
     }
 
     private func lockButton() {
@@ -15,35 +37,68 @@ final class BgUITests: XCTestCase {
         if XCUIDevice.shared.responds(to: s) { XCUIDevice.shared.perform(s) } else { print("MNCASE ロックのボタンが無い") }
     }
 
-    private func one(_ c: String) {
+    /// 画面が消えているか(真っ黒か)
+    private var dark: Bool {
+        guard let i = XCUIScreen.main.screenshot().image.cgImage else { return true }
+        var px = [UInt8](repeating: 0, count: 16 * 16 * 4)
+        px.withUnsafeMutableBytes { p in
+            let c = CGContext(data: p.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            c?.draw(i, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        return stride(from: 0, to: px.count, by: 4).allSatisfy { px[$0] < 12 && px[$0 + 1] < 12 && px[$0 + 2] < 12 }
+    }
+
+    private func light() {
+        if dark { lockButton(); wait(1.5) }
+        print("MNCASE 画面 \(dark ? "消えている" : "ついている")")
+    }
+
+    /// ロック画面の ❚❚ と ▶ を、本当に押してみる
+    private func card() {
+        wait(6)
+        light()
+        shot("card")
+        print("MNCARD " + board.debugDescription.replacingOccurrences(of: "\n", with: "\nMNCARD ").prefix(9000))
+        for (names, s) in [(["Pause", "一時停止"], 14.0), (["Play", "再生"], 6.0)] {
+            light()
+            let b = board.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
+            let ok = b.waitForExistence(timeout: 4)
+            print("MNCASE card \(names[0]) \(ok)")
+            if ok { b.tap() }
+            wait(s)
+        }
+    }
+
+    private func one(_ i: Int) throws {
+        guard i < list.count else { throw XCTSkip("なし") }
+        let c = list[i], way = c.split(separator: "-").map(String.init)[1]
         let app = XCUIApplication()
         app.launchArguments = ["-bgtest"]
         app.launchEnvironment = ["MN_CASE": c]
         app.launch()
         let ready = app.staticTexts["READY"], error = app.staticTexts["ERROR"]
-        let end = Date().addingTimeInterval(45)
-        while Date() < end, !ready.exists, !error.exists { Thread.sleep(forTimeInterval: 0.5) }
+        let end = Date().addingTimeInterval(60)
+        while Date() < end, !ready.exists, !error.exists { wait(0.5) }
         let ok = ready.exists
         print("MNCASE \(c) ready=\(ok)")
-        if ok {
-            Thread.sleep(forTimeInterval: 1.5)
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = c
-            shot.lifetime = .keepAlways
-            add(shot)
-            if c.hasSuffix("lock") {
-                lockButton()
-                Thread.sleep(forTimeInterval: 24)
-                lockButton()
-                Thread.sleep(forTimeInterval: 1)
-                XCUIApplication(bundleIdentifier: "com.apple.springboard").swipeUp(velocity: .fast)
-            } else {
-                XCUIDevice.shared.press(.home)
-                Thread.sleep(forTimeInterval: 24)
-            }
-            app.activate()
-            Thread.sleep(forTimeInterval: 4)
+        guard ok else { shot(c); app.terminate(); return }
+        wait(1.5)
+        let long = ["next": 38.0, "again": 46.0, "nap": 46.0][way] ?? 18
+        if c.hasSuffix("lock") {
+            lockButton()
+            if way == "card" { card() } else { wait(long) }
+            light()
+            shot(c)
+            board.swipeUp(velocity: .fast)
+            wait(1)
+        } else {
+            XCUIDevice.shared.press(.home)
+            wait(long)
+            shot(c)
         }
+        app.activate()
+        wait(5)
+        print("MNCASE \(c) 戻った=\(app.state == .runningForeground)")
         app.terminate()
     }
 }

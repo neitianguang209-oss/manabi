@@ -4,14 +4,14 @@ import WebKit
 
 /// 画面を切っても・ほかのアプリに移っても、YouTube を流しつづけるための部品。
 ///
-/// iPhone は、アプリが裏に回った瞬間に動画を1回止める(WebKit の MediaSessionManageriOS が「中断」を送る)。
-/// 止めたあとに ▶ を押し直すのは許されているので、止まったのを見てすぐ押し直す。
-/// 押すのはウェブの台本からではなく、アプリの側から行う。ウェブの台本からだと
-/// 「見えていない画面が勝手に音を出した」とみなされて断られることがあるが(2026-09 の WebKit の変更)、
-/// アプリの側から動かすと「人が押した」扱いになる。
+/// iPhone は、アプリが裏に回った瞬間に動画を1回止める(WebKit の「中断」)。止めたあとに流し直すのは許されているので、
+///  1. 枠の中の台本が、止められたその場で流し直す(アプリとの往復を待つと、実機では先に中身を眠らされることがある)
+///  2. それが断られたら、アプリの側から ▶ を押す(こちらは「人が押した」扱いになる)
+///  3. 次の動画に替わるあいだと、裏で止めているあいだは、無音の音で眠らされないようにする(ロック画面の ▶ が効くように)
 ///
 /// 流しつづけるのは、まなびの画面が「自分の Premium が届いていて、いま流している」と知らせてきたときだけ。
 /// YouTube の側が裏での再生を断れば、そのまま止まる(見えているふりはしない)。
+/// 本人が止めたもの(画面・ロック画面・イヤホンを外した)は、流し直さない。
 @MainActor
 final class Keep: NSObject {
     static let world = WKContentWorld.world(name: "manabi")
@@ -21,29 +21,36 @@ final class Keep: NSObject {
 
     // まなびの画面から変えられる作戦(アプリを入れ直さなくても直せるように)
     private(set) var on = false
-    private var ways = ["js"]
-    private var waits: [Double] = [0, 0.12, 0.35, 0.8, 1.6, 3, 5, 8] // 止まっていないか見る間(秒)
+    private var ways = ["page", "js"] // page=枠の中でその場で流し直す / js=アプリの側から押す(now・fg・skip は控えのやり方)
+    private var waits: [Double] = [0, 0.12, 0.35, 0.8, 1.6, 3, 5, 8] // 裏に回ってから、止まっていないか見る間(秒)
     private var steady = 1.5 // これだけ流れつづけたら落ち着いたとみなす。そのあとに止まったのは、本人が止めたもの
-    private var linger = 15.0 * 60 // 裏で止めたあと、ロック画面の ▶ を待って起きておく長さ(秒)
-    private var silent = true // 次の動画の読み込み中などに、アプリごと眠らされないようにする無音の音
+    private var linger = 20.0 * 60 // 裏で止めたあと、ロック画面の ▶ を待って起きておく長さ(秒)
+    private var silent = 1 // 無音の音: 0=使わない / 1=裏で音が途切れているあいだだけ / 2=裏に回る前からずっと
 
     // 枠から届く知らせで分かる、いまの様子
     private var playing = false
     private var pausedAt = Date.distantPast
 
-    private var awayAt: Date?
-    private var turn = 0
-    private var watching = false // 裏で見回っているところ
+    private var awayAt: Date? // 裏に回った時刻(表にいるときは nil)
+    private var turn = 0 // 裏に回る・戻るたびに増える番号。前の回の予約を無効にする
+    private var ticking = false // 裏で見回っているところ
+    private var beat = 0
     private var settled = false
     private var quiet = false // 裏に回る前から止まっていた(自分で止めた・次の動画を読み込み中)。勝手には流さない
     private var playingSince: Date?
-    private var lastPlay = Date()
     private var presses = 0
+    private var gapAt: Date? // 裏で音が途切れた時刻(流れているときは nil)
+    private var gapNo = 0
     private var task = UIBackgroundTaskIdentifier.invalid
     private var hush: AVAudioPlayer?
+    private var lit = false // このアプリの側でも音を使う届けを出した
+    private var holding = false
 
     // どうなったかの記録(題や住所は入れない)。次に開いたとき、まなびの画面が受け取る
     private var log: [[Any]] = []
+    private var base = Date() // 記録の時刻のもと(最後に裏に回った時刻)
+    private var backAt = Date.distantPast
+    private var noted = Date.distantPast
     private var saved = Date.distantPast
     private static let store = "keep.log"
 
@@ -58,26 +65,42 @@ final class Keep: NSObject {
         n.addObserver(self, selector: #selector(back), name: UIApplication.willEnterForegroundNotification, object: nil)
         n.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
         n.addObserver(self, selector: #selector(locked), name: UIApplication.protectedDataWillBecomeUnavailableNotification, object: nil)
-        n.addObserver(self, selector: #selector(sound(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        for name in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification] {
+            n.addObserver(forName: name, object: nil, queue: .main) { [weak self] m in
+                let kind = m.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let why = m.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+                MainActor.assumeIsolated { self?.sound(kind, why) }
+            }
+        }
     }
 
     // MARK: まなびの画面からの頼みごと
 
     func set(_ b: [String: Any]) {
+        let was = on
         on = b["on"] as? Bool ?? false
         if let p = b["plan"] as? [String: Any] {
             if let v = p["ways"] as? [String] { ways = v }
             if let v = p["waits"] as? [Double], v.count <= 30 { waits = v }
             if let v = p["steady"] as? Double { steady = v }
             if let v = p["linger"] as? Double { linger = min(v, 3600) }
-            if let v = p["silent"] as? Bool { silent = v }
+            if let v = p["silent"] as? Int { silent = v }
         }
         Stay.on = on && ways.contains("skip")
-        if on { watch() } else {
-            if awayAt != nil { note("off") }
-            watching = false
-            rest()
-        }
+        tell(frames)
+        if on { return start() }
+        if was, awayAt != nil { note("off") }
+        ticking = false
+        gapAt = nil
+        gapNo += 1
+        calm()
+    }
+
+    /// 画面を開き直した。前の画面の枠と頼みごとは白紙に戻す
+    func reset() {
+        frames = []
+        playing = false
+        set(["on": false])
     }
 
     /// いま ▶ を押す(次の動画が裏で始まらないときなど)
@@ -97,65 +120,79 @@ final class Keep: NSObject {
         return l
     }
 
+    /// 枠の台本に、その場で流し直してよいかを先に伝えておく(止められてから聞きに来たのでは間に合わない)
+    private func tell(_ to: [WKFrameInfo]) {
+        let v = on && ways.contains("page") ? 1 : 0
+        for f in to {
+            web?.evaluateJavaScript("window.__mn?__mn.arm(\(v)):0", in: f, in: Keep.world) { [weak self] r in
+                if case .failure(let e) = r { self?.drop(f, e) }
+            }
+        }
+    }
+
     // MARK: 裏に回る・戻る
 
     @objc private func leaving() {
-        if on, silent { hushOn() }
+        guard on else { return }
+        begin() // 裏に回った直後に眠らされないように、先に時間をもらっておく
+        if silent >= 2 { hushOn() }
     }
 
     @objc private func away() {
         guard awayAt == nil else { return }
         turn += 1
         awayAt = Date()
+        base = Date()
         settled = false
         playingSince = nil
-        lastPlay = Date()
         presses = 0
+        gapAt = nil
         quiet = !playing && Date().timeIntervalSince(pausedAt) > 0.5
         if log.count > 400 { log.removeFirst(log.count - 400) }
-        note("away", [Int(Date().timeIntervalSince1970), on ? 1 : 0, quiet ? 1 : 0, Stay.skipped, UIApplication.shared.isProtectedDataAvailable ? 0 : 1])
+        note("away", [Int(Date().timeIntervalSince1970), on ? 1 : 0, quiet ? 1 : 0, silent, UIApplication.shared.isProtectedDataAvailable ? 0 : 1])
         guard on else { return }
+        begin()
         if ways.contains("fg") { wake() }
         let t = turn
         for w in waits { after(w) { [weak self] in if self?.turn == t { self?.check("t") } } }
-        watch()
-    }
-
-    /// 裏での見回りを始める(眠らされないようにしてから)
-    private func watch() {
-        guard on, awayAt != nil, !watching else { return }
-        watching = true
-        lastPlay = Date()
-        rest(task: true)
-        task = UIApplication.shared.beginBackgroundTask(withName: "keep") { [weak self] in
-            self?.note("expire")
-            self?.rest(task: true)
-        }
-        if silent { hushOn() }
-        tick(turn)
+        if !playing { gap(near: false) } // 次の動画を読み込んでいる途中で裏に回った
+        start()
     }
 
     @objc private func back() {
         guard awayAt != nil else { return }
-        note("back")
+        note("back", [playing ? 1 : 0])
         turn += 1
-        watching = false
+        gapNo += 1
+        ticking = false
         awayAt = nil
+        gapAt = nil
+        backAt = Date()
         save(force: true)
-        after(1) { [weak self] in if self?.awayAt == nil { self?.rest() } }
+        after(1) { [weak self] in if self?.awayAt == nil { self?.calm(all: true) } }
     }
 
-    @objc private func active() {
-        if awayAt == nil { after(1) { [weak self] in if self?.awayAt == nil, UIApplication.shared.applicationState == .active { self?.rest() } } }
+    @objc private func active() { // 裏には回らず、通知やコントロールセンターを見ただけのとき
+        after(1) { [weak self] in
+            if self?.awayAt == nil, UIApplication.shared.applicationState == .active { self?.calm(all: true) }
+        }
     }
 
     @objc private func locked() { if awayAt != nil { note("lock") } }
 
-    @objc private func sound(_ n: Notification) {
-        if awayAt != nil { note("int", [n.userInfo?[AVAudioSessionInterruptionTypeKey] as? Int ?? -1]) }
+    private func sound(_ kind: UInt?, _ why: UInt?) {
+        guard awayAt != nil else { return }
+        if let kind {
+            note("int", [Int(kind)])
+            if kind == AVAudioSession.InterruptionType.ended.rawValue, gapAt != nil { hush?.play() }
+        }
+        if why == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+            settled = true // イヤホンが外れて止まったのは、そのままにする
+            note("out")
+        }
     }
 
-    // MARK: 流れているかを見て、止まっていたら押す
+    // MARK: 流れているかを見て、止まっていたら押す(2段目)
 
     private func check(_ why: String) {
         ask { [weak self] s in
@@ -186,13 +223,11 @@ final class Keep: NSObject {
     }
 
     private func look(_ s: State) {
+        if s.paused { playingSince = nil; return }
         let now = Date()
-        if s.paused { playingSince = nil } else {
-            lastPlay = now
-            quiet = false
-            if playingSince == nil { playingSince = now }
-            if let p = playingSince, now.timeIntervalSince(p) >= steady { settled = true }
-        }
+        quiet = false
+        if playingSince == nil { playingSince = now }
+        if let p = playingSince, now.timeIntervalSince(p) >= steady { settled = true }
     }
 
     private func press(_ why: String) {
@@ -211,7 +246,7 @@ final class Keep: NSObject {
         }
     }
 
-    /// 別の押し方: WebKit に「いま鳴っているもの」を流させる(iOS 18 から)
+    /// 控えのやり方: WebKit に「いま鳴っているもの」を流させる(iOS 18 から)
     private func pressNow(_ why: String) {
         let s = NSSelectorFromString("_playPredominantOrNowPlayingMediaSession:")
         guard let web, let m = class_getInstanceMethod(type(of: web), s) else { return note("now", [why, "なし"]) }
@@ -222,7 +257,7 @@ final class Keep: NSObject {
         unsafeBitCast(method_getImplementation(m), to: F.self)(web, s, cb)
     }
 
-    /// 別のやり方: 裏に回った直後に、中断だけを解いてもらう
+    /// 控えのやり方: 裏に回った直後に、中断だけを解いてもらう
     private func wake() {
         let s = NSSelectorFromString("_applicationWillEnterForeground")
         guard let v = web?.scrollView.subviews.first(where: { NSStringFromClass(type(of: $0)) == "WKContentView" }), v.responds(to: s) else { return note("wake", ["なし"]) }
@@ -235,37 +270,90 @@ final class Keep: NSObject {
         if (e as? WKError)?.code == .javaScriptInvalidFrameTarget { frames.removeAll { $0 === f } }
     }
 
-    // 裏にいるあいだ、様子を見つづける(様子を聞くこと自体が、ウェブの側を起こしておく働きもする)
-    private func tick(_ t: Int) {
-        guard t == turn, watching, let a = awayAt else { return }
-        let dt = Date().timeIntervalSince(a)
-        let few = dt < 20 || Int(dt / 5) % 12 == 0 // はじめの20秒は毎回、あとは1分おきに残す
-        ask { [weak self] s in
-            guard let self, self.turn == t else { return }
-            let was = self.playingSince != nil
-            self.look(s)
-            if few || was == s.paused { self.note("st", s.raw + [self.audible, UIApplication.shared.applicationState.rawValue, self.left]) }
-        }
-        if Date().timeIntervalSince(lastPlay) > linger {
-            note("rest")
-            watching = false
-            rest()
-            return
-        }
-        after(dt < 20 ? 1 : 5) { [weak self] in self?.tick(t) }
+    // 裏にいるあいだ、様子を見つづける
+    private func start() {
+        guard on, awayAt != nil, !ticking else { return }
+        ticking = true
+        beat += 1
+        tick(beat)
     }
 
-    // MARK: 眠らされないようにする
+    private func tick(_ b: Int) {
+        guard b == beat, ticking, on, let a = awayAt else { return }
+        let dt = Date().timeIntervalSince(a)
+        ask { [weak self] s in
+            guard let self, self.beat == b, self.awayAt != nil else { return }
+            let was = self.playingSince != nil
+            self.look(s)
+            // はじめの20秒は毎回、あとは変わったときと1分おきに残す
+            guard dt < 20 || was == s.paused || Date().timeIntervalSince(self.noted) > 60 else { return }
+            self.noted = Date()
+            self.note("st", s.raw + [self.audible, self.left, self.hush == nil ? 0 : 1])
+        }
+        if settled, gapAt == nil, dt > 10 { end() } // 落ち着いたら、もらった時間は返す
+        if let g = gapAt, Date().timeIntervalSince(g) > linger { // 長く止めたままなら、あきらめて眠る
+            note("rest")
+            ticking = false
+            gapAt = nil
+            gapNo += 1
+            calm()
+            return
+        }
+        hold()
+        after(dt < 20 ? 1 : 5) { [weak self] in self?.tick(b) }
+    }
 
-    private func rest(task only: Bool = false) {
-        if task != .invalid {
-            UIApplication.shared.endBackgroundTask(task)
-            task = .invalid
+    // MARK: 眠らされないようにする(3段目)
+
+    /// 裏で音が途切れた(止めた・次の動画を読み込み中)、またはもうすぐ途切れる(near)
+    private func gap(near: Bool) {
+        guard on, awayAt != nil else { return }
+        begin()
+        gapNo += 1
+        let g = gapNo
+        if gapAt == nil { gapAt = Date() }
+        after(near ? 0 : 1) { [weak self] in
+            guard let self, self.gapNo == g, self.awayAt != nil, near || !self.playing else { return }
+            if self.silent > 0 { self.hushOn() }
+            self.hold()
         }
-        if !only, let h = hush {
-            h.stop()
-            hush = nil
+    }
+
+    /// また流れ出した
+    private func flow() {
+        guard awayAt != nil else { return }
+        gapNo += 1
+        let g = gapNo
+        start() // 長く止めたあとに、ロック画面の ▶ で流し始めたとき
+        after(3) { [weak self] in
+            guard let self, self.gapNo == g else { return }
+            self.gapAt = nil
+            self.calm()
         }
+    }
+
+    private func begin() {
+        guard task == .invalid else { return }
+        task = UIApplication.shared.beginBackgroundTask(withName: "keep") { [weak self] in
+            self?.note("expire")
+            self?.end()
+        }
+    }
+
+    private func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
+    }
+
+    private func calm(all: Bool = false) {
+        end()
+        if !all, silent >= 2, on, awayAt != nil { return }
+        hush?.stop()
+        hush = nil
+        guard all, lit else { return }
+        lit = false
+        DispatchQueue.global().async { try? AVAudioSession.sharedInstance().setActive(false) }
     }
 
     /// 無音の音を流す。ほかの音とまざる扱いなので、動画の音・ロック画面の表示・ほかのアプリの音には影響しない
@@ -275,11 +363,25 @@ final class Keep: NSObject {
         do {
             try s.setCategory(.playback, options: [.mixWithOthers])
             try s.setActive(true)
+            lit = true
             let p = try AVAudioPlayer(data: Keep.silence)
             p.numberOfLoops = -1
-            p.play()
+            let ok = p.play()
             hush = p
+            note("hush", [ok ? 1 : 0])
         } catch { note("hush", [(error as NSError).code]) }
+    }
+
+    /// 止めているあいだも、枠の中身を起こしておく。
+    /// 返事のまだ来ない頼みごとを1つ預けておくと、そのあいだ WebKit は中身を眠らせない(ロック画面の ▶ がすぐ届く)
+    private func hold() {
+        guard !holding, hush != nil, !playing, awayAt != nil, let web, let f = frames.last else { return }
+        holding = true
+        web.callAsyncJavaScript("await new Promise((r) => setTimeout(r, 15000)); return 1", in: f, in: Keep.world) { [weak self] r in
+            guard let self else { return }
+            self.holding = false
+            if case .success = r { self.hold() }
+        }
     }
 
     /// 1秒の無音(WAV)
@@ -299,8 +401,7 @@ final class Keep: NSObject {
     private var left: Int { let t = UIApplication.shared.backgroundTimeRemaining; return t > 9999 ? -1 : Int(t) }
 
     private func note(_ k: String, _ v: [Any] = []) {
-        let ms = awayAt.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
-        log.append(([ms, k] as [Any]) + v)
+        log.append(([Int(Date().timeIntervalSince(base) * 1000), k] as [Any]) + v)
         save()
         #if SELFTEST
         BgTest.write(log)
@@ -320,7 +421,7 @@ final class Keep: NSObject {
 
     private func after(_ s: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
 
-    // MARK: 枠の中に置く小さな台本(様子を見る・押す、だけ。ほかの画面からは見えない場所で動く)
+    // MARK: 枠の中に置く小さな台本(ほかの画面からは見えない場所で動く)
 
     #if SELFTEST
     private static let hosts = "h===''||h==='youtube.com'||h.endsWith('.youtube.com')"
@@ -328,27 +429,86 @@ final class Keep: NSObject {
     private static let hosts = "h==='youtube.com'||h.endsWith('.youtube.com')"
     #endif
 
+    /// 「端末が止めた」と「本人が止めた」の見分け方:
+    ///  端末が止めるのは、見える・隠れるが切り替わる前後だけ。その前後でも、枠に触った・まなびの画面が「止めて」と頼んだ直後なら本人
     static let script = """
     (() => {
       const h = location.hostname;
       if (window === window.top || !(\(hosts))) return;
-      const say = (m) => { try { webkit.messageHandlers.mnFrame.postMessage(m); } catch {} };
+      const say = (k, s) => { try { webkit.messageHandlers.mnFrame.postMessage({ k, st: s }); } catch {} };
       const v = () => { const a = [...document.querySelectorAll('video')]; return a.find((x) => !x.paused) || a.find((x) => x.currentSrc) || a[0]; };
       const st = () => { const x = v(); return x ? [x.paused ? 1 : 0, Math.round(x.currentTime * 10) / 10, x.readyState, document.hidden ? 1 : 0, x.ended ? 1 : 0, x.playbackRate] : []; };
+      let on = 0; // その場で流し直してよい(アプリが先に伝えてくる)
+      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた、の時刻
+      let tries = 0, rest = false, near = false; // rest: 裏で本人が止めた
+
+      const touch = () => { hit = Date.now(); };
+      for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(k, touch, true);
+      window.addEventListener('message', (e) => { if (typeof e.data === 'string' && /"(play|pause|stop|cue|load)Video/.test(e.data)) touch(); }, true);
+      const mine = (t) => (hit > went && t - hit < 700) || t - held < 1500; // 触った(頼んだ)直後に止まった
+
+      const again = (x, why) => {
+        if (!on || !x || !x.paused || x.ended || tries >= 4) return;
+        tries += 1;
+        x.play().then(() => say('ok', st()), (e) => say('no', [String((e && e.name) || e).slice(0, 40)]));
+        say('again', [why, tries]);
+      };
+      const hear = (k, f) => document.addEventListener(k, (e) => { if (e.target instanceof HTMLMediaElement) f(e.target, Date.now()); }, true);
+
+      hear('pause', (x, t) => {
+        if (on && !x.ended) {
+          if (mine(t)) { if (document.hidden) rest = true; }
+          else if (document.hidden) { if (t - hid < 1500) again(x, 'h'); else rest = true; }
+          else if (t - seen < 2000) again(x, 's'); // 戻った直後に、もう1回止められることがある
+          else early = t; // まだ見えている。このあとすぐ隠れたら、端末が止めた分
+        }
+        say('pause', st());
+      });
+      hear('playing', (x, t) => {
+        went = t;
+        early = 0;
+        near = false;
+        if (document.hidden) setTimeout(() => { if (document.hidden && !x.paused) rest = false; }, 1000);
+        say('playing', st());
+      });
+      hear('ended', () => say('ended', st()));
+      hear('timeupdate', (x) => { // もうすぐ終わる(次の動画に替わるあいだに眠らされないよう、先に知らせる)
+        if (!on || !document.hidden) return;
+        const left = (x.duration - x.currentTime) / (x.playbackRate || 1);
+        if (left < 12 && !near) { near = true; say('near', st()); } else if (left > 20) near = false;
+      });
+
+      // 裏で止めたまま戻ってきたら、止めたままにする(WebKit は「裏に回る前は流れていた」と覚えていて、戻ると流し直す)
+      const stay = (x) => { held = Date.now(); x.pause(); say('stay', st()); };
+      hear('play', (x, t) => { if (rest && !document.hidden && t - seen < 1500 && t - hit > 1500) stay(x); else went = t; });
+      document.addEventListener('visibilitychange', () => {
+        const t = Date.now(), x = v();
+        tries = 0;
+        if (document.hidden) {
+          hid = t;
+          if (t - early < 800) again(x, 'w');
+          early = 0;
+        } else {
+          seen = t;
+          if (rest && x && !x.paused && t - hit > 1500) stay(x);
+          setTimeout(() => { if (!document.hidden) rest = false; }, 1500);
+        }
+        say(document.hidden ? 'hidden' : 'shown', st());
+      }, true);
+
       window.__mn = {
         st,
+        arm(o) { on = o; return 1; },
         play() {
           const x = v();
           if (!x) return 'none';
           if (x.ended) return 'ended';
           if (!x.paused) return 'playing';
-          x.play().then(() => say({ k: 'ok', st: st() }), (e) => say({ k: 'no', st: [String(e && e.name || e).slice(0, 40)] }));
+          x.play().then(() => say('ok', st()), (e) => say('no', [String((e && e.name) || e).slice(0, 40)]));
           return 'pressed';
         },
       };
-      for (const k of ['pause', 'playing', 'ended']) document.addEventListener(k, (e) => { if (e.target instanceof HTMLMediaElement) say({ k, st: st() }); }, true);
-      document.addEventListener('visibilitychange', () => say({ k: document.hidden ? 'hidden' : 'shown', st: st() }), true);
-      say({ k: 'here' });
+      say('here');
     })();
     """
 
@@ -361,21 +521,25 @@ final class Keep: NSObject {
 extension Keep: WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard !m.frameInfo.isMainFrame, let b = m.body as? [String: Any], let k = b["k"] as? String else { return }
-        if k == "playing" { playing = true }
-        if k == "pause" || k == "ended" {
-            if playing { pausedAt = Date() }
-            playing = false
-        }
-        if k == "here" {
+        switch k {
+        case "here":
             frames.append(m.frameInfo)
             if frames.count > 3 { frames.removeFirst() }
-            return
+            return tell([m.frameInfo])
+        case "playing":
+            playing = true
+            flow()
+        case "pause", "ended":
+            if playing { pausedAt = Date() }
+            playing = false
+            gap(near: false)
+        case "near": gap(near: true)
+        default: break
         }
-        guard awayAt != nil else { return }
+        guard awayAt != nil || Date().timeIntervalSince(backAt) < 5 else { return }
         note(k, b["st"] as? [Any] ?? [])
-        if k == "playing" { watch() } // 長く止めたあとに、ロック画面の ▶ で流し始めたとき
-        // 止められた知らせが来たら、見回りを待たずにすぐ押す
-        if k == "pause", on, !settled, ways.contains("js") || ways.contains("now") { check("p") }
+        // 止められた・流し直しを断られた知らせが来たら、見回りを待たずにすぐ見る
+        if k == "pause" || k == "no", awayAt != nil, on, !settled { check(k) }
     }
 }
 
@@ -389,11 +553,10 @@ enum Priv {
     }
 }
 
-/// 別のやり方: 「裏に回った」の知らせを、そもそもウェブの側に伝えない(試すためのもの。ふだんは使わない)
+/// 控えのやり方: 「裏に回った」の知らせを、そもそもウェブの側に伝えない(ふだんは使わない)
 @MainActor
 enum Stay {
     static var on = false { didSet { if on { _ = ready } } }
-    static var skipped = 0
 
     private static let ready: Bool = {
         let s = NSSelectorFromString("_applicationDidEnterBackground")
@@ -401,11 +564,7 @@ enum Stay {
         typealias F = @convention(c) (AnyObject, Selector) -> Void
         let orig = unsafeBitCast(method_getImplementation(m), to: F.self)
         let block: @convention(block) (AnyObject) -> Void = { me in
-            let skip = MainActor.assumeIsolated { () -> Bool in
-                if Stay.on { Stay.skipped += 1 }
-                return Stay.on
-            }
-            if !skip { orig(me, s) }
+            if !MainActor.assumeIsolated({ Stay.on }) { orig(me, s) }
         }
         method_setImplementation(m, imp_implementationWithBlock(block))
         return true

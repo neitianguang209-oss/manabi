@@ -13,7 +13,7 @@ import { waysOf, withMemo } from './setup.js';
 import { spanOf } from './player.js';
 import { TopicTabs, inTopic, liveTopic } from './topic.js';
 import { Mascot } from './art.js';
-import { useAwake } from './native.js';
+import { useAwake, useBarColor } from './native.js';
 
 // 参考書を「何ページ目から」始めたか。前回の続きと違うところから始めたときだけ覚える(記録したら消す)
 const FROM = 'manabi:from';
@@ -131,12 +131,7 @@ function useVeil(on) {
     document.addEventListener('visibilitychange', f);
     return () => document.removeEventListener('visibilitychange', f);
   }, []);
-  useEffect(() => {
-    if (!dark) return undefined;
-    const metas = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
-    metas.forEach(([m]) => { m.content = '#000000'; });
-    return () => metas.forEach(([m, c]) => { m.content = c; });
-  }, [dark]);
+  useBarColor(dark, '#000000');
   const wake = () => { at.current = Date.now() + 20000; setDark(false); };
   return { dark, wake };
 }

@@ -3,13 +3,21 @@ import UIKit
 import WebKit
 
 /// クラウドの iPhone シミュレーターで「裏に回しても・画面を切っても流れつづけるか」を測る部品(本番のアプリには入らない)。
-/// 試す中身は名前で決まる: 動画の出どころ-やり方-裏への回し方(例 hls-js-home / yt-js-lock)。
-/// やり方: none=何もしない / js・now・fg・skip=Keep.swift のやり方 / web=画面の台本だけで押し直す / next=js で、裏にいるあいだに次の動画へ進む
+/// 動画は Apple の見本(YouTube は、クラウドからだと断られて流れない)。試す中身は名前で決まる: hls-やり方-裏への回し方(例 hls-all-lock)。
+/// やり方: none=何もしない / page・js・now・fg・skip=Keep.swift のやり方を1つだけ / all=本番と同じ / always=無音の音をずっと
+///  next=裏で次の動画へ進む / stop=裏で止めて、止めたまま戻る / again=裏で止めて31秒おいて流す / nap=again を無音の音なしで / card=ロック画面の ❚❚ と ▶ を押す
 @MainActor
 enum BgTest {
-    static let name = ProcessInfo.processInfo.environment["MN_CASE"] ?? "hls-js-home"
+    static let name = ProcessInfo.processInfo.environment["MN_CASE"] ?? "hls-all-home"
     private static let part = name.split(separator: "-").map(String.init)
     private static let relay = Relay()
+
+    /// 本番と同じ作戦(src/native.js の PLAN)
+    private static let plan = "{ways:['page','js'],steady:1.5,linger:1200,silent:1}"
+    private static let plans = [
+        "none": "null", "page": "{ways:['page'],silent:0}", "js": "{ways:['js'],silent:0}", "nap": "{ways:['page','js'],silent:0}",
+        "always": "{ways:['page','js'],silent:2}", "now": "{ways:['now'],silent:0}", "fg": "{ways:['fg'],silent:0}", "skip": "{ways:['skip'],silent:0}",
+    ]
 
     static let label: UILabel = {
         let l = UILabel(frame: CGRect(x: 20, y: 70, width: 300, height: 30))
@@ -32,12 +40,12 @@ enum BgTest {
         try? JSONSerialization.data(withJSONObject: o).write(to: d)
     }
 
-    /// だれが動画を止めた・流したか(台本からの呼び出し)を記録する
+    /// だれが動画を止めた・流したか(画面の台本からの呼び出し)を記録する
     static func prepare(_ c: WKUserContentController) {
         guard html != nil else { return }
         let js = """
         (() => {
-          const say = (k) => { try { webkit.messageHandlers.t.postMessage(['js-' + k, document.hidden ? 1 : 0, (new Error().stack || '').split('\\n').slice(1, 4).map((x) => x.replace(/https?:[^ ]*\\//, '').slice(0, 50)).join(' | ')]); } catch {} };
+          const say = (k) => { try { webkit.messageHandlers.t.postMessage(['js-' + k, document.hidden ? 1 : 0]); } catch {} };
           for (const k of ['play', 'pause']) {
             const o = HTMLMediaElement.prototype[k];
             HTMLMediaElement.prototype[k] = function () { say(k); return o.apply(this, arguments); };
@@ -50,52 +58,47 @@ enum BgTest {
 
     static var html: String? {
         guard CommandLine.arguments.contains("-bgtest"), part.count >= 3 else { return nil }
-        let hls = "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8"
+        let way = part[1]
         return """
-        <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"></head>
+        <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
         <body style="margin:0;background:#f8f7f2"><div style="height:120px"></div><div id="p"></div>
         <script>
-        const SRC = '\(part[0])', WAY = '\(part[1])', HLS = '\(hls)';
+        const WAY = '\(way)', PLAN = \(plans[way] ?? plan), HLS = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8';
         const mn = (m) => { try { webkit.messageHandlers.mn.postMessage(m).catch(() => {}); } catch {} };
         const tell = (...v) => mn({ t: 'test', v });
-        let ready = false, press = () => {}, pos = () => -1, next = () => {};
-        const go = () => {
-          if (ready) return;
-          ready = true;
-          mn({ t: 'keep', on: WAY !== 'none' && WAY !== 'web', plan: { ways: [WAY === 'next' ? 'js' : WAY] } });
-          tell('ready');
-          setInterval(() => tell('pos', Math.round(pos() * 10) / 10, document.hidden ? 1 : 0), 2000);
+        const at = (ms, f) => setTimeout(f, ms);
+        const f = document.createElement('iframe');
+        f.allow = 'autoplay; picture-in-picture';
+        f.style = 'width:100%;height:240px;border:0';
+        f.srcdoc = `<body style="margin:0"><video playsinline controls autoplay src="${HLS}" style="width:100%"></video>`;
+        f.onload = () => {
+          const v = f.contentDocument.querySelector('video');
+          const press = (k) => v.play().then(() => tell(k + '-ok'), (e) => tell(k + '-no', e.name));
+          const halt = () => { tell('stop'); v.pause(); };
+          let ready = false;
+          const go = () => {
+            if (ready) return;
+            ready = true;
+            mn(PLAN ? { t: 'keep', on: true, plan: PLAN } : { t: 'keep', on: false });
+            tell('ready');
+            setInterval(() => tell('pos', Math.round(v.currentTime * 10) / 10, v.paused ? 1 : 0, document.hidden ? 1 : 0), 2000);
+          };
+          document.addEventListener('visibilitychange', () => {
+            tell(document.hidden ? 'HIDDEN' : 'SHOWN', v.paused ? 1 : 0);
+            if (!document.hidden) { [300, 1000, 3000].forEach((ms) => at(ms, () => tell('after', ms, v.paused ? 1 : 0, Math.round(v.currentTime * 10) / 10))); return; }
+            if (WAY === 'next') {
+              at(5000, () => { tell('seek'); v.currentTime = v.duration - 14; });
+              v.addEventListener('ended', () => { tell('next'); v.src = HLS + '?2'; press('next'); }, { once: true });
+            }
+            if (WAY === 'stop') at(6000, halt);
+            if (WAY === 'again' || WAY === 'nap') { at(5000, halt); at(36000, () => { tell('again'); press('again'); }); }
+          });
+          v.addEventListener('playing', () => at(2000, go));
+          v.addEventListener('error', () => tell('error', v.error?.code));
+          press('start');
+          if (!v.paused && v.readyState > 2) at(2000, go);
         };
-        if (WAY === 'next') document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(next, 6000); });
-        const nudge = (on) => setTimeout(() => { if (!on()) { tell('nudge'); mn({ t: 'play' }); } }, 2500);
-        if (WAY === 'web') document.addEventListener('visibilitychange', () => { if (document.hidden) [0, 250, 800, 2000].forEach((ms) => setTimeout(() => { tell('web', ms); press(); }, ms)); });
-        if (SRC === 'yt') {
-          let p;
-          window.onYouTubeIframeAPIReady = () => {
-            p = new YT.Player('p', { host: 'https://www.youtube.com', width: '100%', height: '230', videoId: 'M7lc1UVf-VE', playerVars: { playsinline: 1, rel: 0, autoplay: 0, origin: location.origin }, events: {
-              onReady: () => { press = () => p.playVideo(); pos = () => p.getCurrentTime(); next = () => { tell('next'); p.seekTo(p.getDuration() - 3, true); }; p.setPlaybackRate(1.5); p.playVideo(); setTimeout(() => { if (!ready) { tell('error', 'slow', p.getPlayerState()); } }, 25000); },
-              onStateChange: (e) => { tell('state', e.data); if (e.data === 0 && WAY === 'next') { p.loadVideoById({ videoId: 'aqz-KE-bpKQ', startSeconds: 0 }); nudge(() => p.getPlayerState() === 1); } if (e.data === 1) setTimeout(() => { if (p.getPlayerState() !== 1) return; tell('able', String(p.getVideoData()?.backgroundable)); go(); }, 2500); },
-              onError: (e) => tell('error', e.data),
-            } });
-          };
-          const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => tell('error', 'api'); document.head.appendChild(s);
-        } else {
-          const f = document.createElement('iframe');
-          f.allow = 'autoplay; picture-in-picture';
-          f.style = 'width:100%;height:240px;border:0';
-          f.srcdoc = `<body style="margin:0"><video playsinline controls autoplay src="${HLS}" style="width:100%"></video>`;
-          f.onload = () => {
-            const v = f.contentDocument.querySelector('video');
-            press = () => v.play().catch((e) => tell('web-no', e.name));
-            pos = () => v.currentTime;
-            next = () => { tell('next'); v.src = HLS + '?2'; v.play().then(() => tell('next-ok'), (e) => tell('next-no', e.name)); nudge(() => !v.paused); };
-            v.addEventListener('playing', () => setTimeout(go, 2000));
-            v.addEventListener('error', () => tell('error', v.error?.code));
-            v.play().catch((e) => tell('start-no', e.name));
-            if (!v.paused && v.readyState > 2) setTimeout(go, 2000);
-          };
-          document.getElementById('p').replaceWith(f);
-        }
+        document.getElementById('p').replaceWith(f);
         </script></body></html>
         """
     }

@@ -23,11 +23,10 @@ final class WebController: UIViewController {
         c.userContentController.addUserScript(WKUserScript(source: mark, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "mn")
 
-        web = WKWebView(frame: view.bounds, configuration: c)
+        web = WKWebView(frame: .zero, configuration: c)
         keep = Keep(web: web)
         keep.attach(to: c.userContentController)
-        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        web.scrollView.contentInsetAdjustmentBehavior = .never // 余白は web 版の側で取っている
+        web.scrollView.contentInsetAdjustmentBehavior = .never // 下の余白は web 版の側で取っている
         web.allowsBackForwardNavigationGestures = true
         web.allowsLinkPreview = false
         web.isOpaque = false
@@ -38,13 +37,20 @@ final class WebController: UIViewController {
         if #available(iOS 16.4, *) { web.isInspectable = true }
         BgTest.prepare(c.userContentController)
         #endif
+        // 上は時計の下から、横向きのときの左右はカメラの穴をよけた所から(まわりは tint で画面と同じ色にする)。下は端まで
+        web.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(web)
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            web.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
         makeFailed()
 
-        // 時計や電池の色を、画面の明るさに合わせる
-        watch.append(web.observe(\.underPageBackgroundColor, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.tint() }
-        })
+        // 時計の行の地の色と、時計や電池の字の色を、いまの画面に合わせる
+        watch.append(web.observe(\.themeColor) { [weak self] _, _ in DispatchQueue.main.async { self?.tint() } })
+        watch.append(web.observe(\.underPageBackgroundColor) { [weak self] _, _ in DispatchQueue.main.async { self?.tint() } })
         NotificationCenter.default.addObserver(self, selector: #selector(back), name: UIApplication.didBecomeActiveNotification, object: nil)
         load()
     }
@@ -62,7 +68,7 @@ final class WebController: UIViewController {
     }
 
     private func tint() {
-        guard web.url != nil, let bg = web.underPageBackgroundColor else { return }
+        guard web.url != nil, let bg = web.themeColor ?? web.underPageBackgroundColor else { return }
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         guard bg.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0.5 else { return }
         light = 0.299 * r + 0.587 * g + 0.114 * b < 0.5
@@ -182,7 +188,7 @@ extension WebController: WKNavigationDelegate {
 
     func webView(_ w: WKWebView, didCommit n: WKNavigation!) { // 開き直したら、前の画面の頼みごとは白紙に戻す
         UIApplication.shared.isIdleTimerDisabled = false
-        keep.set(["on": false])
+        keep.reset()
     }
 
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { tint() }
