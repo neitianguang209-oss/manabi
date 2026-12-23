@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { html, lsJson, lsSet, today } from './core.js';
 import { Icon } from './icons.js';
 import * as store from './store.js';
-import { lane, shortTitle, mmss, colorOf, withT, labelOf } from './logic.js';
+import { lane, shortTitle, mmss, colorOf, withT, labelOf, estMinutes, roundMin, playsOf } from './logic.js';
 import { Code, ItemList } from './items.js';
 import { MODE, startTrack, RunBtns, runningList } from './parts.js';
 import { normaOf } from './plan.js';
@@ -150,6 +150,12 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const [done, setDone] = useState(false); // いまの本を最後まで見たか
   const [allDone, setAllDone] = useState(false);
   const [rate, setRateS] = useState(speedOf(tr));
+  // くり返し(v19): ''=しない / one=この1本 / all=最後まで行ったら最初から。教材ごとに端末で覚える
+  const [loop, setLoopS] = useState(() => lsJson('manabi:loop', {})[tr.id] || '');
+  const setLoop = (v) => { setLoopS(v); lsSet('manabi:loop', JSON.stringify({ ...lsJson('manabi:loop', {}), [tr.id]: v })); };
+  const ends = useRef({}); // この画面で最後まで流した回数 {n: 回数}
+  const lap0 = useRef(pickN || from); // この周で流し始めた動画(飛ばした分を「見た」に入れない)
+  const [turns, setTurns] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [err, setErr] = useState('');
@@ -161,7 +167,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const wrap = useRef(null);
   const pRef = useRef(null);
   const r = useRef({});
-  Object.assign(r.current, { n, t, rate, done, tr, mode });
+  Object.assign(r.current, { n, t, rate, done, tr, mode, loop });
   const run = runningList(s).find((x) => x.key === tr.id);
   const running = !!run;
   const itemAt = (k) => items.find((x) => x.n === k) || items[k - 1];
@@ -170,7 +176,19 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   useEffect(() => { document.body.classList.add('noscroll'); return () => document.body.classList.remove('noscroll'); }, []);
 
   // 控えるのは、一度でも流したあとだけ(一覧を見て回っただけで「進んだ」にしない)
-  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done, ...p }); };
+  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, ...p }); };
+  // くり返した分(2回目から)を記録に足す。1回目は「ここまで見た」の記録で数える
+  const flushLoops = () => { let sum = 0; Object.entries(ends.current).forEach(([k, c]) => { if (c > 1) { sum += c - 1; store.replay(tr.id, Number(k), mode, c - 1).catch(() => toast({ text: 'くり返した回数を送れませんでした' })); } }); ends.current = {}; return sum; };
+  // 全部くり返すとき: この周を記録してから最初に戻る
+  const nextLap = async () => {
+    const now = store.getState().tracks.find((x) => x.id === tr.id) || tr, p = lane(now, mode), x = runningList(store.getState()).find((y) => y.key === tr.id);
+    const a = lap0.current;
+    const time = mode === 'listen' ? { minutes: roundMin(estMinutes(now, a, total, { startT: a === p.n ? p.t : 0, speed: r.current.rate })) || 0 } : { secs: x ? Math.min(86400, Math.max(1, Math.round(x.ms() / 1000))) : 0 };
+    try { const { r: v } = await store.bulkMove({ id: tr.id, mode, from: a, next_n: total + 1, ...time }); toast({ text: v.lap > 1 ? `${v.lap - 1}周目を記録しました。${v.lap}周目に入ります` : '最後まで記録しました。最初から流します' }); }
+    catch (e) { toast({ text: `この周を記録できませんでした(${e.message})` }); }
+    r.current.played = false; lap0.current = 1; clearPos(tr.id, mode);
+    if (r.current.alive) go(1); // 画面を閉じていたら流さない
+  };
 
   // プレーヤーを作る(作り直しは nonce を上げる)
   useEffect(() => {
@@ -212,8 +230,15 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
             } else if (code === 2) { setPlaying(false); remember(); }
             else if (code === 0) {
               setPlaying(false);
-              // 見終わった → 次の本へ
+              // 見終わった → 次の本へ(くり返しなら、もう一度か最初から)
               const k = r.current.n;
+              if (r.current.loop === 'one') {
+                ends.current[k] = (ends.current[k] || 0) + 1; setTurns(ends.current[k]);
+                try { p.seekTo(0, true); p.playVideo(); } catch { /* 無視 */ }
+                return;
+              }
+              if (ends.current[k]) ends.current[k] += 1;
+              if (r.current.loop === 'all' && k >= total) { flushLoops(); nextLap(); return; }
               if (k < total) {
                 const nx = itemAt(k + 1);
                 r.current.n = k + 1; r.current.t = 0; r.current.done = false;
@@ -267,13 +292,14 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   }, [ready, dur]);
 
   // 閉じるときも控える
-  useEffect(() => () => { remember(); }, []);
+  useEffect(() => { r.current.alive = true; return () => { r.current.alive = false; remember(); flushLoops(); }; }, []);
 
   const go = (k, tt = 0, play = true) => {
     if (k < 1 || k > total) return;
     const p = pRef.current;
     r.current.n = k; r.current.t = tt; r.current.done = false;
-    setN(k); setT(tt); setDone(false); setDur(0); setAllDone(false);
+    if (k < lap0.current) lap0.current = k;
+    setN(k); setT(tt); setDone(false); setDur(0); setAllDone(false); setTurns(ends.current[k] || 0);
     remember({ n: k, t: tt, done: false });
     if (!p) return;
     const v = vidOf(itemAt(k)?.url);
@@ -307,8 +333,12 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   };
   const finish = () => {
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
-    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done } : null;
+    const again = ends.current[r.current.n] > 0;
+    if (again && r.current.done && sec(r.current.t) > 30) ends.current[r.current.n] += 1; // 終わりぎわで止めた回も1回
+    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done || again } : null;
     remember();
+    const looped = flushLoops();
+    if (pos && looped) pos.looped = looped;
     open({ type: 'move', id: tr.id, mode, pos, end: running });
   };
   const outside = () => { try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
@@ -364,6 +394,11 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       <div class="pl-speed" role="group" aria-label="速さ"><span>速さ</span>
         ${SPEEDS.map((v) => html`<button key=${v} class=${rate === v ? 'on' : ''} aria-pressed=${rate === v} onClick=${() => setRate(v)}>${v}</button>`)}
       </div>
+
+      <div class="pl-loop" role="group" aria-label="くり返し"><span>くり返し</span>
+        ${[['', 'しない'], ['one', 'この1本'], ...(total > 1 ? [['all', '全部']] : [])].map(([k, l]) => html`<button key=${k} class=${loop === k ? 'on' : ''} aria-pressed=${loop === k} onClick=${() => setLoop(k)}>${l}</button>`)}
+      </div>
+      ${(turns > 0 || playsOf(tr, n) > 0) && html`<p class="pl-turn num">${[turns ? `いま ${turns}回見終わり` : '', playsOf(tr, n) ? `これまで ${playsOf(tr, n)}回` : ''].filter(Boolean).join(' ・ ')}</p>`}
 
       <form class="pl-memo" onSubmit=${(e) => { e.preventDefault(); addMemo(); }}>
         <input value=${memo} onInput=${(e) => setMemo(e.target.value)} placeholder="ひとこと(なくてよい)" maxlength="100" aria-label="メモ" />

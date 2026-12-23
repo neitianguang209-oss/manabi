@@ -132,6 +132,9 @@ function Name({ s, tr, onSwitch }) {
   return html`<p class="rec-name"><span class="swatch" style=${{ background: colorOf(s, tr.subject_id) }}></span><b class="grow">${tr.name}</b><button class="link" onClick=${onSwitch}>ほかの教材</button></p>`;
 }
 
+// 同じ動画をくり返した回数(v19)。触らなければ1回
+export const RepsPick = ({ value, onChange, label }) => html`<div class="reps"><span>${label}<small>くり返したときだけ</small></span><button type="button" class="step" disabled=${value <= 1} onClick=${() => onChange(value - 1)} aria-label="1回へらす">−</button><b class="num">${value}回</b><button type="button" class="step" disabled=${value >= 99} onClick=${() => onChange(value + 1)} aria-label="1回ふやす">＋</button></div>`;
+
 function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, open }) {
   const items = tr.items, total = items.length;
   const [m, setM] = useState(mode || tr.started_mode || 'focus');
@@ -146,6 +149,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
   const [startPick, setStartPick] = useState(false); // 一覧で見始めを選んでいるとき
   const [note, setNote] = useState('');
   const [memo, setMemo] = useState({ n: 0, time: '', text: '' });
+  const [reps, setReps] = useState(1); // 同じ範囲をくり返した回数(v19)
   const [busy, setBusy] = useState(false);
   const st = lane(tr, m);
   const base = st.finished ? total + 1 : Math.min(st.n || 1, total);
@@ -155,7 +159,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
   const speed = speedOf(tr);
   // 集中は測った時間(秒まで)だけ。ながらは時間を測らない・聞かない。ふりかえり用に、動画の長さからの目安(分)だけ残す
   const auto = m === 'focus' && day === today() ? measured(tr, m, at) : 0;
-  const est = m === 'listen' ? roundMin(estMinutes(tr, from, to, { startT, endT: mid ? sec || long / 2 : null, speed })) : null;
+  const times = mid ? 1 : reps;
+  const est = m === 'listen' ? roundMin((estMinutes(tr, from, to, { startT, endT: mid ? sec || long / 2 : null, speed }) || 0) * times || null) : null;
   const time = m === 'listen' ? { minutes: est ?? 0 } : { secs: noTime ? 0 : min ?? auto };
   const lap = lapOf(tr, m);
   const n = mid ? to : to + 1; // 次はここ
@@ -172,14 +177,14 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     if (!review && !mid && k === after) return '次回ここから';
     return k < base ? (m === 'listen' ? '聞いた' : '見た') : '';
   };
-  const clear = () => { setMid(false); setMidSec(0); setMin(null); };
+  const clear = () => { setMid(false); setMidSec(0); setMin(null); setReps(1); };
   const setMode = (k) => { const x = firstGuess(tr, k, null, at); setM(k); setG(x); clear(); setMid(!!x.mid); setMidSec(parseTime(x.mid) || 0); setStartPick(false); };
   const setTo = (k) => { setG({ from: Math.min(from, k), to: Math.max(1, Math.min(total, k)), why: '' }); clear(); };
   const choose = (k) => {
     if (!startPick) { setTo(k); return; }
     setG({ from: k, to: Math.max(k, to), why: '' }); clear(); setStartPick(false);
   };
-  const what = mid ? `${count > 1 ? `${spanText(tr, from, to - 1)}と、` : ''}${label(to)}の${sec ? `${mmss(sec)}まで` : '途中まで'}` : spanText(tr, from, to);
+  const what = mid ? `${count > 1 ? `${spanText(tr, from, to - 1)}と、` : ''}${label(to)}の${sec ? `${mmss(sec)}まで` : '途中まで'}` : `${spanText(tr, from, to)}${reps > 1 ? `を${reps}回ぶん` : ''}`;
   const save = async () => {
     const hasMemo = memo.text.trim() || memo.time.trim();
     const ms = hasMemo ? parseTime(memo.time) : null;
@@ -187,14 +192,14 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     if (mid && long && sec > long) { toast({ text: `止めた位置が動画の長さ(${mmss(long)})を超えています` }); return; }
     setBusy(true);
     try {
-      const mv = await store.bulkMove({ id: tr.id, mode: m, from, next_n: n, ...(mid && sec ? { t: sec } : {}), ...time, day, note: note.trim() });
+      const mv = await store.bulkMove({ id: tr.id, mode: m, from, next_n: n, ...(mid && sec ? { t: sec } : {}), ...time, ...(times > 1 ? { reps: times } : {}), day, note: note.trim() });
       if (hasMemo) await store.savePref('study_setup', withMemo(store.getState(), tr.id, { id: uuid(), n: memo.n || to, t: ms || 0, text: memo.text.trim().slice(0, 100), day }));
       clearPos(tr.id, m);
       onClose();
       const next = mv.review ? '見直しなので、次の場所はそのまま'
         : mv.r?.lapped ? `${lap}周目を見終わりました。次は${mv.r.lap}周目の${label(1)}から`
         : `次は${n > total ? '全部おわり' : `${label(n)}${mid && sec ? ` ${mmss(sec)}` : ''}から`}`;
-      toast({ text: `${what}を記録しました。${next}`,
+      toast({ text: `${what}${!mid && reps > 1 ? '' : 'を'}記録しました。${next}`,
         ...(mv.undo ? { undo: () => mv.undo().then(() => toast({ text: '取り消しました' })).catch((err) => toast({ text: err.message })) } : {}) });
     } catch (err) { setBusy(false); toast({ text: err.message }); }
   };
@@ -217,6 +222,8 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
       <${ItemList} key=${m} tr=${tr} from=${from} to=${to} cur=${st.finished ? 0 : base} focus=${startPick ? from : to} tag=${tagOf} onPick=${choose} />
       <div class="seg end" role="group" aria-label=${`${label(to)}の終わり方`}>${[[false, `${label(to)}は最後まで`], [true, '途中で止めた']].map(([k, l]) => html`<button type="button" key=${l} class=${mid === k ? 'on' : ''} aria-pressed=${mid === k} onClick=${() => setMid(k)}>${l}</button>`)}</div>
       ${mid && html`<${TimeAt} key=${`${m}${to}`} value=${midSec} max=${long} onChange=${setMidSec} />`}
+      ${!mid && !pos?.looped && html`<${RepsPick} value=${reps} onChange=${setReps} label=${m === 'listen' ? '聞いた回数' : '見た回数'} />`}
+      ${pos?.looped > 0 && html`<p class="hint">くり返した${pos.looped}回ぶんは、もう数えてあります。</p>`}
       ${wrap && html`<p class="hint">これで <b>${lap}周目</b> を見終わります。次は${lap + 1}周目の${label(1)}から。</p>`}
       ${st.finished && html`<p class="hint">全部見終わっているので、${label(1)}から記録すると<b>${lap + 1}周目</b>になります。</p>`}
       ${review && html`<p class="hint">前の動画の見直しとして記録します。「次はここ」は動きません。</p>`}
@@ -235,7 +242,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
 
     <div class="rec-save">
       <p class="next-note">次回は <b>${afterText}</b></p>
-      <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${mid ? '' : 'まで'}を記録する`}</button>
+      <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${!mid && reps > 1 ? '' : mid ? 'を' : 'までを'}記録する`}</button>
       ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button>${end && time.secs > 0 && html`<button class="link" disabled=${busy} onClick=${timeOnly}>時間だけ記録</button>`}<button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
     </div>
   <//>`;

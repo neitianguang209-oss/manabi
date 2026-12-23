@@ -1,7 +1,7 @@
 // 勉強タブ「続きから」: YouTube の再生リストの中身(題と動画のリンク)を読む。
 // 本体: POST {"urls":["https://www.youtube.com/playlist?list=…", …]}  ヘッダー x-kb-key(合言葉。アプリ・Muse 共通)
 // 返り: {"lists":[{"list":ID,"title":再生リストの題,"items":[{"title","url","d":長さ(秒。分かるときだけ)}]}]}  動画1本の URL もそのまま渡せる(1本だけの lists になる。single:true)  (複数の再生リストは渡した順につなぐのはアプリ側)
-// YouTube の公開ページを読むだけで、書き込みはしない。正本: manabi/edge/study-playlist.ts(Supabase へは MCP の deploy で上げる)
+// YouTube の公開ページを読むだけ。読んだ題と長さは study_yt_meta に控える(Muse の登録で長さと再生リスト名を補うため。v19)。正本: manabi/edge/study-playlist.ts(Supabase へは MCP の deploy で上げる)
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SR = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const CORS = {
@@ -106,6 +106,21 @@ async function readVideo(id: string) {
   return { list: id, title, single: true, items: [{ title, url, ...(d ? { d } : {}) }] };
 }
 
+// 題と長さの控え。失敗しても読み込みは止めない
+async function keepMeta(lists: Any[]) {
+  const rows = new Map<string, Any>();
+  for (const l of lists) {
+    if (!l.single) rows.set(l.list, { id: l.list, title: l.title || null, d: null });
+    for (const it of l.items) { const v = videoId(it.url); if (v) rows.set(v, { id: v, title: it.title, d: it.d || null }); }
+  }
+  try {
+    await fetch(`${URL_}/rest/v1/study_yt_meta`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SR, Authorization: `Bearer ${SR}`, Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify([...rows.values()]),
+    });
+  } catch { /* 控えられなくてもよい */ }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
@@ -121,5 +136,6 @@ Deno.serve(async (req) => {
     if (!v && (!id || id.startsWith('RD'))) return json({ error: `YouTube の動画か再生リストの URL ではありません: ${u}` }, 400);
     try { lists.push(id && !id.startsWith('RD') ? await readList(id) : await readVideo(v)); } catch (e) { return json({ error: `${u}: ${(e as Error).message}` }, 400); }
   }
+  await keepMeta(lists);
   return json({ lists });
 });

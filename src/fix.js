@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { html, Sheet } from './core.js';
 import * as store from './store.js';
-import { colorOf, nameOf, secOf, fmtSec, labelOf, shortTitle, estMinutes, roundMin, about, mmss } from './logic.js';
-import { TimePick, TimeAt, DayPick, PageEnd } from './record.js';
+import { colorOf, nameOf, secOf, fmtSec, labelOf, shortTitle, estMinutes, roundMin, about, mmss, isReplay } from './logic.js';
+import { RepsPick, TimePick, TimeAt, DayPick, PageEnd } from './record.js';
 import { isVideo } from './tracks.js';
 import { isPaged } from './study.js';
 import { WORDS, stepOf } from './plan.js';
@@ -15,8 +15,10 @@ import { speedOf } from './player.js';
 export function FixSheet({ s, rec, log, onClose, toast }) {
   const tr = s.tracks.find((x) => x.id === (log?.track_id || rec?.track_id));
   const sid = rec?.subject_id || tr?.subject_id;
+  const again = isReplay(log); // くり返した回数だけの記録(v19)。場所や時間は無い
+  const [reps, setReps] = useState(log?.reps || 1);
   const paged = !!log && !!tr && isPaged(tr) && log.from_n != null;
-  const video = !!log && !!tr && isVideo(tr) && !!tr.items?.length && log.from_n != null && log.to_n != null;
+  const video = !again && !!log && !!tr && isVideo(tr) && !!tr.items?.length && log.from_n != null && log.to_n != null;
   const total = video ? tr.items.length : 0;
   const word = !!tr && !!WORDS[tr.id], step = stepOf(tr);
   const sec0 = rec ? secOf(rec) : 0;
@@ -62,7 +64,7 @@ export function FixSheet({ s, rec, log, onClose, toast }) {
     const place = pagesMoved ? { from_n: start, to_n: end == null ? start : end + step } : moved ? { from_n: from, to_n: to, t } : {};
     // 触っていない時間は送らない(秒のない昔の記録を、そのままにするため)
     const time = hear ? (est != null ? { minutes: est } : {}) : sec !== sec0 ? { secs: sec } : {};
-    send({ ...place, ...time, day, mode, note: note.trim(), ...(tr ? {} : { subject_id: subj, way: ways.some((w) => w.name === way) ? way : '' }) }, '記録を直しました');
+    send({ ...place, ...time, day, mode, note: note.trim(), ...((again || (video && !mid)) && reps !== (log.reps || 1) ? { reps } : {}), ...(tr ? {} : { subject_id: subj, way: ways.some((w) => w.name === way) ? way : '' }) }, '記録を直しました');
   };
   const items = video ? tr.items.map((x, i) => html`<option key=${i} value=${i + 1}>${labelOf(tr, i + 1).text} ${shortTitle(x.title).slice(0, 22)}</option>`) : [];
   return html`<${Sheet} title="記録を直す" onClose=${onClose}><form class="fix" onSubmit=${save}>
@@ -72,8 +74,10 @@ export function FixSheet({ s, rec, log, onClose, toast }) {
         <label>ここまで<select value=${last} onChange=${(e) => { setLast(Number(e.target.value)); setMidSec(0); }}>${items}</select></label></div>
       <div class="seg end">${[[false, '最後まで'], [true, '途中で止めた']].map(([k, l]) => html`<button type="button" key=${l} class=${mid === k ? 'on' : ''} aria-pressed=${mid === k} onClick=${() => setMid(k)}>${l}</button>`)}</div>
       ${mid && html`<${TimeAt} key=${last} value=${midSec} max=${long} onChange=${setMidSec} />`}</section>`}
-    ${(video || !tr) && html`<div class="seg">${[['focus', '集中'], ['listen', 'ながら']].map(([k, l]) => html`<button type="button" key=${k} class=${mode === k ? 'on' : ''} aria-pressed=${mode === k} onClick=${() => setMode(k)}>${l}</button>`)}</div>`}
-    ${hear ? html`<p class="hint">ながらの時間は目安だけです${est ?? rec?.minutes ? `(${about(est ?? rec.minutes)})` : ''}。</p>`
+    ${again && html`<p class="pre">${labelOf(tr, log.from_n).text} ${tr.items[log.from_n - 1]?.title || ''}</p>`}
+    ${(again || (video && !mid)) && html`<${RepsPick} value=${reps} onChange=${setReps} label=${again ? 'くり返した回数' : '見た回数'} />`}
+    ${(video || again || !tr) && html`<div class="seg">${[['focus', '集中'], ['listen', 'ながら']].map(([k, l]) => html`<button type="button" key=${k} class=${mode === k ? 'on' : ''} aria-pressed=${mode === k} onClick=${() => setMode(k)}>${l}</button>`)}</div>`}
+    ${again ? null : hear ? html`<p class="hint">ながらの時間は目安だけです${est ?? rec?.minutes ? `(${about(est ?? rec.minutes)})` : ''}。</p>`
       : html`<section class="rec"><h3>時間${rec && rec.secs == null ? html`<small>前の記録は分までです</small>` : ''}</h3><${TimePick} auto=${0} value=${sec} onChange=${(v) => setSec(v || 0)} /></section>`}
     <section class="rline"><div class="rline-h"><h3>日</h3><${DayPick} day=${day} onChange=${setDay} /></div></section>
     <div class="form">

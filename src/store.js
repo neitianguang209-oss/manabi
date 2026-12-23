@@ -211,6 +211,10 @@ export async function bulkMove({ from, ...args }) {
   } : null };
 }
 export const saveTrack = (t) => trackCall('track', t);
+// 分類つきで動画を登録する / 単体の動画を別の分類へ移す・外す / 1本をくり返した回数だけ残す(v19)
+export const addVideos = (a) => trackCall('add', a);
+export const moveItem = (a) => trackCall('moveitem', a);
+export const replay = (id, n, mode, reps) => send('replay', { id, n, mode, reps, day: today() }).then(() => { load(); });
 
 // ---- 教材なしのタイマー(端末に持つ) ----
 const TIMER = 'manabi:timer';

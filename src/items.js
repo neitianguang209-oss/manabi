@@ -1,7 +1,7 @@
 // 動画の番号と一覧(v11)。題の中の番号(A02・part13 など)を大きく出して、一目で選べるようにする
 import React, { useEffect, useRef } from 'react';
 import { html } from './core.js';
-import { labelOf, jumpsOf, shortTitle, mmss } from './logic.js';
+import { labelOf, jumpsOf, shortTitle, mmss, playsOf } from './logic.js';
 
 // 番号。記号が長いとき(part・第…回)は数字だけ大きくする
 export function Code({ tr, n, big }) {
@@ -35,6 +35,6 @@ export function ItemList({ tr, from, to, cur, focus, tag, onPick }) {
       return html`<button type="button" key=${n} data-n=${n} class=${'item' + (from && n >= from && n <= to ? ' span' : '') + (on ? ' on' : '') + (mark === '次回ここから' ? ' after' : '')} aria-pressed=${on} aria-label=${`${c.text} ${shortTitle(it.title)}`} onClick=${() => onPick(n)}>
         <${Code} tr=${tr} n=${n} />
         <span class="item-t">${shortTitle(it.title)}</span>
-        <span class="item-r num">${mark ? html`<em>${mark}</em>` : ''}${it.d ? mmss(it.d) : ''}</span></button>`;
+        <span class="item-r num">${mark ? html`<em>${mark}</em>` : ''}${it.d ? mmss(it.d) : ''}${playsOf(tr, n) > 0 && html`<i>${playsOf(tr, n)}回</i>`}</span></button>`;
     })}</div></div>`;
 }

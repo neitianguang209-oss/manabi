@@ -19,6 +19,7 @@ import { byRecent } from './logic.js';
 import { activeSubjects } from './plan.js';
 import { ItemSheet, RecordSheet, GoalSheet, ExamSheet, EditTrack, EditSubject } from './sheets.js';
 import { ShelfView, AddView } from './shelf.js';
+import { MoveTopicSheet } from './topic.js';
 
 // 形は読書記録とそろえる: ホーム / 教材 / ＋ / 資格 / ふりかえり
 const TABS = [
@@ -118,6 +119,7 @@ function App() {
     ${sheet?.type === 'items' && track && isVideo(track) && html`<${ItemsSheet} s=${s} tr=${track} mode=${sheet.mode || 'focus'} onClose=${close} open=${openSheet} />`}
     ${sheet?.type === 'move' && track && html`<${MoveSheet} key=${track.id} s=${s} tr=${track} mode=${sheet.mode} pos=${sheet.pos} pick=${sheet.pick} back=${sheet.back} end=${sheet.end} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}
     ${sheet?.type === 'item' && track && html`<${ItemSheet} s=${s} tr=${track} n=${sheet.n} mode=${sheet.mode} onClose=${close} toast=${toast} open=${openSheet} />`}
+    ${sheet?.type === 'topic' && track && html`<${MoveTopicSheet} s=${s} tr=${track} n=${sheet.n} toast=${toast} onClose=${close} />`}
     ${sheet?.type === 'record' && html`<${RecordSheet} key="new" s=${s} subjectId=${sheet.subject_id} mode=${sheet.mode} pick=${sheet.pick} timer=${sheet.timer} day0=${sheet.day} onClose=${close} toast=${toast} open=${openSheet} />`}
     ${sheet?.type === 'fix' && (fixRec || fixLog) && html`<${FixSheet} key=${sheet.id || sheet.log_id} s=${s} rec=${fixRec} log=${fixLog} onClose=${close} toast=${toast} />`}
     ${sheet?.type === 'goal' && html`<${GoalSheet} s=${s} onClose=${close} toast=${toast} />`}

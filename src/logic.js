@@ -181,8 +181,13 @@ export function spanText(tr, a, b) {
   if (a === b) return x.text;
   return x.code || y.code ? `${x.text}〜${y.text}` : `${a}〜${b}本目`;
 }
+// 場所を動かさず、その1本をくり返しただけの記録(v19)
+export const isReplay = (l) => !!l?.reps && l.from_n != null && l.from_n === l.to_n;
+// 何回見たか(集中とながらを合わせた数。サーバーが記録から数える)
+export const playsOf = (tr, n) => tr.plays?.[n] || 0;
 export function moved(tr, l) {
   const { from_n: from, to_n: to } = l;
+  if (isReplay(l)) return `${labelOf(tr, from).text}を${l.reps}回くり返し`;
   if (from == null || to == null) return '';
   if (tr?.kind === 'web') return from !== to ? `${from}→${to}` : '';
   if (tr?.kind !== 'video') {
@@ -196,7 +201,7 @@ export function moved(tr, l) {
   if (to < from) return `${name(to)}に戻した`;
   const last = total && to > total ? total : to - 1;
   const done = `${spanText(tr, Math.min(from, last), last)}${total && to > total ? '(最後まで)' : ''}`;
-  return end ? `${done} → ${end}` : done;
+  return `${end ? `${done} → ${end}` : done}${l.reps > 1 ? ` ×${l.reps}回` : ''}`;
 }
 
 /* ---- 周回(v9) ---- */

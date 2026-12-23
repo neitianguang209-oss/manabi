@@ -11,6 +11,7 @@ import { activeSubjects, bookPlace, WORDS, stepOf } from './plan.js';
 import { bookOf } from './book.js';
 import { howOf, waysOf, withMemo } from './setup.js';
 import { spanOf, vidOf } from './player.js';
+import { TopicTabs, inTopic, liveTopic } from './topic.js';
 import { Mascot } from './art.js';
 
 // 参考書を「何ページ目から」始めたか。前回の続きと違うところから始めたときだけ覚える(記録したら消す)
@@ -36,7 +37,8 @@ export function QuickMenu({ s, onClose, open }) {
     ${row('clock', run ? 'タイマーの画面を開く' : '勉強を始める', run ? run.name : '参考書か動画を選んで、時間を測る', go(() => open(run ? { type: 'timer', key: run.key } : { type: 'start' })))}
     ${row('pen', '記録する', 'どこまで・何分をあとから。直すのもここ', go(() => open({ type: 'new' })))}
     ${row('pin', 'メモを残す', '見直したい場面・ページ', go(() => open({ type: 'memo' })))}
-    ${row('plus', '教材を登録', 'バーコード・YouTube のリンク', go(() => { location.hash = '#/add'; }))}
+    ${row('play', '動画を登録', 'リンクを貼って、文法・スピーキングなどに分ける', go(() => { location.hash = '#/add/video'; }))}
+    ${row('plus', '参考書などを登録', 'バーコード・題で探す・サイト', go(() => { location.hash = '#/add'; }))}
   <//>`;
 }
 
@@ -49,14 +51,18 @@ export function StartSheet({ s, toast, onClose, open }) {
   const [kind, setKindS] = useState(() => lsGet('manabi:startkind') || (list[0] ? kindOf(list[0]) : 'book'));
   const setKind = (k) => { setKindS(k); lsSet('manabi:startkind', k); };
   const nameOf = (id) => s.subjects.find((x) => x.id === id)?.name || '';
-  const shown = list.filter((x) => kindOf(x) === kind);
+  const ofKind = list.filter((x) => kindOf(x) === kind);
+  const [topicIn, setTopic] = useState('');
+  const topic = kind === 'video' ? liveTopic(ofKind, topicIn) : '';
+  const shown = ofKind.filter((x) => inTopic(x, topic));
   const timer = (sub, way) => { startTimer(sub, way, toast); open({ type: 'timer', key: 'timer' }); };
   return html`<${Sheet} title="何で勉強する？" onClose=${onClose}>
     <div class="kinds three" role="group" aria-label="何でやる">${[...KINDS, ['none', 'clock', '教材なし']].map(([k, ic, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><${Icon} name=${ic} size=${20} /><span>${l}</span></button>`)}</div>
+    ${kind === 'video' && html`<${TopicTabs} list=${ofKind} value=${topic} onChange=${setTopic} />`}
     ${kind === 'none'
       ? subs.map((x) => html`<div class="card" key=${x.id}><b class="card-t">${x.name}</b><div class="chips">${waysOf(s, x.id).map((w) => html`<button class="chip" key=${w.name} onClick=${() => timer(x, w.name)}>${w.name}</button>`)}<button class="chip" onClick=${() => timer(x)}>${waysOf(s, x.id).length ? 'そのほか' : '時間を測る'}</button></div></div>`)
       : shown.map((tr) => html`<button class="mat card" key=${tr.id} onClick=${() => open(tr.started_at ? { type: 'timer', key: tr.id } : { type: 'ready', id: tr.id })}>
-          <${Thumb} s=${s} tr=${tr} /><span class="grow"><span class="mat-n">${tr.name}</span><small>${nameOf(tr.subject_id)} ・ ${tr.started_at ? '測っています' : `次は ${placeText(tr, 'focus')}`}</small></span><${Icon} name="right" size=${16} /></button>`)}
+          <${Thumb} s=${s} tr=${tr} /><span class="grow"><span class="mat-n">${tr.name}</span><small>${nameOf(tr.subject_id)}${tr.topic ? ` ・ ${tr.topic}` : ''} ・ ${tr.started_at ? '測っています' : `次は ${placeText(tr, 'focus')}`}</small></span><${Icon} name="right" size=${16} /></button>`)}
     ${kind !== 'none' && !shown.length && html`<div class="blank"><p>${kind === 'video' ? '動画' : '参考書・問題'}がまだありません。</p><a class="btn primary wide" href="#/add">教材を登録する</a></div>`}
   <//>`;
 }

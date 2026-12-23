@@ -13,6 +13,7 @@ import { waysOf, wayToday } from './setup.js';
 import { bookOf } from './book.js';
 import { KINDS, kindOf, startTimer } from './study.js';
 import { RunBtns, endOf, runningList, useTick, clock } from './parts.js';
+import { TopicTabs, inTopic, liveTopic, useTopic, NONE } from './topic.js';
 import { Room, FrogPeek } from './art.js';
 
 // 通帳(読書記録の「読書資産」と同じ形)
@@ -72,7 +73,7 @@ function Next({ s, sub, tr, mode, setMode, t, toast, open }) {
   return html`<section class="hero card" style=${{ '--c': colorOf(s, sub.id) }}><${FrogPeek} />
     <div class="hero-b"><${Thumb} s=${s} tr=${tr} mode=${m} />
       <div class="grow"><a class="hero-n" href=${`#/shelf/${encodeURIComponent(tr.id)}`}>${tr.name}</a>
-        <small>${KIND[tr.kind] || '教材'}${run ? ' ・ 測っています' : ''}</small>
+        <small>${tr.topic || KIND[tr.kind] || '教材'}${run ? ' ・ 測っています' : ''}</small>
         <p class="hero-k">${p.finished ? '全部見終わりました' : '次はここから'}</p>
         ${video ? (p.finished ? html`<b class="code">${p.lap}周目 完走</b>` : html`<span class="hero-c"><${Code} tr=${tr} n=${n} />${p.t ? html`<b class="num">${mmss(p.t)}</b>` : ''}</span>`) : html`<b class="code num">${placeText(tr, m)}</b>`}</div></div>
     ${run && html`<${RunHero} s=${s} tr=${tr} toast=${toast} open=${open} />`}
@@ -124,7 +125,11 @@ export function TodayView({ s, toast, open }) {
   const has = new Set(every.map(kindOf));
   const kind = cur && has.has(kinds[cur.id]) ? kinds[cur.id] : every[0] ? kindOf(every[0]) : 'book';
   const setKind = (k) => { const next = { ...kinds, [cur.id]: k }; setKinds(next); setChosen(''); lsSet('manabi:kind', JSON.stringify(next)); };
-  const mats = every.filter((x) => kindOf(x) === kind);
+  const [topicIn, setTopicS] = useTopic(cur?.id || '');
+  const ofKind = every.filter((x) => kindOf(x) === kind);
+  const topic = kind === 'video' ? liveTopic(ofKind, topicIn) : '';
+  const setTopic = (v) => { setTopicS(v); setChosen(''); };
+  const mats = ofKind.filter((x) => inTopic(x, topic));
   const main = mats.find((x) => x.id === chosen) || mats[0];
   const rest = mats.filter((x) => x !== main);
   const day = rowsOf(s).filter((e) => e.day === t);
@@ -134,9 +139,11 @@ export function TodayView({ s, toast, open }) {
     ${active.length > 1 && html`<div class="subs" role="group" aria-label="科目">${active.map((x) => html`<button key=${x.id} aria-pressed=${x.id === cur.id} class=${x.id === cur.id ? 'on' : ''} onClick=${() => choose(x.id)}>${x.name}</button>`)}</div>`}
     ${cur && html`<div class="home-r">${has.size > 1 ? html`<div class="seg kindseg" role="group" aria-label="何でやる">${KINDS.map(([k, ic, l]) => html`<button key=${k} class=${kind === k ? 'on' : ''} aria-pressed=${kind === k} onClick=${() => setKind(k)}><${Icon} name=${ic} size=${18} /><span>${l}</span></button>`)}</div>` : html`<a class="link" href=${`#/progress/${encodeURIComponent(cur.id)}`}>${cur.name}</a>`}
       ${(cur.exam_date || !isHobby(s, cur.id)) && html`<${Left} sub=${cur} t=${t} open=${open} />`}</div>`}
+    ${kind === 'video' && html`<${TopicTabs} list=${ofKind} value=${topic} onChange=${setTopic} />`}
     ${main && html`<${Next} key=${main.id} s=${s} sub=${cur} tr=${main} mode=${mode} setMode=${setMode} t=${t} toast=${toast} open=${open} />`}
     ${cur && !main && html`<div class="blank card"><p>まだ教材がありません。</p><a class="btn primary wide" href=${`#/add?s=${encodeURIComponent(cur.id)}`}>教材を登録する</a></div>`}
     ${rest.length > 0 && html`<section class="sec"><h3>ほかの教材</h3><div class="card list">${rest.map((tr) => html`<${MatRow} key=${tr.id} s=${s} tr=${tr} mode=${mode} toast=${toast} open=${open} onPick=${() => { setChosen(tr.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />`)}</div></section>`}
+    ${main && kind === 'video' && html`<a class="link addv-l" href=${`#/add/video?s=${encodeURIComponent(cur.id)}${topic && topic !== NONE ? `&t=${encodeURIComponent(topic)}` : ''}`}>${topic && topic !== NONE ? `「${topic}」に動画を足す` : '動画を足す・分類する'}</a>`}
     ${cur && html`<section class="sec"><${Ways} s=${s} sub=${cur} t=${t} timerFor=${timerFor} /></section>`}
     ${cur?.id === 'music' && html`<a class="link" href="../hikigatari/">覚えた進行を ひきがたりで鳴らす</a>`}
     ${!active.length && html`<div class="blank card"><p>${s.loading ? '読み込み中…' : '勉強する科目がまだありません。'}</p>${!s.loading && html`<a class="btn primary wide" href="#/progress">資格・科目を選ぶ</a>`}</div>`}
