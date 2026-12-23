@@ -2,13 +2,14 @@
 import React, { useState } from 'react';
 import { html, today, daysBetween, lsSet, Sheet } from './core.js';
 import { Icon } from './icons.js';
-import { getState, setSpeed, savePref } from './store.js';
+import { getState, setSpeed, setHow } from './store.js';
 import { lane, shortTitle, countStates, colorOf, forecast, lapLine, labelOf } from './logic.js';
 import { ItemList } from './items.js';
 import { MODE, startTrack } from './parts.js';
 import { bookPlace, WORDS, stepOf, REVIEW_DAYS } from './plan.js';
 import { vidOf, speedOf, SPEEDS } from './player.js';
-import { howOf, setupOf, withTrackHow } from './setup.js';
+import { howOf, setupOf } from './setup.js';
+import { NATIVE } from './native.js';
 import { bookOf, coverOf } from './book.js';
 
 export const KIND = { video: '動画', book: '参考書', drill: '問題集', web: 'サイト' };
@@ -88,12 +89,13 @@ export function Thumb({ s, tr, mode = 'focus' }) {
 export const urlOf = (tr) => lane(tr, 'focus').url || (tr.kind === 'web' ? String(tr.source_url || '').split(/\s+/).find((x) => /^https?:\/\//.test(x)) || '' : '');
 
 // 開く速さ(v20)。速さを選ぶとアプリの中で最初からその速さで流れる。YouTube は、向こうの速さで開く(リンクでは速さを渡せない)
-export const inAppOf = (s, tr, mode) => isVideo(tr) && mode !== 'listen' && howOf(s, tr.id) === 'app' && !!vidOf(lane(tr, 'focus').url);
+// 専用アプリ(v21)は画面を切っても流せるので、ながらもアプリの中で流す
+export const inAppOf = (s, tr, mode) => isVideo(tr) && (NATIVE || mode !== 'listen') && howOf(s, tr.id) === 'app' && !!vidOf(lane(tr, mode).url);
 export function OpenSpeed({ s, tr, toast }) {
   const app = howOf(s, tr.id) === 'app', cur = speedOf(tr);
   const pick = (v) => {
     if (v) setSpeed(tr.id, v);
-    if (app !== !!v || !setupOf(s).tracks?.[tr.id]?.how) savePref('study_setup', withTrackHow(s, tr.id, v ? 'app' : 'yt')).catch((e) => toast({ text: e.message }));
+    if (app !== !!v || (!NATIVE && !setupOf(s).tracks?.[tr.id]?.how)) setHow(tr.id, v ? 'app' : 'yt').catch((e) => toast({ text: e.message }));
   };
   return html`<div class="ospeed"><p>開く速さ(倍)<small>${app ? 'アプリの中で、最初からこの速さ' : 'YouTubeでは、向こうで速さを選びます'}</small></p>
     <div role="group" aria-label="開く速さ">${SPEEDS.map((v) => html`<button key=${v} class=${app && cur === v ? 'on' : ''} aria-pressed=${app && cur === v} aria-label=${`${v}倍`} onClick=${() => pick(v)}>${v}</button>`)}<button class=${'yt' + (app ? '' : ' on')} aria-pressed=${!app} onClick=${() => pick(0)}>YouTube</button></div></div>`;
@@ -106,7 +108,7 @@ export function PlayLink({ s, tr, mode, toast, open, cls, label, children }) {
   // 押したらすぐ測り始めて、勉強中の画面を出す(動画はその上で YouTube が開く)
   const begin = () => { lsSet('manabi:mode', m); if (!tr.started_at) startTrack(tr, m, toast); setTimeout(() => open({ type: 'timer', key: tr.id }), 0); };
   const url = isVideo(tr) ? p.url : urlOf(tr);
-  if (isVideo(tr) && m !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url)) return html`<button class=${cls} aria-label=${label} onClick=${() => { lsSet('manabi:mode', m); open({ type: 'play', id: tr.id, mode: m }); }}>${children}</button>`;
+  if (inAppOf(s, tr, m)) return html`<button class=${cls} aria-label=${label} onClick=${() => { lsSet('manabi:mode', m); open({ type: 'play', id: tr.id, mode: m }); }}>${children}</button>`;
   if (url && !p.finished) return html`<a class=${cls} aria-label=${label} href=${url} target="_blank" rel="noopener" onClick=${begin}>${children}</a>`;
   return html`<button class=${cls} aria-label=${label} onClick=${begin}>${children}</button>`;
 }

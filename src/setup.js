@@ -2,11 +2,12 @@
 //  subjects[科目id].ways = [{ name, min }]  … 科目ごとの「やり方」(動画・単語・文法…)と1日の目安(分。なくてよい)
 //  tracks[教材id].how    = 'yt' | 'app'      … 動画の開き方(YouTube へ飛ぶ / アプリの中で流す)。決めていなければ YouTube
 import { today } from './core.js';
+import { NATIVE, nativeHow } from './native.js';
 
 export const setupOf = (s) => s.prefs?.study_setup || {};
 export const waysOf = (s, sid) => setupOf(s).subjects?.[sid]?.ways || [];
 //  how … まだ決めていない教材の開き方(最後に選んだもの。v20)
-export const howOf = (s, tid) => ((setupOf(s).tracks?.[tid]?.how || setupOf(s).how) === 'app' ? 'app' : 'yt');
+export const howOf = (s, tid) => (NATIVE ? nativeHow(tid) : (setupOf(s).tracks?.[tid]?.how || setupOf(s).how) === 'app' ? 'app' : 'yt');
 export const PRESET_WAYS = ['動画', '単語', '文法', 'リスニング', '問題演習', '読む'];
 
 // 「単語 15」のような行を {name, min} に。空行はとばす

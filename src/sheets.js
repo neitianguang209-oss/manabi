@@ -11,7 +11,8 @@ import { CoverPick } from './cover.js';
 import { KIND } from './tracks.js';
 import { speedOf, SPEEDS, vidOf } from './player.js';
 import { TopicPick, isLoose } from './topic.js';
-import { howOf, waysText, parseWays, withSubjectWays, withTrackHow, withStatus, PRESET_WAYS, waysOf } from './setup.js';
+import { howOf, waysText, parseWays, withSubjectWays, withStatus, PRESET_WAYS, waysOf } from './setup.js';
+import { NATIVE } from './native.js';
 
 // 進み具合のマスを押したとき
 export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
@@ -20,6 +21,7 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
   const st = itemState(s, tr, it);
   const byQuiz = chapterPassed(s, tr.subject_id, it.chapter_id);
   const set = !!tr.mastered?.[n];
+  const inApp = NATIVE && open && howOf(s, tr.id) === 'app'; // 専用アプリは、集中もながらもアプリの中で流す
   const master = () => store.master(tr.id, n, !set).then(() => toast({ text: set ? '印を外しました' : '身についた印を付けました' })).catch((err) => toast({ text: err.message }));
   const jump = async (mode) => {
     try { await store.progressTrack({ id: tr.id, next_n: n, mode, quiet: true }); onClose(); toast({ text: `${MODE[mode]}は${labelOf(tr, n).text}からにしました` }); } catch (err) { toast({ text: err.message }); }
@@ -35,8 +37,8 @@ export function ItemSheet({ s, tr, n, mode = 'focus', onClose, toast, open }) {
     <div class="form">
       <p class="pre">${it.title}</p>
       <p class="fine">${n}/${tr.items.length}本目 ・ ${it.d ? `${mmss(it.d)} ・ ` : ''}<b>${STATE_LABEL[st]}</b>${byQuiz ? '(章の問題で合格)' : ''}${playsOf(tr, n) ? html` ・ これまで <b>${playsOf(tr, n)}回</b>` : ''}</p>
-      ${it.url && html`<div class="btnrow">${[['focus', '集中して見る'], ['listen', 'ながらで聞く']].map(([k, l]) => html`<a key=${k} class=${'btn' + (mode === k ? ' primary' : '')} href=${it.url} target="_blank" rel="noopener" onClick=${() => begin(k)}>${l}</a>`)}</div>`}
-      ${it.url && open && html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n })}>アプリでこの動画から見る(${speedOf(tr)}倍)</button>`}
+      ${it.url && html`<div class="btnrow">${[['focus', '集中して見る'], ['listen', 'ながらで聞く']].map(([k, l]) => (inApp ? html`<button key=${k} class=${'btn' + (mode === k ? ' primary' : '')} onClick=${() => open({ type: 'play', id: tr.id, mode: k, n })}>${l}</button>` : html`<a key=${k} class=${'btn' + (mode === k ? ' primary' : '')} href=${it.url} target="_blank" rel="noopener" onClick=${() => begin(k)}>${l}</a>`))}</div>`}
+      ${it.url && open && !inApp && html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: 'focus', n })}>アプリでこの動画から見る(${speedOf(tr)}倍)</button>`}
       ${!byQuiz && html`<button class=${'btn' + (set ? ' on' : '')} onClick=${master}>${set ? '身についた(押して外す)' : '身についた印を付ける'}</button>`}
       <button class="btn" onClick=${() => jump('focus')}>集中の「次はここ」にする</button>
       <button class="btn" onClick=${() => jump('listen')}>ながらの「次はここ」にする</button>
@@ -205,7 +207,7 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
         if (JSON.stringify(nb) !== JSON.stringify(bookOf(s, a.id) || {})) await store.savePref('study_setup', withBook(store.getState(), a.id, nb));
       }
       if (v.kind === 'video') {
-        if (how !== howOf(s, a.id)) await store.savePref('study_setup', withTrackHow(s, a.id, how));
+        if (how !== howOf(s, a.id)) await store.setHow(a.id, how);
         if (speed !== speedOf(tr)) await store.setSpeed(a.id, speed);
       }
       onClose(a.id);

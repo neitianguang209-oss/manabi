@@ -536,3 +536,7 @@ details .form { padding-bottom: 12px; }
 /* v20: 動画を開く速さ */
 .ospeed { margin-top: 14px; } .ospeed p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--ink2); } .ospeed p small { font-weight: 400; }
 .ospeed > div { display: grid; grid-template-columns: repeat(5, 1fr) 1.7fr; border-radius: 12px; background: var(--bg2); padding: 3px; } .ospeed button { text-align: center; min-height: 44px; min-width: 0; padding: 0; border-radius: 10px; font-size: 14px; color: var(--ink2); white-space: nowrap; } .ospeed button.yt { font-size: 12.5px; } .ospeed button.on { background: var(--card); color: var(--key-ink); font-weight: 700; box-shadow: 0 0 0 1px var(--line); }
+
+/* v21 専用アプリ: YouTube のログイン */
+.ytlogin { display: grid; gap: 10px; } .ytlogin p { margin: 0; font-size: 14px; line-height: 1.6; } .ytlogin .btn { justify-self: start; }
+.player .ytlogin { border: 1px solid #95a79c; border-radius: 14px; padding: 14px 16px; } .player .ytlogin.need { border-color: #ffe45c; }

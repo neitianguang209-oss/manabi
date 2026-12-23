@@ -214,9 +214,9 @@ function ListTab({ s, open }) {
 }
 
 const LTABS = [['', 'まとめ'], ['cal', 'カレンダー'], ['list', '記録'], ['set', '設定']];
-export function LogView({ s, open }) {
+export function LogView({ s, open, toast }) {
   const h = location.hash.split('/');
   const sub = h[1] === 'settings' ? 'set' : LTABS.some((x) => x[0] === h[2]) ? h[2] : '';
   return html`<div class="logview"><nav class="rec-tabs" aria-label="ふりかえり">${LTABS.map(([k, l]) => html`<a key=${k} href=${`#/log${k ? `/${k}` : ''}`} class=${sub === k ? 'on' : ''} aria-current=${sub === k ? 'page' : null}>${l}</a>`)}</nav>
-    ${sub === 'cal' ? html`<${CalendarTab} s=${s} open=${open} />` : sub === 'list' ? html`<${ListTab} s=${s} open=${open} />` : sub === 'set' ? html`<${Settings} s=${s} open=${open} />` : html`<${Summary} s=${s} open=${open} />`}</div>`;
+    ${sub === 'cal' ? html`<${CalendarTab} s=${s} open=${open} />` : sub === 'list' ? html`<${ListTab} s=${s} open=${open} />` : sub === 'set' ? html`<${Settings} s=${s} open=${open} toast=${toast} />` : html`<${Summary} s=${s} open=${open} />`}</div>`;
 }

@@ -14,6 +14,7 @@ import { MODE, startTrack, RunBtns, runningList } from './parts.js';
 import { normaOf } from './plan.js';
 import { withMemo } from './setup.js';
 import { uuid } from './core.js';
+import { NATIVE, keepPlaying, pressPlay, useAwake, YtLogin } from './native.js';
 
 export const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 export const DEFAULT_SPEED = 2;
@@ -39,7 +40,8 @@ const savePos = (id, mode, p) => lsSet(POS(id, mode), JSON.stringify({ ...p, t: 
 
 // 「今日のスタート → いま」の言葉。いまが分からない(YouTube で見ている)ときは now が空
 export function spanOf(tr, mode, pos = getPos(tr, mode)) {
-  const st = lane(tr, mode);
+  const next = lane(tr, mode);
+  const st = pos?.from && pos.from !== (next.n || 1) ? { n: pos.from, t: 0 } : next; // 選んだ動画から流したときは、そこがスタート(v21)
   const total = tr.items?.length || 0;
   const from = at(tr, st.n || 1, st.t);
   if (!pos) return { from, now: '', moved: 0 };
@@ -107,17 +109,8 @@ function linkYouTube(onBack) {
   return true;
 }
 
-// 画面が暗くならないようにする(流しているあいだ)
-function useAwake(on) {
-  useEffect(() => {
-    if (!on || !navigator.wakeLock) return undefined;
-    let lock = null, gone = false;
-    const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => { gone = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', ask); };
-  }, [on]);
-}
+// 画面を切っても流してよい動画か(Premium の特典。true / false / 分からなければ undefined)
+const ableOf = (p) => { try { return p.getVideoData?.()?.backgroundable; } catch { return undefined; } };
 
 // 本の並び(今日の範囲を色で): スタートより前は薄く、今日見た所は塗り、いま見ている本は枠
 function Dots({ tr, total, from, cur, done, onPick }) {
@@ -154,7 +147,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const [loop, setLoopS] = useState(() => lsJson('manabi:loop', {})[tr.id] || '');
   const setLoop = (v) => { setLoopS(v); lsSet('manabi:loop', JSON.stringify({ ...lsJson('manabi:loop', {}), [tr.id]: v })); };
   const ends = useRef({}); // この画面で最後まで流した回数 {n: 回数}
-  const lap0 = useRef(pickN || from); // この周で流し始めた動画(飛ばした分を「見た」に入れない)
+  const lap0 = useRef(pickN || Math.max(from, pos0?.from || 0)); // 流し始めた動画(飛ばした分を「見た」に入れない)
   // 止めた場所を、1秒おきの控えではなくその瞬間の位置で取る(v20。2倍だと控えは2〜3秒手前になる)
   const live = () => { const p = pRef.current; if (!r.current.on || !p?.getCurrentTime) return; try { const x = p.getCurrentTime(); if (x > 0) r.current.t = x; } catch { /* 控えのまま */ } };
   const [turns, setTurns] = useState(0);
@@ -169,7 +162,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const wrap = useRef(null);
   const pRef = useRef(null);
   const r = useRef({});
-  Object.assign(r.current, { n, t, rate, done, tr, mode, loop });
+  Object.assign(r.current, { n, t, rate, done, tr, mode, loop, prem });
   const run = runningList(s).find((x) => x.key === tr.id);
   const running = !!run;
   const itemAt = (k) => items.find((x) => x.n === k) || items[k - 1];
@@ -178,7 +171,11 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   useEffect(() => { document.body.classList.add('noscroll'); return () => document.body.classList.remove('noscroll'); }, []);
 
   // 控えるのは、一度でも流したあとだけ(一覧を見て回っただけで「進んだ」にしない)
-  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, ...p }); };
+  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, from: lap0.current, ...p }); };
+  // 専用アプリ(v21): 画面を切っても・ほかのアプリに移っても流しつづけるよう頼む。Premium が届いていて、流しているときだけ
+  const hold = (on) => { if (!NATIVE || !!r.current.hold === on) return; r.current.hold = on; keepPlaying(on); };
+  // 見えていないあいだに次の動画が始まらなければ、アプリの側から ▶ を押してもらう
+  const nudge = () => { const k = r.current.n; if (NATIVE) [2000, 4500, 8000].forEach((ms) => setTimeout(() => { if (r.current.alive && r.current.n === k && !r.current.on && document.hidden) pressPlay(); }, ms)); };
   // くり返した分(2回目から)を記録に足す。1回目は「ここまで見た」の記録で数える
   const flushLoops = () => { let sum = 0; Object.entries(ends.current).forEach(([k, c]) => { if (c > 1) { sum += c - 1; store.replay(tr.id, Number(k), mode, c - 1).catch(() => toast({ text: 'くり返した回数を送れませんでした' })); } }); ends.current = {}; return sum; };
   // 全部くり返すとき: この周を記録してから最初に戻る
@@ -230,20 +227,30 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               try { if (p.getPlaybackRate() !== r.current.rate) p.setPlaybackRate(r.current.rate); } catch { /* 無視 */ }
               try { const d = p.getDuration(); if (d) setDur(d); } catch { /* 無視 */ }
               const now = store.getState().tracks.find((x) => x.id === tr.id);
-              if (now && !now.started_at) startTrack(tr, mode, toast, true);
+              if (now && !now.started_at) startTrack(tr, mode, toast, mode !== 'listen');
               else if (now?.paused_at) store.pauseTrack(tr.id, false).catch(() => {}); // 流し始めたら時計も動かす
+              if (r.current.prem || ableOf(p) === true) hold(true);
               clearTimeout(check);
               check = setTimeout(() => {
-                try { const v = p.getVideoData?.()?.backgroundable; if (typeof v === 'boolean') setPrem(v); } catch { /* 分からない */ }
+                const v = ableOf(p);
+                if (typeof v !== 'boolean') return;
+                setPrem(v);
+                try { if (!v) hold(false); else if (p.getPlayerState() === 1) hold(true); } catch { /* 無視 */ }
               }, 1500);
-            } else if (code === 2) { setPlaying(false); live(); setT(r.current.t); remember(); }
+            } else if (code === 2) {
+              setPlaying(false); live(); setT(r.current.t); remember();
+              // 画面を見ながら止めたときだけ「流しつづける」をやめる(画面を切った瞬間に端末が止めた分は、アプリの側が流し直す)
+              setTimeout(() => { try { if (!gone && !document.hidden && p.getPlayerState() !== 1) hold(false); } catch { /* 無視 */ } }, 600);
+            }
             else if (code === 0) {
               setPlaying(false);
               // 見終わった → 次の本へ(くり返しなら、もう一度か最初から)
               const k = r.current.n;
               if (r.current.loop === 'one') {
                 ends.current[k] = (ends.current[k] || 0) + 1; setTurns(ends.current[k]);
+                r.current.on = false; r.current.t = 0;
                 try { p.seekTo(0, true); p.playVideo(); } catch { /* 無視 */ }
+                nudge();
                 return;
               }
               if (ends.current[k]) ends.current[k] += 1;
@@ -254,9 +261,10 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
                 setN(k + 1); setT(0); setDone(false); setDur(0);
                 remember({ n: k + 1, t: 0, done: false });
                 try { p.loadVideoById({ videoId: vidOf(nx?.url), startSeconds: 0 }); } catch { /* 無視 */ }
+                nudge();
                 toast({ text: `${labelOf(tr, k).text} おわり。${labelOf(tr, k + 1).text}へ進みます` });
               } else {
-                r.current.done = true; setDone(true); setAllDone(true);
+                r.current.done = true; setDone(true); setAllDone(true); hold(false);
                 remember({ done: true });
               }
             }
@@ -269,7 +277,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       });
     }).catch((e) => { if (!gone) setErr(e.message); });
     return () => {
-      live(); gone = true; clearTimeout(check);
+      live(); gone = true; clearTimeout(check); hold(false);
       try { p?.destroy(); } catch { /* 無視 */ }
       pRef.current = null;
       if (wrap.current) wrap.current.innerHTML = '';
@@ -313,6 +321,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     if (!p) return;
     const v = vidOf(itemAt(k)?.url);
     try { play ? p.loadVideoById({ videoId: v, startSeconds: tt }) : p.cueVideoById({ videoId: v, startSeconds: tt }); } catch { /* 無視 */ }
+    if (play) nudge();
   };
   const setRate = (v) => {
     r.current.rate = v; setRateS(v);
@@ -327,7 +336,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const toggle = () => {
     const p = pRef.current;
     if (!p) return;
-    if (playing) { try { p.pauseVideo(); } catch { /* 無視 */ } return; }
+    if (playing) { hold(false); try { p.pauseVideo(); } catch { /* 無視 */ } return; }
     try { p.playVideo(); } catch { /* 無視 */ }
     // iPhone は最初の1回だけ、動画の上の ▶ を直接押さないと始まらないことがある
     setTimeout(() => { try { if (pRef.current?.getPlayerState?.() !== 1) setHint('始まらないときは、動画の上の ▶ を押してください'); } catch { /* 無視 */ } }, 1800);
@@ -342,17 +351,17 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     }).catch((err) => toast({ text: err.message }));
   };
   const finish = () => {
-    live();
+    live(); hold(false);
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
     const again = ends.current[r.current.n] > 0;
     if (again && r.current.done && sec(r.current.t) > 30) ends.current[r.current.n] += 1; // 終わりぎわで止めた回も1回
-    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done || again } : null;
+    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done || again, from: lap0.current } : null;
     remember();
     const looped = flushLoops();
     if (pos && looped) pos.looped = looped;
     open({ type: 'move', id: tr.id, mode, pos, end: running });
   };
-  const outside = () => { live(); try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
+  const outside = () => { live(); hold(false); try { pRef.current?.pauseVideo(); } catch { /* 無視 */ } remember(); };
 
   // パソコンのキー: スペース=再生/停止、←→=10秒、< >=速さ、N=次の本
   useEffect(() => {
@@ -364,7 +373,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       else if (e.key === '>' || e.key === '.') setRate(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(r.current.rate) + 1)] || DEFAULT_SPEED);
       else if (e.key === '<' || e.key === ',') setRate(SPEEDS[Math.max(0, SPEEDS.indexOf(r.current.rate) - 1)] || 1);
       else if (e.key === 'n' || e.key === 'N') go(r.current.n + 1);
-      else if (e.key === 'Escape') onClose();
+      else if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -372,15 +381,17 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
 
   // 今日のノルマ(この教材がノルマの教材のとき)
   const norma = normaOf(s, today());
-  const span = spanOf(tr, mode, { n, t, done });
+  const span = spanOf(tr, mode, { n, t, done, from: lap0.current });
   const normaLeft = mode === 'focus' && norma?.unit === '本' && norma.sub.id === tr.subject_id && s.tracks.find((x) => x.subject_id === norma.sub.id && x.kind === 'video' && x.items?.length)?.id === tr.id
     ? Math.max(0, norma.left - span.moved) : null;
   const ytUrl = withT(it?.url, sec(t));
-  const ios = isIOS();
+  const ios = isIOS() && !NATIVE;
+  // ながらは、閉じる=聞き終わり。「どこまで聞いた？」へそのまま進む(専用アプリだけ。ほかは今までどおり YouTube で聞く)
+  const close = () => (mode === 'listen' && running && r.current.played ? finish() : onClose());
 
   return html`<div class="player" style=${{ '--tc': colorOf(s, tr.subject_id) }} role="dialog" aria-label="動画を見る">
     <div class="pl-top">
-      <button class="pl-x" onClick=${onClose}><${Icon} name="x" size=${18} />${running ? '閉じる(測るのは続く)' : '閉じる'}</button>
+      <button class="pl-x" onClick=${close}><${Icon} name="x" size=${18} />${running && mode !== 'listen' ? '閉じる(測るのは続く)' : '閉じる'}</button>
       <span class=${'pl-mode ' + mode}><${Icon} name=${mode === 'listen' ? 'ear' : 'play'} size=${13} />${MODE[mode]}</span>
       ${prem === true && html`<span class="pl-prem">Premium</span>`}
     </div>
@@ -389,6 +400,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       ${err && html`<p class="pl-load err">${err}</p>`}</div>
 
     <div class="pl-body">
+      ${NATIVE && html`<${YtLogin} key=${nonce} prem=${prem} toast=${toast} quiet=${true} onDone=${() => { setPrem(null); setNonce((x) => x + 1); }} />`}
       <p class="pl-title"><${Code} tr=${tr} n=${n} /><span>${shortTitle(it?.title)}<small class="num">${n}/${total}本目</small></span></p>
 
       <div class="pl-ctrl">
@@ -400,7 +412,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
       </div>
       <p class="pl-time num">${mmss(sec(t)) || '0:00'}${dur ? ` / ${mmss(sec(dur))}` : ''}${hint && html`<span class="pl-hint">${hint}</span>`}</p>
 
-      ${run && html`<${RunBtns} x=${run} toast=${toast} onEnd=${finish} onToggle=${(was) => { try { was ? pRef.current?.playVideo() : pRef.current?.pauseVideo(); } catch { /* 無視 */ } }} />`}
+      ${run && html`<${RunBtns} x=${run} toast=${toast} onEnd=${finish} onToggle=${(was) => { if (!was) hold(false); try { was ? pRef.current?.playVideo() : pRef.current?.pauseVideo(); } catch { /* 無視 */ } }} />`}
 
       <div class="pl-speed" role="group" aria-label="速さ"><span>速さ</span>
         ${SPEEDS.map((v) => html`<button key=${v} class=${rate === v ? 'on' : ''} aria-pressed=${rate === v} onClick=${() => setRate(v)}>${v}</button>`)}
@@ -421,7 +433,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
           <i aria-hidden="true">→</i>
           <div class="now"><span>いま</span><b>${allDone ? '全部見終わり' : span.now}</b></div>
         </div>
-        <${Dots} tr=${tr} total=${total} from=${from} cur=${n} done=${done} onPick=${(k) => go(k, 0, playing)} />
+        <${Dots} tr=${tr} total=${total} from=${lap0.current} cur=${n} done=${done} onPick=${(k) => go(k, 0, playing)} />
         <p class="pl-span-foot"><span>${span.moved > 0 ? html`今日 <b>${span.moved}本</b> 進んだ` : 'スタートの本を見ています'}</span>
           ${normaLeft != null && html`<span class=${'pl-norma' + (normaLeft ? '' : ' ok')}>${normaLeft ? `ノルマまで あと${normaLeft}本` : 'ノルマ達成'}</span>`}</p>
       </section>
@@ -436,7 +448,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
         ${ios && !linked && prem !== true && html`<button class="btn small" onClick=${() => { if (!linkYouTube(() => { setNonce((x) => x + 1); toast({ text: 'つなぎました。▶ を押してください' }); })) toast({ text: 'YouTube を開けませんでした。もう一度押してください' }); }}>広告なしにする</button>`}
       </div>
       ${ios && !linked && prem === false && html`<p class="fine">広告が出るときは「広告なしにする」→ 開いた YouTube の何も無いところを1回タップ → ${isApp() ? '左上の「完了」' : 'このタブに戻る'}。Premium がこの画面に届きます(この画面を開くたびに1回)。</p>`}
-      <p class="fine">${mode === 'listen' ? '画面を消して聞くときは「YouTubeで開く」が確実です(速さは YouTube 側で選びます)。' : 'パソコンはキーでも操作できます: スペース=流す/止める、←→=10秒、< >=速さ、N=次の本'}</p>
+      <p class="fine">${NATIVE ? prem === true ? '画面を切っても・ほかのアプリに移っても、流れつづけます。止めるときは、ロック画面の ❚❚ かこの画面で。' : '' : mode === 'listen' ? '画面を消して聞くときは「YouTubeで開く」が確実です(速さは YouTube 側で選びます)。' : 'パソコンはキーでも操作できます: スペース=流す/止める、←→=10秒、< >=速さ、N=次の本'}</p>
     </div>
   </div>`;
 }

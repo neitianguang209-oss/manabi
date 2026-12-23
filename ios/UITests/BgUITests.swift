@@ -10,7 +10,10 @@ final class BgUITests: XCTestCase {
         for c in list.split(separator: ",").map(String.init) { one(c) }
     }
 
-    private func button(_ name: String) { XCUIDevice.shared.perform(NSSelectorFromString(name)) }
+    private func lockButton() {
+        let s = NSSelectorFromString("pressLockButton")
+        if XCUIDevice.shared.responds(to: s) { XCUIDevice.shared.perform(s) } else { print("MNCASE ロックのボタンが無い") }
+    }
 
     private func one(_ c: String) {
         let app = XCUIApplication()
@@ -29,9 +32,9 @@ final class BgUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
             if c.hasSuffix("lock") {
-                button("pressLockButton")
+                lockButton()
                 Thread.sleep(forTimeInterval: 24)
-                button("pressLockButton")
+                lockButton()
                 Thread.sleep(forTimeInterval: 1)
                 XCUIApplication(bundleIdentifier: "com.apple.springboard").swipeUp(velocity: .fast)
             } else {

@@ -3,7 +3,8 @@ import UIKit
 import WebKit
 
 /// クラウドの iPhone シミュレーターで「裏に回しても・画面を切っても流れつづけるか」を測る部品(本番のアプリには入らない)。
-/// 試す中身は名前で決まる: 動画の出どころ-やり方-裏への回し方(例 hls-js-home / yt-js-lock)
+/// 試す中身は名前で決まる: 動画の出どころ-やり方-裏への回し方(例 hls-js-home / yt-js-lock)。
+/// やり方: none=何もしない / js・now・fg・skip=Keep.swift のやり方 / web=画面の台本だけで押し直す / next=js で、裏にいるあいだに次の動画へ進む
 @MainActor
 enum BgTest {
     static let name = ProcessInfo.processInfo.environment["MN_CASE"] ?? "hls-js-home"
@@ -57,20 +58,23 @@ enum BgTest {
         const SRC = '\(part[0])', WAY = '\(part[1])', HLS = '\(hls)';
         const mn = (m) => { try { webkit.messageHandlers.mn.postMessage(m).catch(() => {}); } catch {} };
         const tell = (...v) => mn({ t: 'test', v });
-        let ready = false, press = () => {};
+        let ready = false, press = () => {}, pos = () => -1, next = () => {};
         const go = () => {
           if (ready) return;
           ready = true;
-          mn({ t: 'keep', on: WAY !== 'none' && WAY !== 'web', plan: { ways: [WAY] } });
+          mn({ t: 'keep', on: WAY !== 'none' && WAY !== 'web', plan: { ways: [WAY === 'next' ? 'js' : WAY] } });
           tell('ready');
+          setInterval(() => tell('pos', Math.round(pos() * 10) / 10, document.hidden ? 1 : 0), 2000);
         };
+        if (WAY === 'next') document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(next, 6000); });
+        const nudge = (on) => setTimeout(() => { if (!on()) { tell('nudge'); mn({ t: 'play' }); } }, 2500);
         if (WAY === 'web') document.addEventListener('visibilitychange', () => { if (document.hidden) [0, 250, 800, 2000].forEach((ms) => setTimeout(() => { tell('web', ms); press(); }, ms)); });
         if (SRC === 'yt') {
           let p;
           window.onYouTubeIframeAPIReady = () => {
             p = new YT.Player('p', { host: 'https://www.youtube.com', width: '100%', height: '230', videoId: 'M7lc1UVf-VE', playerVars: { playsinline: 1, rel: 0, autoplay: 0, origin: location.origin }, events: {
-              onReady: () => { press = () => p.playVideo(); p.setPlaybackRate(1.5); p.playVideo(); setTimeout(() => { if (!ready) { tell('error', 'slow', p.getPlayerState()); } }, 25000); },
-              onStateChange: (e) => { tell('state', e.data); if (e.data === 1) setTimeout(() => { if (p.getPlayerState() !== 1) return; tell('able', String(p.getVideoData()?.backgroundable)); go(); }, 2500); },
+              onReady: () => { press = () => p.playVideo(); pos = () => p.getCurrentTime(); next = () => { tell('next'); p.seekTo(p.getDuration() - 3, true); }; p.setPlaybackRate(1.5); p.playVideo(); setTimeout(() => { if (!ready) { tell('error', 'slow', p.getPlayerState()); } }, 25000); },
+              onStateChange: (e) => { tell('state', e.data); if (e.data === 0 && WAY === 'next') { p.loadVideoById({ videoId: 'aqz-KE-bpKQ', startSeconds: 0 }); nudge(() => p.getPlayerState() === 1); } if (e.data === 1) setTimeout(() => { if (p.getPlayerState() !== 1) return; tell('able', String(p.getVideoData()?.backgroundable)); go(); }, 2500); },
               onError: (e) => tell('error', e.data),
             } });
           };
@@ -83,6 +87,8 @@ enum BgTest {
           f.onload = () => {
             const v = f.contentDocument.querySelector('video');
             press = () => v.play().catch((e) => tell('web-no', e.name));
+            pos = () => v.currentTime;
+            next = () => { tell('next'); v.src = HLS + '?2'; v.play().then(() => tell('next-ok'), (e) => tell('next-no', e.name)); nudge(() => !v.paused); };
             v.addEventListener('playing', () => setTimeout(go, 2000));
             v.addEventListener('error', () => tell('error', v.error?.code));
             v.play().catch((e) => tell('start-no', e.name));

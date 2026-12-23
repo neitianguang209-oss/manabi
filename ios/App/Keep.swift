@@ -27,9 +27,15 @@ final class Keep: NSObject {
     private var linger = 15.0 * 60 // 裏で止めたあと、ロック画面の ▶ を待って起きておく長さ(秒)
     private var silent = true // 次の動画の読み込み中などに、アプリごと眠らされないようにする無音の音
 
+    // 枠から届く知らせで分かる、いまの様子
+    private var playing = false
+    private var pausedAt = Date.distantPast
+
     private var awayAt: Date?
     private var turn = 0
+    private var watching = false // 裏で見回っているところ
     private var settled = false
+    private var quiet = false // 裏に回る前から止まっていた(自分で止めた・次の動画を読み込み中)。勝手には流さない
     private var playingSince: Date?
     private var lastPlay = Date()
     private var presses = 0
@@ -47,6 +53,7 @@ final class Keep: NSObject {
         log = UserDefaults.standard.array(forKey: Keep.store) as? [[Any]] ?? []
         let n = NotificationCenter.default
         n.addObserver(self, selector: #selector(leaving), name: UIApplication.willResignActiveNotification, object: nil)
+        n.addObserver(self, selector: #selector(away), name: UIScene.didEnterBackgroundNotification, object: nil)
         n.addObserver(self, selector: #selector(away), name: UIApplication.didEnterBackgroundNotification, object: nil)
         n.addObserver(self, selector: #selector(back), name: UIApplication.willEnterForegroundNotification, object: nil)
         n.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -66,11 +73,22 @@ final class Keep: NSObject {
             if let v = p["silent"] as? Bool { silent = v }
         }
         Stay.on = on && ways.contains("skip")
-        if !on { if awayAt != nil { note("off") }; rest() }
+        if on { watch() } else {
+            if awayAt != nil { note("off") }
+            watching = false
+            rest()
+        }
     }
 
     /// いま ▶ を押す(次の動画が裏で始まらないときなど)
     func play() { press("ask") }
+
+    /// 端末の都合で中身が止められた(記録だけ残す)
+    func died() {
+        note("died", [awayAt == nil ? 0 : 1])
+        frames = []
+        playing = false
+    }
 
     func takeLog() -> [[Any]] {
         let l = log
@@ -86,30 +104,42 @@ final class Keep: NSObject {
     }
 
     @objc private func away() {
+        guard awayAt == nil else { return }
         turn += 1
         awayAt = Date()
         settled = false
         playingSince = nil
         lastPlay = Date()
         presses = 0
+        quiet = !playing && Date().timeIntervalSince(pausedAt) > 0.5
         if log.count > 400 { log.removeFirst(log.count - 400) }
-        note("away", [Int(Date().timeIntervalSince1970), on ? 1 : 0, Stay.skipped, UIApplication.shared.isProtectedDataAvailable ? 0 : 1])
+        note("away", [Int(Date().timeIntervalSince1970), on ? 1 : 0, quiet ? 1 : 0, Stay.skipped, UIApplication.shared.isProtectedDataAvailable ? 0 : 1])
         guard on else { return }
+        if ways.contains("fg") { wake() }
+        let t = turn
+        for w in waits { after(w) { [weak self] in if self?.turn == t { self?.check("t") } } }
+        watch()
+    }
+
+    /// 裏での見回りを始める(眠らされないようにしてから)
+    private func watch() {
+        guard on, awayAt != nil, !watching else { return }
+        watching = true
+        lastPlay = Date()
         rest(task: true)
         task = UIApplication.shared.beginBackgroundTask(withName: "keep") { [weak self] in
             self?.note("expire")
             self?.rest(task: true)
         }
-        if ways.contains("fg") { wake() }
-        let t = turn
-        for w in waits { after(w) { [weak self] in if self?.turn == t { self?.check("t") } } }
-        tick(t)
+        if silent { hushOn() }
+        tick(turn)
     }
 
     @objc private func back() {
         guard awayAt != nil else { return }
         note("back")
         turn += 1
+        watching = false
         awayAt = nil
         save(force: true)
         after(1) { [weak self] in if self?.awayAt == nil { self?.rest() } }
@@ -131,7 +161,7 @@ final class Keep: NSObject {
         ask { [weak self] s in
             guard let self, self.awayAt != nil, self.on else { return }
             self.look(s)
-            if s.paused, !s.ended, !self.settled { self.press(why) }
+            if s.paused, !s.ended, !self.settled, !self.quiet { self.press(why) }
         }
     }
 
@@ -159,6 +189,7 @@ final class Keep: NSObject {
         let now = Date()
         if s.paused { playingSince = nil } else {
             lastPlay = now
+            quiet = false
             if playingSince == nil { playingSince = now }
             if let p = playingSince, now.timeIntervalSince(p) >= steady { settled = true }
         }
@@ -206,7 +237,7 @@ final class Keep: NSObject {
 
     // 裏にいるあいだ、様子を見つづける(様子を聞くこと自体が、ウェブの側を起こしておく働きもする)
     private func tick(_ t: Int) {
-        guard t == turn, let a = awayAt else { return }
+        guard t == turn, watching, let a = awayAt else { return }
         let dt = Date().timeIntervalSince(a)
         let few = dt < 20 || Int(dt / 5) % 12 == 0 // はじめの20秒は毎回、あとは1分おきに残す
         ask { [weak self] s in
@@ -217,6 +248,7 @@ final class Keep: NSObject {
         }
         if Date().timeIntervalSince(lastPlay) > linger {
             note("rest")
+            watching = false
             rest()
             return
         }
@@ -268,7 +300,7 @@ final class Keep: NSObject {
 
     private func note(_ k: String, _ v: [Any] = []) {
         let ms = awayAt.map { Int(Date().timeIntervalSince($0) * 1000) } ?? -1
-        log.append([ms, k] + v)
+        log.append(([ms, k] as [Any]) + v)
         save()
         #if SELFTEST
         BgTest.write(log)
@@ -329,6 +361,11 @@ final class Keep: NSObject {
 extension Keep: WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard !m.frameInfo.isMainFrame, let b = m.body as? [String: Any], let k = b["k"] as? String else { return }
+        if k == "playing" { playing = true }
+        if k == "pause" || k == "ended" {
+            if playing { pausedAt = Date() }
+            playing = false
+        }
         if k == "here" {
             frames.append(m.frameInfo)
             if frames.count > 3 { frames.removeFirst() }
@@ -336,6 +373,7 @@ extension Keep: WKScriptMessageHandler {
         }
         guard awayAt != nil else { return }
         note(k, b["st"] as? [Any] ?? [])
+        if k == "playing" { watch() } // 長く止めたあとに、ロック画面の ▶ で流し始めたとき
         // 止められた知らせが来たら、見回りを待たずにすぐ押す
         if k == "pause", on, !settled, ways.contains("js") || ways.contains("now") { check("p") }
     }

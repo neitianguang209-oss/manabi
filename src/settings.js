@@ -6,6 +6,7 @@ import * as store from './store.js';
 import * as outbox from './outbox.js';
 import { goalOf, fmtMin } from './logic.js';
 import { dimOn } from './study.js';
+import { NATIVE, BUILD, YtLogin } from './native.js';
 
 const THEMES = [['', '端末と同じ'], ['light', '明るい'], ['dark', '暗い']];
 export function applyTheme(v) {
@@ -16,7 +17,7 @@ export function applyTheme(v) {
   });
 }
 
-export function Settings({ s, open }) {
+export function Settings({ s, open, toast }) {
   const [theme, setTheme] = useState(lsGet('manabi:theme') || '');
   const [dim, setDimS] = useState(dimOn);
   const [q, setQ] = useState(outbox.items);
@@ -33,6 +34,7 @@ export function Settings({ s, open }) {
   const g = goalOf(s);
   return html`<div class="settings">
     <section class="sec"><h3>勉強時間の目標</h3><button class="setrow card" onClick=${() => open({ type: 'goal' })}><span class="grow">1日 ${fmtMin(g.day)} ・ 1週間 ${fmtMin(g.week)}</span><span class="link">変える</span></button></section>
+    ${NATIVE && html`<section class="sec"><h3>YouTube</h3><${YtLogin} toast=${toast} onDone=${() => {}} /><p class="fine">パスワードは Google の画面に直接入れます。まなびは読みません。専用アプリ ${BUILD}</p></section>`}
     <section class="sec"><h3>測っている間の画面</h3><div class="seg">${[[true, 'しばらくで暗くする'], [false, '暗くしない']].map(([v, l]) => html`<button key=${l} class=${dim === v ? 'on' : ''} aria-pressed=${dim === v} onClick=${() => setDim(v)}>${l}</button>`)}</div><p class="fine">暗くなっても計測は続きます。押すと明るくなります。</p></section>
     <section class="sec"><h3>明るさ</h3><div class="seg">${THEMES.map(([v, l]) => html`<button key=${v} class=${theme === v ? 'on' : ''} aria-pressed=${theme === v} onClick=${() => pickTheme(v)}>${l}</button>`)}</div></section>
     ${q.length > 0 && html`<section class="sec"><h3>未送信 ${q.length}件</h3><p class="fine">電波がないときに押したことです。つながると自動で送ります。</p><button class="btn" onClick=${() => outbox.flush()}>いま送る</button></section>`}

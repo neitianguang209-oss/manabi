@@ -139,6 +139,9 @@ extension WebController: WKScriptMessageHandlerWithReply {
         case "play": // いま ▶ を押す(裏で次の動画が始まらないときなど)
             keep.play()
             replyHandler(true, nil)
+        case "awake": // 画面が暗くならないようにする(流している・測っているあいだ)
+            UIApplication.shared.isIdleTimerDisabled = b["on"] as? Bool ?? false
+            replyHandler(true, nil)
         case "log": // 裏でどうなったかの記録を受け取る
             replyHandler(["log": keep.takeLog(), "ios": UIDevice.current.systemVersion, "pad": UIDevice.current.userInterfaceIdiom == .pad, "build": Web.build], nil)
         #if SELFTEST
@@ -177,6 +180,11 @@ extension WebController: WKNavigationDelegate {
     func webView(_ w: WKWebView, navigationAction: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
     func webView(_ w: WKWebView, navigationResponse: WKNavigationResponse, didBecome d: WKDownload) { d.delegate = self }
 
+    func webView(_ w: WKWebView, didCommit n: WKNavigation!) { // 開き直したら、前の画面の頼みごとは白紙に戻す
+        UIApplication.shared.isIdleTimerDisabled = false
+        keep.set(["on": false])
+    }
+
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { tint() }
 
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
@@ -187,7 +195,10 @@ extension WebController: WKNavigationDelegate {
     }
 
     // 端末の都合で中身が止められたら、開き直す
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
+        keep.died()
+        w.reload()
+    }
 }
 
 // MARK: - 保存(記録の書き出し)

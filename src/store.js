@@ -4,6 +4,8 @@
 import { rpc, lsSet, lsJson, today, uuid, getKey, ApiError, SB_URL, SB_KEY } from './core.js';
 import * as outbox from './outbox.js';
 import { learns, lapOf } from './logic.js';
+import { withTrackHow } from './setup.js';
+import { NATIVE, setNativeHow } from './native.js';
 
 const CACHE = 'manabi:study';
 const COVERS = 'manabi:covers';
@@ -219,7 +221,10 @@ export const replay = (id, n, mode, reps) => send('replay', { id, n, mode, reps,
 // ---- 教材なしのタイマー(端末に持つ) ----
 const TIMER = 'manabi:timer';
 export const getTimer = () => lsJson(TIMER, null);
-export function setTimer(v) { lsSet(TIMER, v ? JSON.stringify(v) : null); subs.forEach((f) => f({ ...state })); }
+const poke = () => subs.forEach((f) => f({ ...state })); // 端末だけの控えを変えたとき、画面を描き直す
+export function setTimer(v) { lsSet(TIMER, v ? JSON.stringify(v) : null); poke(); }
+// 動画の開き方。専用アプリの中では、この端末だけで覚える(v21)
+export const setHow = async (tid, how) => { if (NATIVE) { setNativeHow(tid, how); poke(); } else await savePref('study_setup', withTrackHow(state, tid, how)); };
 
 // YouTube の再生リストの中身を読む(Edge Function study-playlist)
 export async function readPlaylists(urls) {

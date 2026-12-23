@@ -6,13 +6,14 @@ import { Icon } from './icons.js';
 import * as store from './store.js';
 import { sum, fmtMin, lane, entries, counted, goalOf, byRecent, labelOf, mmss, parseTime, shortTitle } from './logic.js';
 import { MODE, EARLY_MS, useTick, clock, chime, runningList, useActions, startTrack, RunBtns, endOf } from './parts.js';
-import { PlayLink, Thumb, isVideo, KIND, placeText, urlOf } from './tracks.js';
+import { PlayLink, Thumb, isVideo, KIND, placeText, urlOf, inAppOf } from './tracks.js';
 import { activeSubjects, bookPlace, WORDS, stepOf } from './plan.js';
 import { bookOf } from './book.js';
-import { howOf, waysOf, withMemo } from './setup.js';
-import { spanOf, vidOf } from './player.js';
+import { waysOf, withMemo } from './setup.js';
+import { spanOf } from './player.js';
 import { TopicTabs, inTopic, liveTopic } from './topic.js';
 import { Mascot } from './art.js';
+import { useAwake } from './native.js';
 
 // 参考書を「何ページ目から」始めたか。前回の続きと違うところから始めたときだけ覚える(記録したら消す)
 const FROM = 'manabi:from';
@@ -104,7 +105,7 @@ function Ready({ s, tr, toast, open, onClose }) {
     ${isPaged(tr) ? html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`
       : video ? html`<div class="read-page"><label>次はここから<small>${shortTitle(lane(tr, order[0]).title).slice(0, 34)}</small></label><button class="btn small" onClick=${() => open({ type: 'items', id: tr.id, mode: order[0] })}>変える</button></div>`
       : html`<div class="read-page"><label>次はここから<small>${placeText(tr, 'focus')}</small></label></div>`}
-    <p class="fine kind-hint">${video ? order[0] === 'listen' ? '押すと動画が開きます。ながらは時間を測りません' : '押すと動画が開いて測り始めます。止めるときは、ここに戻って「一時停止」' : ''}</p>
+    <p class="fine kind-hint">${!video ? '' : inAppOf(s, tr, order[0]) ? order[0] === 'listen' ? '押すと、そのまま流れます。ながらは時間を測りません' : '押すと、そのまま流れて測り始めます' : order[0] === 'listen' ? '押すと動画が開きます。ながらは時間を測りません' : '押すと動画が開いて測り始めます。止めるときは、ここに戻って「一時停止」'}</p>
     ${start(order[0], true)}
     ${order[1] && html`<p class="fine kind-hint">ほかの見方で始める</p>`}
     <div class="substarts">${order[1] && start(order[1])}
@@ -145,14 +146,7 @@ function Running({ s, x, toast, open, onClose, covered }) {
   useTick(!x.paused);
   const { toggle, finish } = useActions(toast);
   const awake = !x.paused;
-  useEffect(() => {
-    if (!awake || !navigator.wakeLock) return undefined;
-    let lock = null, gone = false;
-    const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { if (gone) l.release(); else lock = l; }).catch(() => {}); };
-    ask();
-    document.addEventListener('visibilitychange', ask);
-    return () => { gone = true; lock?.release().catch(() => {}); document.removeEventListener('visibilitychange', ask); };
-  }, [awake]);
+  useAwake(awake);
   const veil = useVeil(awake && !covered && dimOn());
   // 区切りの合図: 0=なし / 25 / 50(分)。音とふるえで知らせる(計測は止めない)
   const [pomo, setPomoS] = useState(() => Number(lsGet('manabi:pomo')) || 0);
@@ -168,7 +162,7 @@ function Running({ s, x, toast, open, onClose, covered }) {
   const hear = x.mode === 'listen' && video; // ながらは時間を見せない・聞かない
   const p = tr && lane(tr, x.mode), sp = video && spanOf(tr, x.mode);
   const url = tr && (video ? p.url : urlOf(tr));
-  const inApp = video && x.mode !== 'listen' && howOf(s, tr.id) === 'app' && vidOf(p.url);
+  const inApp = video && inAppOf(s, tr, x.mode);
   const quit = async () => { if (await finish(x, false)) { if (tr) setStartPage(tr, null); onClose(); } };
   const again = inApp ? html`<button class="btn" onClick=${() => open({ type: 'play', id: tr.id, mode: x.mode })}>動画にもどる</button>`
     : url ? html`<a class="btn" href=${url} target="_blank" rel="noopener" onClick=${() => x.paused && toggle(x)}>${x.paused ? `${video ? '動画' : '教材'}を開き直す` : video ? '動画を開く' : '教材を開く'}</a>` : null;
@@ -178,7 +172,7 @@ function Running({ s, x, toast, open, onClose, covered }) {
     <p class="state">${x.paused ? '一時停止中' : x.mode === 'listen' ? 'ながらで聞いています' : '勉強中…'}</p>
     <h2>${x.name}</h2>
     <p class="fine num">${hear ? '' : pomo ? `${nowRound + 1}回目 ・ 区切りまで あと${Math.ceil((pomo * 60e3 - (ms % (pomo * 60e3))) / 60e3)}分` : `今日 ${fmtMin(done)} / 目標 ${fmtMin(goal)}`}</p>
-    ${hear ? html`<p class="hear-note">時間は測りません。画面を消して大丈夫です。<br />聞き終わったら「どこまで聞いた？」だけ残します</p>` : html`<div class="reading-time num">${clock(ms)}</div>`}
+    ${hear ? html`<p class="hear-note">${inApp ? '「動画にもどる」を押すと、続きから流れます。' : '時間は測りません。画面を消して大丈夫です。'}<br />聞き終わったら「どこまで聞いた？」だけ残します</p>` : html`<div class="reading-time num">${clock(ms)}</div>`}
     ${tr && isPaged(tr) && html`<${StartPage} key=${tr.id} s=${s} tr=${tr} />`}
     ${video && html`<div class="read-page"><label>始めた動画<small>${shortTitle(p.title).slice(0, 34)}</small></label><b class="code num">${sp?.now ? `いま ${sp.now}` : `${labelOf(tr, p.n || 1).text}${p.t ? ` ${mmss(p.t)}` : ''}`}</b></div>`}
     <${RunBtns} x=${x} toast=${toast} onEnd=${() => open(endOf(x))} />

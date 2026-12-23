@@ -26,9 +26,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # iOS 27 と iOS 26(混んでいて始まらないことがあるので、Mac の種類を分ける)
+        # iOS 27 と iOS 26(混んでいて始まらないことがあるので、Mac の種類を分ける。どれか1つ動けば足りる)
         # 結果が abandoned のときは、混んでいて始まらなかっただけ(もう一度送れば動く)
-        on: [xcode-27, macos-26-intel]
+        on: [xcode-27, macos-26, macos-26-intel]
     defaults:
       run:
         working-directory: ios
@@ -51,7 +51,7 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
       - name: 裏に回しても・画面を切っても流れつづけるか
         env:
-          TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-js-home,hls-none-lock,hls-js-lock,hls-now-lock,hls-web-lock,hls-fg-lock,hls-skip-lock,yt-none-home,yt-js-home,yt-js-lock,yt-web-lock,yt-skip-lock' }}
+          TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-js-home,hls-none-lock,hls-js-lock,hls-web-lock,hls-next-lock,yt-none-lock,yt-js-lock,yt-js-home,yt-web-lock,yt-next-lock,hls-now-lock,hls-fg-lock,hls-skip-lock,yt-skip-lock' }}
         run: |
           xcodebuild test-without-building -project Manabi.xcodeproj -scheme Manabi -destination "id=$PHONE" -configuration Release \
             -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath out/ui.xcresult > out/uitest.log 2>&1 || true
@@ -91,7 +91,7 @@ jobs:
 
   app:
     name: 本番のアプリを作る
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
