@@ -454,6 +454,7 @@ final class Keep: NSObject {
       let on = 0; // その場で流し直してよい(アプリが先に伝えてくる)
       let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・裏で流した、の時刻
       let tries = 0, rest = false, near = false; // rest: 裏で本人が止めた
+      let stop = null; // 本人が止めた所。長く止めて中身が眠ると、流し直したときに止めていた分だけ先へ飛ぶことがあるので、ここへ戻す
 
       const touch = () => { hit = Date.now(); };
       for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(k, touch, true);
@@ -469,6 +470,7 @@ final class Keep: NSObject {
       const hear = (k, f) => document.addEventListener(k, (e) => { if (e.target instanceof HTMLMediaElement) f(e.target, Date.now()); }, true);
 
       hear('pause', (x, t) => {
+        stop = x.ended || (document.hidden && t - hid < 1500 && !mine(t)) ? null : { x, t, at: x.currentTime };
         if (on && !x.ended) {
           if (mine(t)) { if (document.hidden) rest = true; }
           else if (document.hidden) { if (t - hid < 1500) again(x, 'h'); else rest = true; }
@@ -481,10 +483,17 @@ final class Keep: NSObject {
         went = t;
         early = 0;
         near = false;
+        const s = stop;
+        stop = null;
+        if (s && s.x === x && isFinite(x.duration)) {
+          const d = x.currentTime - s.at;
+          if (d > 2 && d < ((t - s.t) / 1000) * Math.max(1, x.playbackRate || 1) + 3) { x.currentTime = s.at; say('jump', [Math.round(d * 10) / 10]); }
+        }
         if (document.hidden) setTimeout(() => { if (document.hidden && !x.paused) rest = false; }, 1000);
         say('playing', st());
       });
       hear('ended', () => say('ended', st()));
+      for (const k of ['seeking', 'emptied']) hear(k, () => { stop = null; }); // 自分で動かした・別の動画になった
       hear('timeupdate', (x) => { // もうすぐ終わる(次の動画に替わるあいだに眠らされないよう、先に知らせる)
         if (!on || !document.hidden) return;
         const left = (x.duration - x.currentTime) / (x.playbackRate || 1);
@@ -499,7 +508,7 @@ final class Keep: NSObject {
         tries = 0;
         if (document.hidden) {
           hid = t;
-          if (t - early < 800) again(x, 'w');
+          if (t - early < 800) { stop = null; again(x, 'w'); }
           early = 0;
         } else {
           seen = t;
