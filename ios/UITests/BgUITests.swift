@@ -83,7 +83,8 @@ final class BgUITests: XCTestCase {
         print("MNCASE \(c) ready=\(ok)")
         guard ok else { shot(c); app.terminate(); return }
         wait(1.5)
-        let long = ["next": 38.0, "again": 46.0, "nap": 46.0][way] ?? 18
+        let longs: [String: TimeInterval] = ["next": 38, "again": 46, "nap": 46]
+        let long: TimeInterval = longs[way] ?? 18
         if c.hasSuffix("lock") {
             lockButton()
             if way == "card" { card() } else { wait(long) }
