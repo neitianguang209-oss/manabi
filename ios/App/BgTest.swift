@@ -27,7 +27,10 @@ enum BgTest {
 
     static func got(_ b: [String: Any], _ keep: Keep) {
         let v = b["v"] as? [Any] ?? []
-        if v.first as? String == "ready" { label.text = "READY" }
+        if v.first as? String == "ready" { // ここまでの記録(前の試験の分も残っている)は捨てる
+            _ = keep.takeLog()
+            label.text = "READY"
+        }
         if v.first as? String == "error" { label.text = "ERROR" }
         relay.keep = keep
         keep.testNote(v)
