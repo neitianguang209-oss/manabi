@@ -245,7 +245,7 @@ function VideoMove({ s, tr, mode, pos, pick, back, end, day0, onClose, toast, op
     <div class="rec-save">
       <p class="next-note">次回は <b>${afterText}</b></p>
       <button class="btn primary wide" disabled=${busy} onClick=${save}>${busy ? '記録しています…' : `${what}${!mid && reps > 1 ? '' : mid ? 'を' : 'までを'}記録する`}</button>
-      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${pos ? () => open({ type: 'play', id: tr.id, mode: mode || m, n: pos.n, t: pos.t, from: pos.from }) : onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button>${end && time.secs > 0 && html`<button class="link" disabled=${busy} onClick=${timeOnly}>時間だけ記録</button>`}<button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
+      ${tr.started_at && html`<div class="rec-links"><button class="link" onClick=${pos ? () => open({ type: 'play', id: tr.id, mode: mode || m, n: pos.n, t: pos.t, from: pos.from, home: pos.home }) : onClose}>${m === 'listen' ? 'まだ聞いている' : 'まだ見ている'}</button>${end && time.secs > 0 && html`<button class="link" disabled=${busy} onClick=${timeOnly}>時間だけ記録</button>`}<button class="link" onClick=${quit}>記録せずにやめる</button></div>`}
     </div>
   <//>`;
 }

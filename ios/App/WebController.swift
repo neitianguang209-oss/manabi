@@ -140,6 +140,8 @@ extension WebController: WKScriptMessageHandlerWithReply {
         case "status": Web.loggedIn { replyHandler(["login": $0], nil) }
         case "login": login { replyHandler(["login": $0], nil) }
         case "keep": // 画面を切っても流しつづけるか(流し始めたら on、止めたら off)
+            // 「見ながら止めた」の知らせが、もう裏に回っているときに来た: 端末が止めた分の取り違えなので、受けない
+            if b["seen"] as? Bool == true, keep.refuse() { return replyHandler(["on": true, "kept": true], nil) }
             keep.set(b)
             replyHandler(["on": keep.on], nil)
         case "play": // いま ▶ を押す(裏で次の動画が始まらないときなど)

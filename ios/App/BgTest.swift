@@ -5,6 +5,7 @@ import WebKit
 /// クラウドの iPhone シミュレーターで「裏に回しても・画面を切っても流れつづけるか」を測る部品(本番のアプリには入らない)。
 /// 動画は Apple の見本(YouTube は、クラウドからだと断られて流れない)。試す中身は名前で決まる: hls-やり方-裏への回し方(例 hls-all-lock)。
 /// やり方: none=何もしない / page・js・now・fg・skip=Keep.swift のやり方を1つだけ / all=本番と同じ / always=無音の音をずっと
+///  seen=画面が切れて止まった瞬間に、まなびの画面が「見ながら止めた」と取り違えて知らせてくる(受けずに流れつづけるはず)
 ///  next=裏で次の動画へ進む / stop=裏で止めて、止めたまま戻る / again=裏で止めて31秒おいて流す / nap=again を無音の音なしで / card=ロック画面の ❚❚ と ▶ を押す
 @MainActor
 enum BgTest {
@@ -96,7 +97,12 @@ enum BgTest {
             if (WAY === 'stop') at(6000, halt);
             if (WAY === 'again' || WAY === 'nap') { at(5000, halt); at(36000, () => { tell('again'); press('again'); }); }
           });
-          v.addEventListener('playing', () => at(2000, go));
+          // まなびのプレーヤー(src/player.js)と同じ: 見えているのに止まったままなら、頼みを取り下げる
+          let seen = 0;
+          const seenStop = () => { clearTimeout(seen); seen = at(WAY === 'seen' ? 0 : 3000, () => { if (ready && PLAN && v.paused && !document.hidden) { tell('off'); mn({ t: 'keep', on: false, seen: true }); } }); };
+          v.addEventListener('pause', seenStop);
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) seenStop(); });
+          v.addEventListener('playing', () => { clearTimeout(seen); at(2000, go); });
           v.addEventListener('error', () => tell('error', v.error?.code));
           press('start');
           if (!v.paused && v.readyState > 2) at(2000, go);

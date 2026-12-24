@@ -96,6 +96,13 @@ final class Keep: NSObject {
         calm()
     }
 
+    /// 裏に回っているか(まなびの画面よりも先に、確実に分かる)
+    func refuse() -> Bool {
+        guard on, awayAt != nil else { return false }
+        note("kept")
+        return true
+    }
+
     /// 画面を開き直した。前の画面の枠と頼みごとは白紙に戻す
     func reset() {
         frames = []

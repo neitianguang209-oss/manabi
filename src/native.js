@@ -30,7 +30,8 @@ export function YtLogin({ prem, toast, onDone, quiet }) {
 /* ---- 画面を切っても・ほかのアプリに移っても流しつづける ---- */
 // 作戦の中身(意味は ios/App/Keep.swift)。アプリを入れ直さなくても直せるように、こちらから渡す
 const PLAN = { ways: ['page', 'js'], waits: [0, 0.12, 0.35, 0.8, 1.6, 3, 5, 8], steady: 1.5, linger: 1200, silent: 1 };
-export const keepPlaying = (on) => { if (NATIVE) ask('keep', on ? { on: true, plan: PLAN } : { on: false }).catch(() => {}); };
+// refused を渡すのは「画面を見ながら止めた」とき。アプリがもう裏に回っていたら、端末が止めた分なので断られて refused が呼ばれる
+export const keepPlaying = (on, refused) => { if (NATIVE) ask('keep', on ? { on: true, plan: PLAN } : { on: false, seen: !!refused }).then((r) => { if (r?.kept) refused?.(); }, () => {}); };
 // アプリの側から ▶ を押してもらう(見えていない画面が自分で流そうとすると、iPhone に断られることがある)
 export const pressPlay = () => { if (NATIVE) ask('play').catch(() => {}); };
 

@@ -131,7 +131,7 @@ function Dots({ tr, total, from, cur, done, onPick }) {
   </div>`;
 }
 
-export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast, open, onClose }) {
+export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, home: pickHome, toast, open, onClose }) {
   const items = tr.items || [];
   const total = items.length;
   const st = lane(tr, mode);
@@ -149,9 +149,9 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
   const [loop, setLoopS] = useState(() => lsJson('manabi:loop', {})[tr.id] || '');
   const setLoop = (v) => { setLoopS(v); lsSet('manabi:loop', JSON.stringify({ ...lsJson('manabi:loop', {}), [tr.id]: v })); };
   const ends = useRef({}); // この画面で最後まで流した回数 {n: 回数}
-  // 流し始めた動画(飛ばした分を「見た」に入れない)。選んだ動画が前回の続き(同じか次)なら、前回の始まりから
-  const lap0 = useRef(pickFrom || (pickN ? (pos0?.from && pickN - pos0.n >= 0 && pickN - pos0.n <= 1 ? pos0.from : pickN) : pos0?.back ? pos0.from : Math.max(from, pos0?.from || 0)));
-  const lap1 = useRef(lap0.current); // 開いたときの始まり。前の動画をのぞいて戻ったら、ここへ戻す
+  // 流し始めた動画(飛ばした分を「見た」に入れない)。選んだ動画が前回見た範囲の中か次なら、前回の始まりから
+  const lap0 = useRef(pickFrom || (pickN ? (pos0?.from && pickN >= pos0.from && pickN <= pos0.n + 1 ? pos0.from : pickN) : pos0?.back ? pos0.from : Math.max(from, pos0?.from || 0)));
+  const lap1 = useRef(pickHome || (!pickFrom && lap0.current === pos0?.from && pos0.home) || lap0.current); // 本来の始まり。前の動画をのぞいて戻ったら(閉じて開き直しても)、ここへ戻す
   // 止めた場所を、1秒おきの控えではなくその瞬間の位置で取る(v20。2倍だと控えは2〜3秒手前になる)
   const live = () => { const p = pRef.current; if (!r.current.on || !p?.getCurrentTime) return; try { const x = p.getCurrentTime(); if (x > 0) r.current.t = x; } catch { /* 控えのまま */ } };
   const [turns, setTurns] = useState(0);
@@ -176,9 +176,17 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
   useEffect(() => { document.body.classList.add('noscroll'); return () => document.body.classList.remove('noscroll'); }, []);
 
   // 控えるのは、一度でも流したあとだけ(一覧を見て回っただけで「進んだ」にしない)
-  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, from: lap0.current, base: lane(r.current.tr, mode).n || 1, ...p }); };
+  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, from: lap0.current, home: lap1.current, base: lane(r.current.tr, mode).n || 1, ...p }); };
   // 専用アプリ(v21): 画面を切っても・ほかのアプリに移っても流しつづけるよう頼む。Premium が届いていて、流しているときだけ
   const hold = (on) => { if (!NATIVE || !!r.current.hold === on) return; r.current.hold = on; keepPlaying(on); };
+  // 見えているのに止まったままなら、頼みを取り下げる
+  const seenStop = () => {
+    clearTimeout(r.current.seen);
+    r.current.seen = setTimeout(() => {
+      try { if (!r.current.alive || !r.current.hold || document.hidden || pRef.current?.getPlayerState?.() === 1) return; } catch { return; }
+      r.current.hold = false; keepPlaying(false, () => { r.current.hold = true; });
+    }, 3000);
+  };
   // 見えていないあいだに次の動画が始まらなければ、アプリの側から ▶ を押してもらう
   const nudge = () => { const k = r.current.n; if (NATIVE && (r.current.hold || r.current.prem === true)) [2000, 4500, 8000].forEach((ms) => setTimeout(() => { if (r.current.alive && r.current.n === k && !r.current.on && document.hidden) pressPlay(); }, ms)); };
   // くり返した分(2回目から)を記録に足す。1回目は「ここまで見た」の記録で数える
@@ -223,7 +231,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
             if (gone) return;
             const code = e.data;
             if (code === 1) {
-              r.current.on = true;
+              r.current.on = true; clearTimeout(r.current.seen);
               // 流れ始めが頼んだ場所と違ったら合わせる(YouTube は区切りのよい所から始めることがある)
               const goal = r.current.goal; r.current.goal = null;
               if (goal > 0) { try { if (Math.abs(p.getCurrentTime() - goal) > 0.7) p.seekTo(goal, true); } catch { /* 無視 */ } }
@@ -234,7 +242,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
               const now = store.getState().tracks.find((x) => x.id === tr.id);
               // ながらで測りはじめたまま集中で開いたら、集中で測り直す(逆は、集中の時間が消えるのでしない)
               if (now && (!now.started_at || (now.started_mode === 'listen' && mode !== 'listen'))) startTrack(tr, mode, toast, mode !== 'listen');
-              else if (now?.paused_at) store.pauseTrack(tr.id, false).catch(() => {}); // 流し始めたら時計も動かす
+              else if (now?.paused_at && (now.started_mode || 'focus') === mode) store.pauseTrack(tr.id, false).catch(() => {}); // 流し始めたら時計も動かす(集中の時計を、ながらで進めない)
               if (r.current.prem || ableOf(p) === true) hold(true);
               clearTimeout(check);
               check = setTimeout(() => {
@@ -245,8 +253,9 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
               }, 1500);
             } else if (code === 2) {
               setPlaying(false); live(); setT(r.current.t); remember();
-              // 画面を見ながら止めたときだけ「流しつづける」をやめる(画面を切った瞬間に端末が止めた分は、アプリの側が流し直す)
-              setTimeout(() => { try { if (!gone && !document.hidden && p.getPlayerState() !== 1) hold(false); } catch { /* 無視 */ } }, 600);
+              // 画面を見ながら止めたときだけ「流しつづける」をやめる(画面を切った瞬間に端末が止めた分は、アプリの側が流し直す)。
+              // 端末が止めてから画面が「隠れた」になるまで1〜2秒かかることがあるので、長めに待ってから決める。それでも行き違ったら、裏にいるアプリの側が断る
+              seenStop();
             }
             else if (code === 0) {
               setPlaying(false);
@@ -284,7 +293,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
       });
     }).catch((e) => { if (!gone) setErr(e.message); });
     return () => {
-      live(); gone = true; clearTimeout(check); hold(false);
+      live(); gone = true; clearTimeout(check); clearTimeout(r.current.seen); hold(false);
       try { p?.destroy(); } catch { /* 無視 */ }
       pRef.current = null;
       if (wrap.current) wrap.current.innerHTML = '';
@@ -310,7 +319,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
       i += 1;
       if (i % 5 === 0) remember();
     }, 1000);
-    const hide = () => { if (document.visibilityState === 'hidden') { live(); remember(); } };
+    const hide = () => { if (document.visibilityState === 'hidden') { live(); remember(); } else if (r.current.hold) seenStop(); }; // 裏で止めて戻ったときも、止まったままなら取り下げる
     document.addEventListener('visibilitychange', hide);
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', hide); };
   }, [ready, dur]);
@@ -362,7 +371,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast,
     try { pRef.current?.pauseVideo(); } catch { /* 無視 */ }
     const again = ends.current[r.current.n] > 0;
     if (again && r.current.done && sec(r.current.t) > 30) ends.current[r.current.n] += 1; // 終わりぎわで止めた回も1回
-    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done || again, from: lap0.current } : null;
+    const pos = r.current.played ? { n: r.current.n, t: sec(r.current.t), done: r.current.done || again, from: lap0.current, home: lap1.current } : null;
     remember();
     const looped = flushLoops();
     if (pos && looped) pos.looped = looped;
