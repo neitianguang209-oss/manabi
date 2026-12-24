@@ -12,8 +12,12 @@ def find():  # アプリの置き場所(入れ直されると変わる)
 
 
 taken = {}
+tick = 0
 while True:
     time.sleep(0.7)
+    if time.time() - tick > 5:  # 混み具合も残す(固まりが機械のせいかを見分けるため)
+        tick = time.time()
+        with open(out + '/load.txt', 'a') as f: f.write(time.strftime('%H:%M:%S', time.gmtime()) + ' %.0f\n' % os.getloadavg()[0])
     if not os.path.isdir(docs):
         docs = find()
         if not docs: time.sleep(3); continue

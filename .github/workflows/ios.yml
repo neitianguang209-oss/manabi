@@ -55,6 +55,12 @@ jobs:
         env:
           TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-all-home,hls-all-lock,hls-seen-lock,hls-seen-home,hls-next-lock,hls-stop-home,hls-again-lock,hls-nap-lock,hls-card-lock,hls-none-lock' }}
         run: |
+          # 立ち上げた直後のシミュレーターは裏の仕事が山ほどあり(混み具合が200になる)、画面側が何秒も返事をしなくなる。空くまで待つ
+          for i in $(seq 1 40); do
+            N=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "$(date -u +%T) 混み具合 $N" | tee -a out/load.txt
+            [ "$i" -gt 4 ] && [ "$N" -lt 12 ] && break; sleep 15
+          done
+          ps -Ao %cpu,comm -r | head -12 >> out/load.txt
           LOG='subsystem == "com.apple.WebKit" AND (category == "Media" OR category == "ProcessSuspension" OR category == "ViewState")'
           xcrun simctl spawn "$PHONE" log stream --style compact --level info --predicate "$LOG" > stream.log 2>&1 & WATCH=$!
           # 固まったときに、中で何を待っているかを写し取る見張り
