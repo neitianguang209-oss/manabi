@@ -1,0 +1,44 @@
+# 試験の見張り: 裏に回ったあと、画面側の返事が4秒以上来なくなったら(固まったら)、WebKit の中で何を待っているかを写し取る。
+#   使い方: python3 watch.py <シミュレーターの番号> <出力先>
+import glob, json, os, subprocess, sys, time
+
+phone, out = sys.argv[1], sys.argv[2]
+docs = ''
+
+
+def find():  # アプリの置き場所(入れ直されると変わる)
+    r = subprocess.run(['xcrun', 'simctl', 'get_app_container', phone, 'app.manabi.study', 'data'], capture_output=True, text=True)
+    return r.stdout.strip() + '/Documents' if r.returncode == 0 and r.stdout.strip() else ''
+
+
+taken = {}
+while True:
+    time.sleep(0.7)
+    if not os.path.isdir(docs):
+        docs = find()
+        if not docs: time.sleep(3); continue
+    try:
+        files = sorted(glob.glob(docs + '/bg-*.json'), key=os.path.getmtime)
+        if not files: continue
+        d = json.load(open(files[-1])); log = d['log']; name = d['case']
+    except Exception: continue
+    i = max((k for k, x in enumerate(log) if x[1] == 'away'), default=-1)
+    if i < 0 or 'none' in name: continue
+    rest = log[i + 1:]
+    if any(x[1] == 'back' for x in rest): continue
+    now = time.time() - log[i][2]
+    last = max([x[0] / 1000 for x in rest if x[1] in ('st', 'pause', 'playing', 'hidden', 'ok', 'pg')] or [0])
+    if now - last < 5 or now > 45: continue
+    key = (name, log[i][2]); taken[key] = taken.get(key, 0) + 1
+    if taken[key] > 2: continue
+    with open(f'{out}/stall.txt', 'a') as f:
+        f.write(f'{name} 裏に回って {now:.1f}秒 返事なし {now - last:.1f}秒 {os.getloadavg()}\n')
+    jobs = []
+    for proc in ('WebContent', 'GPU'):
+        pids = subprocess.run(['pgrep', '-f', f'com.apple.WebKit.{proc}'], capture_output=True, text=True).stdout.split()
+        for p in pids[-2:]:
+            jobs.append(subprocess.Popen(['sudo', '-n', 'sample', p, '1', '10', '-mayDie', '-file', f'{out}/sample-{name}-{taken[key]}-{proc}-{p}.txt'],
+                                         stdout=subprocess.DEVNULL, stderr=open(f'{out}/stall-err.txt', 'a')))
+    for j in jobs:
+        try: j.wait(20)
+        except Exception: j.kill()

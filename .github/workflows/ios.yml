@@ -57,9 +57,13 @@ jobs:
         run: |
           LOG='subsystem == "com.apple.WebKit" AND (category == "Media" OR category == "ProcessSuspension" OR category == "ViewState")'
           xcrun simctl spawn "$PHONE" log stream --style compact --level info --predicate "$LOG" > stream.log 2>&1 & WATCH=$!
+          # 固まったときに、中で何を待っているかを写し取る見張り
+          python3 watch.py "$PHONE" out & EYE=$!
           xcodebuild test-without-building -project Manabi.xcodeproj -scheme Manabi -destination "id=$PHONE" -configuration Release \
             -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath out/ui.xcresult > out/uitest.log 2>&1 || true
-          kill $WATCH || true
+          kill $WATCH $EYE || true
+          cat out/stall.txt || true
+          sudo chown -R "$(id -u)" out || true
           grep -E "MNCASE|error:|Failing|passed|failed" out/uitest.log | head -120 || true
           D=$(xcrun simctl get_app_container "$PHONE" app.manabi.study data)
           cp "$D"/Documents/bg-*.json out/ || true
