@@ -69,12 +69,16 @@ export function useAwake(on) {
 }
 
 /* ---- いちばん上(時計の行)の色を、いま出している暗い画面に合わせる ---- */
+const bars = []; // 重なっている暗い画面の色(最後に出たものを使う。外れる順番が前後しても元に戻る)
+let bar0 = [];
+const paintBar = () => bar0.forEach(([m, c]) => { m.content = bars.length ? bars[bars.length - 1].color : c; });
 export function useBarColor(on, color) {
   useEffect(() => {
     if (!on) return undefined;
-    const metas = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
-    metas.forEach(([m]) => { m.content = color; });
-    return () => metas.forEach(([m, c]) => { m.content = c; });
+    if (!bars.length) bar0 = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
+    const me = { color };
+    bars.push(me); paintBar();
+    return () => { bars.splice(bars.indexOf(me), 1); paintBar(); };
   }, [on]);
 }
 

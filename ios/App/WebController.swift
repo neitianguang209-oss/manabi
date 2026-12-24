@@ -171,7 +171,7 @@ extension WebController: WKNavigationDelegate {
         if scheme == "http" || scheme == "https" {
             if !main || Web.isHome(url) { return decisionHandler(.allow) }
             decisionHandler(.cancel)
-            openOutside(url)
+            if isMine(a.sourceFrame) { openOutside(url) } // 動画の枠の中のリンクで、外へ飛ばされないように
             return
         }
         // ほかのアプリを開くもの。はめ込んだ YouTube が YouTube アプリへ飛ばそうとするのは通さない
@@ -203,7 +203,7 @@ extension WebController: WKNavigationDelegate {
     // 端末の都合で中身が止められたら、開き直す
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) {
         keep.died()
-        w.reload()
+        if w.backForwardList.currentItem == nil { load() } else { w.reload() } // まだ1回も開けていなければ、初めから
     }
 }
 

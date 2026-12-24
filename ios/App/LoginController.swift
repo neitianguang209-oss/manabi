@@ -34,7 +34,11 @@ final class LoginController: UIViewController, WKNavigationDelegate, WKUIDelegat
             web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-        // もうログインしているときは、アカウントを確かめたり切り替えたりできるように YouTube を出す
+        open()
+    }
+
+    // もうログインしているときは、アカウントを確かめたり切り替えたりできるように YouTube を出す
+    private func open() {
         Web.loggedIn { [weak self] on in
             self?.wasIn = on
             self?.web.load(URLRequest(url: on ? URL(string: "https://m.youtube.com/")! : Self.start))
@@ -58,6 +62,17 @@ final class LoginController: UIViewController, WKNavigationDelegate, WKUIDelegat
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
         guard !wasIn, Web.isYouTube(w.url?.host) else { return }
         Web.loggedIn { [weak self] on in if on { self?.close() } }
+    }
+
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
+        let e = e as NSError
+        if e.domain == NSURLErrorDomain, e.code == NSURLErrorCancelled { return }
+        if e.domain == "WebKitErrorDomain", e.code == 102 { return } // YouTube アプリへ飛ぶのを、こちらで止めた分
+        guard presentedViewController == nil else { return }
+        let a = UIAlertController(title: nil, message: "開けませんでした。\n電波のあるところで、もう一度お試しください。", preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "閉じる", style: .cancel) { [weak self] _ in self?.close() })
+        a.addAction(UIAlertAction(title: "もう一度", style: .default) { [weak self] _ in self?.open() })
+        present(a, animated: true)
     }
 
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {

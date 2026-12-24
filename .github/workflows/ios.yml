@@ -66,6 +66,19 @@ jobs:
           grep -E "nterruption|denied|ermitted|UnderLock|EnterBackground|EnterForeground|udibleActivity|playing audio|PrepareToSuspend|uspended|ShouldSuspend|PlatformMediaSession::setState" stream.log | tail -c 3000000 > out/webkit.log || true
           (cd out && xcrun xcresulttool export attachments --path ui.xcresult --output-path shots > /dev/null 2>&1; rm -rf ui.xcresult) || true
           ls out/bg-*.json
+          # 本番と同じ作戦の2つは、裏で10秒以上進んでいて、最後まで流れていること(壊れた版に気づけるように)
+          python3 - <<'PY'
+          import json, os, sys
+          bad = 0
+          for n in ('hls-all-home', 'hls-all-lock'):
+              p = f'out/bg-{n}.json'
+              if not os.path.exists(p): continue
+              r = [x for x in json.load(open(p))['log'] if x[1:3] == ['pg', 'pos'] and x[5] == 1]
+              ok = bool(r) and r[-1][3] - r[0][3] >= 10 and r[-1][4] == 0
+              print(n, '流れつづけた' if ok else '止まった')
+              bad += not ok
+          sys.exit(bad)
+          PY
       - name: 画面の写真
         if: ${{ !cancelled() }}
         run: |
@@ -94,7 +107,7 @@ jobs:
 
   app:
     name: 本番のアプリを作る
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}

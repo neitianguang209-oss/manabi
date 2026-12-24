@@ -31,9 +31,11 @@ const POS = (id, mode) => `manabi:pos:${id}:${mode}`;
 export function getPos(tr, mode) {
   const p = lsJson(POS(tr.id, mode), null);
   if (!p || !p.n || Date.now() - (p.at || 0) > 18 * 3600e3) return null;
-  const st = lane(tr, mode);
-  if (p.n < (st.n || 1) || (p.n === st.n && !p.done && sec(p.t) <= sec(st.t))) return null;
-  return p;
+  const st = lane(tr, mode), b = st.n || 1;
+  // 勉強中に前の動画を見直しているとき(back)は、「次はここ」より前でも使う。base は控えたときの「次はここ」で、ほかの端末で進めたら合わなくなる
+  const back = !!tr.started_at && p.base === b && p.from < b;
+  if (!back && (p.n < b || (p.n === b && !p.done && sec(p.t) <= sec(st.t)))) return null;
+  return { ...p, back };
 }
 export const clearPos = (id, mode) => lsSet(POS(id, mode), null);
 const savePos = (id, mode, p) => lsSet(POS(id, mode), JSON.stringify({ ...p, t: sec(p.t), at: Date.now() }));
@@ -129,7 +131,7 @@ function Dots({ tr, total, from, cur, done, onPick }) {
   </div>`;
 }
 
-export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }) {
+export function Player({ s, tr, mode, n: pickN, t: pickT, from: pickFrom, toast, open, onClose }) {
   const items = tr.items || [];
   const total = items.length;
   const st = lane(tr, mode);
@@ -147,7 +149,9 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   const [loop, setLoopS] = useState(() => lsJson('manabi:loop', {})[tr.id] || '');
   const setLoop = (v) => { setLoopS(v); lsSet('manabi:loop', JSON.stringify({ ...lsJson('manabi:loop', {}), [tr.id]: v })); };
   const ends = useRef({}); // この画面で最後まで流した回数 {n: 回数}
-  const lap0 = useRef(pickN || Math.max(from, pos0?.from || 0)); // 流し始めた動画(飛ばした分を「見た」に入れない)
+  // 流し始めた動画(飛ばした分を「見た」に入れない)。選んだ動画が前回の続き(同じか次)なら、前回の始まりから
+  const lap0 = useRef(pickFrom || (pickN ? (pos0?.from && pickN - pos0.n >= 0 && pickN - pos0.n <= 1 ? pos0.from : pickN) : pos0?.back ? pos0.from : Math.max(from, pos0?.from || 0)));
+  const lap1 = useRef(lap0.current); // 開いたときの始まり。前の動画をのぞいて戻ったら、ここへ戻す
   // 止めた場所を、1秒おきの控えではなくその瞬間の位置で取る(v20。2倍だと控えは2〜3秒手前になる)
   const live = () => { const p = pRef.current; if (!r.current.on || !p?.getCurrentTime) return; try { const x = p.getCurrentTime(); if (x > 0) r.current.t = x; } catch { /* 控えのまま */ } };
   const [turns, setTurns] = useState(0);
@@ -172,11 +176,11 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
   useEffect(() => { document.body.classList.add('noscroll'); return () => document.body.classList.remove('noscroll'); }, []);
 
   // 控えるのは、一度でも流したあとだけ(一覧を見て回っただけで「進んだ」にしない)
-  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, from: lap0.current, ...p }); };
+  const remember = (p = {}) => { if (r.current.played) savePos(tr.id, mode, { n: r.current.n, t: r.current.t, done: r.current.done || ends.current[r.current.n] > 0, from: lap0.current, base: lane(r.current.tr, mode).n || 1, ...p }); };
   // 専用アプリ(v21): 画面を切っても・ほかのアプリに移っても流しつづけるよう頼む。Premium が届いていて、流しているときだけ
   const hold = (on) => { if (!NATIVE || !!r.current.hold === on) return; r.current.hold = on; keepPlaying(on); };
   // 見えていないあいだに次の動画が始まらなければ、アプリの側から ▶ を押してもらう
-  const nudge = () => { const k = r.current.n; if (NATIVE) [2000, 4500, 8000].forEach((ms) => setTimeout(() => { if (r.current.alive && r.current.n === k && !r.current.on && document.hidden) pressPlay(); }, ms)); };
+  const nudge = () => { const k = r.current.n; if (NATIVE && (r.current.hold || r.current.prem === true)) [2000, 4500, 8000].forEach((ms) => setTimeout(() => { if (r.current.alive && r.current.n === k && !r.current.on && document.hidden) pressPlay(); }, ms)); };
   // くり返した分(2回目から)を記録に足す。1回目は「ここまで見た」の記録で数える
   const flushLoops = () => { let sum = 0; Object.entries(ends.current).forEach(([k, c]) => { if (c > 1) { sum += c - 1; store.replay(tr.id, Number(k), mode, c - 1).catch(() => toast({ text: 'くり返した回数を送れませんでした' })); } }); ends.current = {}; return sum; };
   // 全部くり返すとき: この周を記録してから最初に戻る
@@ -186,7 +190,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     const time = mode === 'listen' ? { minutes: roundMin(estMinutes(now, a, total, { startT: a === p.n ? p.t : 0, speed: r.current.rate })) || 0 } : { secs: x ? Math.min(86400, Math.max(1, Math.round(x.ms() / 1000))) : 0 };
     try { const { r: v } = await store.bulkMove({ id: tr.id, mode, from: a, next_n: total + 1, ...time }); toast({ text: v.lap > 1 ? `${v.lap - 1}周目を記録しました。${v.lap}周目に入ります` : '最後まで記録しました。最初から流します' }); }
     catch (e) { toast({ text: `この周を記録できませんでした(${e.message})` }); }
-    r.current.played = false; lap0.current = 1; clearPos(tr.id, mode);
+    r.current.played = false; lap0.current = 1; lap1.current = 1; clearPos(tr.id, mode);
     if (r.current.alive) go(1); // 画面を閉じていたら流さない
   };
 
@@ -228,7 +232,8 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
               try { if (p.getPlaybackRate() !== r.current.rate) p.setPlaybackRate(r.current.rate); } catch { /* 無視 */ }
               try { const d = p.getDuration(); if (d) setDur(d); } catch { /* 無視 */ }
               const now = store.getState().tracks.find((x) => x.id === tr.id);
-              if (now && !now.started_at) startTrack(tr, mode, toast, mode !== 'listen');
+              // ながらで測りはじめたまま集中で開いたら、集中で測り直す(逆は、集中の時間が消えるのでしない)
+              if (now && (!now.started_at || (now.started_mode === 'listen' && mode !== 'listen'))) startTrack(tr, mode, toast, mode !== 'listen');
               else if (now?.paused_at) store.pauseTrack(tr.id, false).catch(() => {}); // 流し始めたら時計も動かす
               if (r.current.prem || ableOf(p) === true) hold(true);
               clearTimeout(check);
@@ -272,6 +277,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
           },
           onError: (e) => {
             if (gone) return;
+            hold(false); // 流せないまま画面を切ったとき、無音で起きつづけない
             setErr(e.data === 101 || e.data === 150 || e.data === 153 ? 'この動画はアプリの中では流せません。下の「YouTubeで開く」から見てください' : 'この動画を読み込めませんでした');
           },
         },
@@ -316,7 +322,7 @@ export function Player({ s, tr, mode, n: pickN, t: pickT, toast, open, onClose }
     if (k < 1 || k > total) return;
     const p = pRef.current;
     r.current.on = false; r.current.goal = tt; r.current.n = k; r.current.t = tt; r.current.done = false;
-    if (k < lap0.current) lap0.current = k;
+    if (k < lap0.current) lap0.current = k; else if (lap0.current < lap1.current && k >= lap1.current) lap0.current = lap1.current;
     setN(k); setT(tt); setDone(false); setDur(0); setAllDone(false); setTurns(ends.current[k] || 0);
     remember({ n: k, t: tt, done: false });
     if (!p) return;

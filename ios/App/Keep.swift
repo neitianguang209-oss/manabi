@@ -189,6 +189,10 @@ final class Keep: NSObject {
         if why == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
             settled = true // イヤホンが外れて止まったのは、そのままにする
             note("out")
+            // 裏に回った直後だと、枠の台本が「端末が裏に回して止めた」と取り違えて流し直すので、止めたままにさせる
+            if let a = awayAt, Date().timeIntervalSince(a) < 3 {
+                for f in frames { web?.evaluateJavaScript("window.__mn?__mn.halt():0", in: f, in: Keep.world) { _ in } }
+            }
         }
     }
 
@@ -196,9 +200,11 @@ final class Keep: NSObject {
 
     private func check(_ why: String) {
         ask { [weak self] s in
-            guard let self, self.awayAt != nil, self.on else { return }
+            guard let self, let a = self.awayAt, self.on else { return }
             self.look(s)
-            if s.paused, !s.ended, !self.settled, !self.quiet { self.press(why) }
+            // 端末が止めるのは裏に回った直後だけ。それより後に止まったのは、本人が止めたもの
+            let early = Date().timeIntervalSince(a) < (self.waits.max() ?? 8) + 2
+            if early, s.paused, !s.ended, !self.settled, !self.quiet { self.press(why) }
         }
     }
 
@@ -439,7 +445,7 @@ final class Keep: NSObject {
       const v = () => { const a = [...document.querySelectorAll('video')]; return a.find((x) => !x.paused) || a.find((x) => x.currentSrc) || a[0]; };
       const st = () => { const x = v(); return x ? [x.paused ? 1 : 0, Math.round(x.currentTime * 10) / 10, x.readyState, document.hidden ? 1 : 0, x.ended ? 1 : 0, x.playbackRate] : []; };
       let on = 0; // その場で流し直してよい(アプリが先に伝えてくる)
-      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた、の時刻
+      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・裏で流した、の時刻
       let tries = 0, rest = false, near = false; // rest: 裏で本人が止めた
 
       const touch = () => { hit = Date.now(); };
@@ -480,7 +486,7 @@ final class Keep: NSObject {
 
       // 裏で止めたまま戻ってきたら、止めたままにする(WebKit は「裏に回る前は流れていた」と覚えていて、戻ると流し直す)
       const stay = (x) => { held = Date.now(); x.pause(); say('stay', st()); };
-      hear('play', (x, t) => { if (rest && !document.hidden && t - seen < 1500 && t - hit > 1500) stay(x); else went = t; });
+      hear('play', (x, t) => { if (rest && !document.hidden && t - seen < 1500 && t - hit > 1500) stay(x); else { went = t; if (document.hidden) woke = t; } });
       document.addEventListener('visibilitychange', () => {
         const t = Date.now(), x = v();
         tries = 0;
@@ -490,7 +496,8 @@ final class Keep: NSObject {
           early = 0;
         } else {
           seen = t;
-          if (rest && x && !x.paused && t - hit > 1500) stay(x);
+          // 見える直前に流れ出したのは WebKit の分。それより前なら、本人がロック画面の ▶ を押した分なので止めない
+          if (rest && x && !x.paused && t - hit > 1500) { if (t - woke < 400) stay(x); else rest = false; }
           setTimeout(() => { if (!document.hidden) rest = false; }, 1500);
         }
         say(document.hidden ? 'hidden' : 'shown', st());
@@ -499,6 +506,7 @@ final class Keep: NSObject {
       window.__mn = {
         st,
         arm(o) { on = o; return 1; },
+        halt() { const x = v(); rest = true; tries = 9; early = 0; held = Date.now(); if (x && !x.paused) x.pause(); return 1; },
         play() {
           const x = v();
           if (!x) return 'none';

@@ -138,7 +138,7 @@ export function EditTrack({ tr, subjects, subjectId, onClose, toast, s, page }) 
   const isNew = !tr.id;
   const [topic, setTopic] = useState(tr.topic || '');
   const [v, setV] = useState({ name: tr.name || '', subject_id: tr.subject_id || subjectId || subjects[0]?.id || '', kind: tr.kind || 'video', source_url: tr.source_url || '' });
-  const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : 'yt'));
+  const [how, setHow] = useState(() => (tr.id ? howOf(s, tr.id) : NATIVE ? 'app' : 'yt'));
   const [speed, setSpeedV] = useState(() => speedOf(tr));
   const [lists, setLists] = useState(null); // 読み込んだ再生リスト [{title, items, chapter_id}]
   const [bk, setBk] = useState(() => ({ isbn: '', pages: '', cover: '', ...(tr.id ? bookOf(s, tr.id) : {}) }));
