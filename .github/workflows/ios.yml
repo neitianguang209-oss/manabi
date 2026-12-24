@@ -79,6 +79,22 @@ jobs:
               bad += not ok
           sys.exit(bad)
           PY
+      # Mac は混んで始まらないことがあるので、別の仕事に分けず、試験に通った機械でそのまま本番用を作る
+      - name: 本番のアプリを作る
+        run: |
+          mkdir -p ipa
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
+          xcodegen generate
+          xcodebuild -project Manabi.xcodeproj -scheme Manabi -sdk iphoneos -configuration Release \
+            -derivedDataPath build-app build > out/app.log 2>&1 || { grep "error:" out/app.log | sort -u; exit 1; }
+          mkdir Payload && cp -R build-app/Build/Products/Release-iphoneos/Manabi.app Payload/
+          zip -qry ipa/manabi.ipa Payload && ls -la ipa/manabi.ipa | tee out/ipa.txt
+          plutil -p Payload/Manabi.app/Info.plist | grep -E "Version|BackgroundModes|audio|MinimumOS|Identifier" >> out/ipa.txt
+          rm out/app.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ matrix.on }}
+          path: ios/ipa/manabi.ipa
       - name: 画面の写真
         if: ${{ !cancelled() }}
         run: |
@@ -106,35 +122,28 @@ jobs:
           path: ios/out
 
   app:
-    name: 本番のアプリを作る
-    runs-on: xcode-27
-    timeout-minutes: 20
+    name: 本番のアプリを置く
+    needs: test
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        working-directory: ios
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - name: 作る
-        run: |
-          brew install --quiet xcodegen
-          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
-          xcodegen generate
-          xcodebuild -project Manabi.xcodeproj -scheme Manabi -sdk iphoneos -configuration Release \
-            -derivedDataPath build build > build.log 2>&1 || { grep "error:" build.log | sort -u; exit 1; }
-          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/Manabi.app Payload/
-          zip -qry manabi.ipa Payload && ls -la manabi.ipa
-      - name: 置く
-        if: github.ref == 'refs/heads/main'
-        run: |
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ipa-*
+          path: ipa
+      - run: |
+          F=$(find ipa -name manabi.ipa | sort | tail -1) # 両方あれば xcode-27 のほう
+          ls -la "$F"
           gh release view ios > /dev/null 2>&1 || gh release create ios --prerelease --target "${{ github.sha }}" --title "iPhone・iPad アプリ" --notes "まなびの専用アプリ(署名なし)。パソコンの Sideloadly で入れる。"
-          gh release upload ios manabi.ipa --clobber
+          gh release upload ios "$F" --clobber
 
   result:
     name: 結果を ios-test に置く
     needs: [test, app]
-    if: ${{ !cancelled() }}
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -142,9 +151,10 @@ jobs:
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
+          pattern: '*-2*'
           path: out
       - run: |
-          mkdir -p out && cd out && echo "${{ needs.test.result }} ${{ needs.app.result }} 組み立て ${{ github.run_number }}" > result.txt
+          mkdir -p out && cd out && rm -rf ipa-* && echo "${{ needs.test.result }} ${{ needs.app.result }} 組み立て ${{ github.run_number }}" > result.txt
           git init -q -b ios-test && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "シミュレーターの結果 ${{ github.run_number }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ios-test
