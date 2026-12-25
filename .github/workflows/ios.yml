@@ -7,13 +7,16 @@ on:
       cases:
         description: 裏で流れつづけるかの試験の名前(空なら、ふだんの組)
         required: false
+      again:
+        description: 混んで始まらなかったときの、やり直しの回数(自動で入る)
+        required: false
   push:
     branches: [main, ios-app]
     paths: ['ios/**', '.github/workflows/ios.yml']
 
 permissions:
   contents: write
-  actions: read
+  actions: write # 混んで始まらなかったときに、自分でもう一度動かすため
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -161,13 +164,31 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
+      # iOS 27 の試験が始まりもしなかったら(Mac が混んでいる)、少し置いてもう一度動かす。5回まで
+      - name: 混んで始まらなかったら、やり直す
+        id: again
+        run: |
+          N=$(gh api "repos/$GH_REPO/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].name')
+          K=$(( ${AGAIN:-0} + 1 ))
+          if ! echo "$N" | grep -qx xcode-27 && [ "${{ needs.test.result }}" != failure ] && [ "$K" -le 5 ]; then
+            echo "やり直し $K 回目"; echo "go=$K" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          AGAIN: ${{ github.event.inputs.again }}
+      - if: ${{ steps.again.outputs.go }}
+        run: sleep 240 && gh workflow run ios.yml --ref "${{ github.ref_name }}" -f again=${{ steps.again.outputs.go }} -f cases="$CASES"
+        env:
+          CASES: ${{ github.event.inputs.cases }}
       - uses: actions/download-artifact@v4
+        if: ${{ !steps.again.outputs.go }}
         continue-on-error: true
         with:
           pattern: '*-2*'
           path: out
-      - run: |
+      - if: ${{ !steps.again.outputs.go }}
+        run: |
           mkdir -p out && cd out && rm -rf ipa-* && echo "${{ needs.test.result }} ${{ needs.app.result }} 組み立て ${{ github.run_number }}" > result.txt
           git init -q -b ios-test && git add -A
           git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "シミュレーターの結果 ${{ github.run_number }}"
