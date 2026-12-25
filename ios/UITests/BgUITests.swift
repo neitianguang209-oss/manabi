@@ -71,7 +71,12 @@ final class BgUITests: XCTestCase {
 
     private func loop(_ app: XCUIApplication, _ c: String) {
         let lock = c.hasSuffix("lock")
-        for i in 1...(lock ? 10 : 14) {
+        for i in 1...6 { // 端末が止めに来るのは、開いてから最初に裏へ回したときだけ。毎回開き直す
+            app.terminate()
+            app.launchEnvironment = ["MN_CASE": "\(c)-\(i)"]
+            app.launch()
+            guard app.staticTexts["READY"].waitForExistence(timeout: 60) else { print("MNCASE \(c) \(i)回目 ready=false"); continue }
+            wait(1)
             if lock { lockButton() } else { XCUIDevice.shared.press(.home) }
             wait(7)
             if lock { light(); board.swipeUp(velocity: .fast); wait(1) }

@@ -457,7 +457,7 @@ final class Keep: NSObject {
       const v = () => { const a = [...document.querySelectorAll('video')]; return a.find((x) => !x.paused) || a.find((x) => x.currentSrc) || a[0]; };
       const st = () => { const x = v(); return x ? [x.paused ? 1 : 0, Math.round(x.currentTime * 10) / 10, x.readyState, document.hidden ? 1 : 0, x.ended ? 1 : 0, x.playbackRate] : []; };
       let on = 0; // その場で流し直してよい(アプリが先に伝えてくる)
-      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・流し始めた、の時刻
+      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0, off = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・流し始めた・止まった、の時刻
       let tries = 0, rest = false, near = false; // rest: 裏で本人が止めた
       let stop = null; // 止まった所。長く止めて中身が眠ると、流し直したときに止めていた分だけ先へ飛ぶことがあるので、ここへ戻す
 
@@ -493,6 +493,7 @@ final class Keep: NSObject {
       const hear = (k, f) => document.addEventListener(k, (e) => { if (e.target instanceof HTMLMediaElement) f(e.target, Date.now()); }, true);
 
       hear('pause', (x, t) => {
+        off = t;
         if (x.ended) stop = null;
         else if (!stop || stop.x !== x || stop.went) stop = { x, t, at: x.currentTime, os: document.hidden && t - hid < 1500 && !mine(t) }; // os: 端末が止めた
         if (on && !x.ended) {
@@ -541,8 +542,8 @@ final class Keep: NSObject {
           early = 0;
         } else {
           seen = t;
-          // 見える直前に流れ出したのは WebKit の分。それより前なら、本人がロック画面の ▶ を押した分なので止めない
-          if (rest && x && !x.paused && t - hit > 1500) { if (t - woke < 400) stay(x); else rest = false; }
+          // 見える直前に流れ出したのと、流れ出した知らせがまだ届いていないの(woke <= off)は WebKit の分。それより前なら、本人がロック画面の ▶ を押した分なので止めない
+          if (rest && x && !x.paused && t - hit > 1500) { if (t - woke < 400 || woke <= off) stay(x); else rest = false; }
           setTimeout(() => { if (!document.hidden) rest = false; }, 1500);
         }
         say(document.hidden ? 'hidden' : 'shown', st());

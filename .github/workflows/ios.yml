@@ -91,6 +91,13 @@ jobs:
               ok = bool(r) and r[-1][3] - r[0][3] >= 10 and r[-1][4] == 0
               print(n, '流れつづけた' if ok else '止まった')
               bad += not ok
+          # 裏で止めたものは、戻っても止まったままであること
+          p = 'out/bg-hls-stop-home.json'
+          if os.path.exists(p):
+              a = [x for x in json.load(open(p))['log'] if x[1:3] == ['pg', 'after']]
+              if a:
+                  print('hls-stop-home', '止まったまま' if a[-1][4] == 1 else '勝手に流れ出した')
+                  bad += a[-1][4] != 1
           sys.exit(bad)
           PY
       # Mac は混んで始まらないことがあるので、別の仕事に分けず、試験に通った機械でそのまま本番用を作る
