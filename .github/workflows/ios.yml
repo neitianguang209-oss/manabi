@@ -23,7 +23,7 @@ jobs:
   test:
     name: 確かめる ${{ matrix.on }}
     runs-on: ${{ matrix.on }}
-    timeout-minutes: 60
+    timeout-minutes: 85
     strategy:
       fail-fast: false
       matrix:
@@ -53,7 +53,7 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
       - name: 裏に回しても・画面を切っても流れつづけるか
         env:
-          TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-all-home,hls-all-lock,hls-seen-lock,hls-seen-home,hls-next-lock,hls-stop-home,hls-again-lock,hls-nap-lock,hls-card-lock,hls-none-lock' }}
+          TEST_RUNNER_MN_CASES: ${{ github.event.inputs.cases || 'hls-none-home,hls-all-home,hls-all-lock,hls-seen-lock,hls-seen-home,hls-next-lock,hls-stop-home,hls-again-lock,hls-nap-lock,hls-card-lock,hls-none-lock,hls-loop-home,hls-loop-lock' }}
         run: |
           # 立ち上げた直後のシミュレーターは裏の仕事が山ほどあり(混み具合が200になる)、画面側が何秒も返事をしなくなる。空くまで待つ
           for i in $(seq 1 40); do

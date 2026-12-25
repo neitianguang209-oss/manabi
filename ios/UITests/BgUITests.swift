@@ -69,6 +69,20 @@ final class BgUITests: XCTestCase {
         }
     }
 
+    private func loop(_ app: XCUIApplication, _ c: String) {
+        let lock = c.hasSuffix("lock")
+        for i in 1...(lock ? 10 : 14) {
+            if lock { lockButton() } else { XCUIDevice.shared.press(.home) }
+            wait(7)
+            if lock { light(); board.swipeUp(velocity: .fast); wait(1) }
+            app.activate()
+            wait(3)
+            let back = app.staticTexts["BACK"].waitForExistence(timeout: 30)
+            print("MNCASE \(c) \(i)回目 返事=\(back)")
+        }
+        app.terminate()
+    }
+
     private func one(_ i: Int) throws {
         guard i < list.count else { throw XCTSkip("なし") }
         let c = list[i], way = c.split(separator: "-").map(String.init)[1]
@@ -83,6 +97,7 @@ final class BgUITests: XCTestCase {
         print("MNCASE \(c) ready=\(ok)")
         guard ok else { shot(c); app.terminate(); return }
         wait(1.5)
+        if way == "loop" { return loop(app, c) }
         let longs: [String: TimeInterval] = ["next": 38, "again": 46, "nap": 46]
         let long: TimeInterval = longs[way] ?? 18
         if c.hasSuffix("lock") {
@@ -99,7 +114,8 @@ final class BgUITests: XCTestCase {
         }
         app.activate()
         wait(5)
-        print("MNCASE \(c) 戻った=\(app.state == .runningForeground)")
+        let back = app.staticTexts["BACK"].waitForExistence(timeout: 25) // 固まったまま戻ったときは、解けるまで待つ
+        print("MNCASE \(c) 戻った=\(app.state == .runningForeground) 返事=\(back)")
         app.terminate()
     }
 }

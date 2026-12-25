@@ -7,6 +7,7 @@ import WebKit
 /// やり方: none=何もしない / page・js・now・fg・skip=Keep.swift のやり方を1つだけ / all=本番と同じ / always=無音の音をずっと
 ///  seen=画面が切れて止まった瞬間に、まなびの画面が「見ながら止めた」と取り違えて知らせてくる(受けずに流れつづけるはず)
 ///  next=裏で次の動画へ進む / stop=裏で止めて、止めたまま戻る / again=裏で止めて31秒おいて流す / nap=again を無音の音なしで / card=ロック画面の ❚❚ と ▶ を押す
+///  loop=本番と同じやり方で、裏に回して戻すのを何度もくり返す(まれに固まるのを数える)
 @MainActor
 enum BgTest {
     static let name = ProcessInfo.processInfo.environment["MN_CASE"] ?? "hls-all-home"
@@ -33,11 +34,13 @@ enum BgTest {
             label.text = "READY"
         }
         if v.first as? String == "error" { label.text = "ERROR" }
+        if v.first as? String == "after", (v[1] as? NSNumber)?.intValue == 3000 { label.text = "BACK" } // 戻って3秒後の返事が届いた
         relay.keep = keep
         keep.testNote(v)
     }
 
     static func write(_ log: [[Any]]) {
+        if let l = log.last, l.count > 1, l[1] as? String == "away" { label.text = "READY" }
         let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("bg-\(name).json")
         let o: [String: Any] = ["case": name, "ios": UIDevice.current.systemVersion, "log": log]
         guard JSONSerialization.isValidJSONObject(o) else { return }

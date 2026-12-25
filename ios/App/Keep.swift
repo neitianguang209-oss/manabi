@@ -53,6 +53,11 @@ final class Keep: NSObject {
     private var noted = Date.distantPast
     private var saved = Date.distantPast
     private static let store = "keep.log"
+    #if SELFTEST
+    private static let most = 4000 // くり返しの試験の分を全部残す
+    #else
+    private static let most = 400
+    #endif
 
     init(web: WKWebView) {
         super.init()
@@ -155,7 +160,7 @@ final class Keep: NSObject {
         presses = 0
         gapAt = nil
         quiet = !playing && Date().timeIntervalSince(pausedAt) > 0.5
-        if log.count > 400 { log.removeFirst(log.count - 400) }
+        if log.count > Keep.most { log.removeFirst(log.count - Keep.most) }
         note("away", [Int(Date().timeIntervalSince1970), on ? 1 : 0, quiet ? 1 : 0, silent, UIApplication.shared.isProtectedDataAvailable ? 0 : 1])
         guard on else { return }
         begin()
@@ -452,9 +457,21 @@ final class Keep: NSObject {
       const v = () => { const a = [...document.querySelectorAll('video')]; return a.find((x) => !x.paused) || a.find((x) => x.currentSrc) || a[0]; };
       const st = () => { const x = v(); return x ? [x.paused ? 1 : 0, Math.round(x.currentTime * 10) / 10, x.readyState, document.hidden ? 1 : 0, x.ended ? 1 : 0, x.playbackRate] : []; };
       let on = 0; // その場で流し直してよい(アプリが先に伝えてくる)
-      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・裏で流した、の時刻
+      let hid = 0, seen = 0, hit = 0, went = 0, early = 0, held = 0, woke = 0; // 隠れた・見えた・触った・流れ出した・見えているうちに止まった・こちらで止めた・流し始めた、の時刻
       let tries = 0, rest = false, near = false; // rest: 裏で本人が止めた
-      let stop = null; // 本人が止めた所。長く止めて中身が眠ると、流し直したときに止めていた分だけ先へ飛ぶことがあるので、ここへ戻す
+      let stop = null; // 止まった所。長く止めて中身が眠ると、流し直したときに止めていた分だけ先へ飛ぶことがあるので、ここへ戻す
+
+      const back = (x, t) => { // 流れ出したとき(と、その直後)に、止まった所から飛んでいないかを見る
+        const s = stop;
+        if (!s || !s.went || s.x !== x || x.paused || x.seeking) return;
+        const r = x.playbackRate || 1, rested = (s.went - s.t) / 1000;
+        const d = x.currentTime - s.at - ((t - s.went) / 1000) * r;
+        if (isFinite(x.duration) && rested > (s.os ? 5 : 1) && d > 2 && d < rested * Math.max(1, r) + 3) {
+          stop = null;
+          x.currentTime = s.at;
+          say('jump', [Math.round(d * 10) / 10, Math.round(rested)]);
+        } else if (t - s.went > 2500) stop = null;
+      };
 
       const touch = () => { hit = Date.now(); };
       for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(k, touch, true);
@@ -464,13 +481,20 @@ final class Keep: NSObject {
       const again = (x, why) => {
         if (!on || !x || !x.paused || x.ended || tries >= 4) return;
         tries += 1;
-        x.play().then(() => say('ok', st()), (e) => say('no', [String((e && e.name) || e).slice(0, 40)]));
+        go(x);
         say('again', [why, tries]);
+      };
+      const go = (x) => { // ask → sent のあいだが長ければ、流し直しを頼んだ所で待たされている
+        const t = Date.now();
+        say('ask');
+        x.play().then(() => say('ok', st()), (e) => say('no', [String((e && e.name) || e).slice(0, 40)]));
+        say('sent', [Date.now() - t]);
       };
       const hear = (k, f) => document.addEventListener(k, (e) => { if (e.target instanceof HTMLMediaElement) f(e.target, Date.now()); }, true);
 
       hear('pause', (x, t) => {
-        stop = x.ended || (document.hidden && t - hid < 1500 && !mine(t)) ? null : { x, t, at: x.currentTime };
+        if (x.ended) stop = null;
+        else if (!stop || stop.x !== x || stop.went) stop = { x, t, at: x.currentTime, os: document.hidden && t - hid < 1500 && !mine(t) }; // os: 端末が止めた
         if (on && !x.ended) {
           if (mine(t)) { if (document.hidden) rest = true; }
           else if (document.hidden) { if (t - hid < 1500) again(x, 'h'); else rest = true; }
@@ -483,32 +507,36 @@ final class Keep: NSObject {
         went = t;
         early = 0;
         near = false;
-        const s = stop;
-        stop = null;
-        if (s && s.x === x && isFinite(x.duration)) {
-          const d = x.currentTime - s.at;
-          if (d > 2 && d < ((t - s.t) / 1000) * Math.max(1, x.playbackRate || 1) + 3) { x.currentTime = s.at; say('jump', [Math.round(d * 10) / 10]); }
-        }
+        if (stop && !stop.went && !x.paused) stop.went = t;
+        back(x, t);
         if (document.hidden) setTimeout(() => { if (document.hidden && !x.paused) rest = false; }, 1000);
         say('playing', st());
       });
       hear('ended', () => say('ended', st()));
-      for (const k of ['seeking', 'emptied']) hear(k, () => { stop = null; }); // 自分で動かした・別の動画になった
-      hear('timeupdate', (x) => { // もうすぐ終わる(次の動画に替わるあいだに眠らされないよう、先に知らせる)
+      hear('seeking', (x, t) => { stop = x.paused && !x.ended ? { x, t, at: x.currentTime } : null; }); // 自分で動かした(止めたまま動かしたら、そこが止まった所)
+      hear('emptied', () => { stop = null; }); // 別の動画になった
+      hear('timeupdate', (x, t) => { // もうすぐ終わる(次の動画に替わるあいだに眠らされないよう、先に知らせる)
+        back(x, t);
         if (!on || !document.hidden) return;
         const left = (x.duration - x.currentTime) / (x.playbackRate || 1);
         if (left < 12 && !near) { near = true; say('near', st()); } else if (left > 20) near = false;
       });
 
       // 裏で止めたまま戻ってきたら、止めたままにする(WebKit は「裏に回る前は流れていた」と覚えていて、戻ると流し直す)
-      const stay = (x) => { held = Date.now(); x.pause(); say('stay', st()); };
-      hear('play', (x, t) => { if (rest && !document.hidden && t - seen < 1500 && t - hit > 1500) stay(x); else { went = t; if (document.hidden) woke = t; } });
+      const stay = (x) => {
+        const s = stop;
+        held = Date.now();
+        x.pause();
+        if (s && s.x === x && !s.went && isFinite(x.duration) && x.currentTime - s.at > 2) x.currentTime = s.at; // 流れ出す前に止めたが、もう飛んでいた
+        say('stay', st());
+      };
+      hear('play', (x, t) => { if (rest && !document.hidden && t - seen < 1500 && t - hit > 1500) stay(x); else { went = t; woke = t; } });
       document.addEventListener('visibilitychange', () => {
         const t = Date.now(), x = v();
         tries = 0;
         if (document.hidden) {
           hid = t;
-          if (t - early < 800) { stop = null; again(x, 'w'); }
+          if (t - early < 800) { if (stop) stop.os = true; again(x, 'w'); }
           early = 0;
         } else {
           seen = t;
@@ -528,7 +556,7 @@ final class Keep: NSObject {
           if (!x) return 'none';
           if (x.ended) return 'ended';
           if (!x.paused) return 'playing';
-          x.play().then(() => say('ok', st()), (e) => say('no', [String((e && e.name) || e).slice(0, 40)]));
+          go(x);
           return 'pressed';
         },
       };
@@ -560,7 +588,7 @@ extension Keep: WKScriptMessageHandler {
         case "near": gap(near: true)
         default: break
         }
-        guard awayAt != nil || Date().timeIntervalSince(backAt) < 5 else { return }
+        guard awayAt != nil || k == "jump" || Date().timeIntervalSince(backAt) < 5 else { return }
         note(k, b["st"] as? [Any] ?? [])
         // 止められた・流し直しを断られた知らせが来たら、見回りを待たずにすぐ見る
         if k == "pause" || k == "no", awayAt != nil, on, !settled { check(k) }
