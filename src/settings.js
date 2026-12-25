@@ -42,6 +42,6 @@ export function Settings({ s, open, toast }) {
     <section class="sec"><h3>合言葉</h3><p class="fine">どのアプリも同じ合言葉です。端末の取り消しは「進捗管理」の設定でできます。</p>
       <button class="btn" onClick=${() => window.Aikotoba?.relogin({ app: 'まなび' })}>合言葉を入れ直す</button></section>
     <section class="sec"><h3>ほかのアプリ</h3><div class="card list">
-      ${[['../reading-log-app/', '読書記録'], ['../hub/', '進捗管理(ToDo・買い物・掃除・健康)'], ['../mirumono/', 'みるもの(映画・ドラマ・アニメ)']].map(([u, l]) => html`<a class="mini" key=${u} href=${u}><span class="grow ttl">${l}</span><${Icon} name="right" size=${16} /></a>`)}</div></section>
+      ${[['../reading-log-app/', '読書記録'], ['../hub/', '進捗管理(ToDo・買い物・掃除・健康)'], ['../futajimaku/', 'ふたじまく(映画・ドラマ・アニメ)']].map(([u, l]) => html`<a class="mini" key=${u} href=${u}><span class="grow ttl">${l}</span><${Icon} name="right" size=${16} /></a>`)}</div></section>
   </div>`;
 }
