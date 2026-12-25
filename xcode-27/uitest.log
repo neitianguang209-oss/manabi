@@ -1,0 +1,1383 @@
+Command line invocation:
+    /Applications/Xcode_27.1.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Manabi.xcodeproj -scheme Manabi -destination id=F852F897-E237-4900-A00E-504F5C61EED1 -configuration Release -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath out/ui.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/manabi/manabi/ios/out/ui.xcresult
+
+2026-12-25 01:50:26.504 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:50:51.595126+0000 ManabiUITests-Runner[28602:82130] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-25 01:51:11.067.
+Test Suite 'ManabiUITests.xctest' started at 2026-12-25 01:51:11.068.
+Test Suite 'BgUITests' started at 2026-12-25 01:51:11.068.
+Test Case '-[ManabiUITests.BgUITests test01]' started.
+    t =     0.02s Start Test at 2026-12-25 01:51:11.086
+objc[28602]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107f58310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x107fac398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     1.35s Set Up
+    t =     1.39s Open app.manabi.study
+    t =     1.40s     Launch app.manabi.study
+2026-12-25 01:51:14.893 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:51:14.894 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:51:15.629 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    11.13s         Setting up automation session
+    t =    18.59s         Wait for app.manabi.study to idle
+    t =    21.91s Checking existence of `"READY" StaticText`
+    t =    22.25s Checking existence of `"ERROR" StaticText`
+    t =    22.83s Checking existence of `"READY" StaticText`
+    t =    22.94s Checking existence of `"ERROR" StaticText`
+    t =    23.54s Checking existence of `"READY" StaticText`
+    t =    24.08s Checking existence of `"ERROR" StaticText`
+    t =    25.66s Checking existence of `"READY" StaticText`
+    t =    26.77s Checking existence of `"ERROR" StaticText`
+    t =    27.29s Checking existence of `"READY" StaticText`
+    t =    27.32s Checking existence of `"ERROR" StaticText`
+    t =    27.88s Checking existence of `"READY" StaticText`
+    t =    27.97s Checking existence of `"ERROR" StaticText`
+    t =    28.52s Checking existence of `"READY" StaticText`
+    t =    28.62s Checking existence of `"ERROR" StaticText`
+    t =    29.17s Checking existence of `"READY" StaticText`
+    t =    29.23s Checking existence of `"ERROR" StaticText`
+    t =    29.79s Checking existence of `"READY" StaticText`
+    t =    31.72s Checking existence of `"ERROR" StaticText`
+    t =    32.75s Checking existence of `"READY" StaticText`
+    t =    32.92s Checking existence of `"ERROR" StaticText`
+    t =    34.54s Checking existence of `"READY" StaticText`
+    t =    37.56s Checking existence of `"ERROR" StaticText`
+    t =    39.03s Checking existence of `"READY" StaticText`
+    t =    39.79s Checking existence of `"READY" StaticText`
+MNCASE hls-none-home ready=true
+    t =    42.73s Pressing Home button
+    t =    61.92s Added attachment named 'hls-none-home'
+    t =    61.93s Open app.manabi.study
+    t =    61.93s     Activate app.manabi.study
+    t =    62.95s         Wait for app.manabi.study to idle
+    t =    68.14s Waiting 25.0s for "BACK" StaticText to exist
+    t =    69.19s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    69.19s         Checking existence of `"BACK" StaticText`
+MNCASE hls-none-home 戻った=true 返事=true
+    t =    69.34s Terminate app.manabi.study:29547
+2026-12-25 01:52:21.225 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:52:21.226 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:52:21.234 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    70.36s Tear Down
+Test Case '-[ManabiUITests.BgUITests test01]' passed (70.578 seconds).
+Test Case '-[ManabiUITests.BgUITests test02]' started.
+    t =     0.00s Start Test at 2026-12-25 01:52:21.666
+    t =     0.06s Set Up
+    t =     0.06s Open app.manabi.study
+2026-12-25 01:52:21.747 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:52:21.747 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     0.06s     Launch app.manabi.study
+2026-12-25 01:52:21.904 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.84s         Setting up automation session
+    t =     7.69s         Wait for app.manabi.study to idle
+    t =     9.41s Checking existence of `"READY" StaticText`
+    t =    10.49s Checking existence of `"ERROR" StaticText`
+    t =    11.35s Checking existence of `"READY" StaticText`
+    t =    11.73s Checking existence of `"ERROR" StaticText`
+    t =    12.29s Checking existence of `"READY" StaticText`
+    t =    12.32s Checking existence of `"ERROR" StaticText`
+    t =    12.85s Checking existence of `"READY" StaticText`
+    t =    12.90s Checking existence of `"ERROR" StaticText`
+    t =    13.45s Checking existence of `"READY" StaticText`
+    t =    13.48s Checking existence of `"ERROR" StaticText`
+    t =    14.06s Checking existence of `"READY" StaticText`
+    t =    14.09s Checking existence of `"ERROR" StaticText`
+    t =    14.63s Checking existence of `"READY" StaticText`
+    t =    14.69s Checking existence of `"ERROR" StaticText`
+    t =    15.22s Checking existence of `"READY" StaticText`
+    t =    15.24s Checking existence of `"ERROR" StaticText`
+    t =    15.80s Checking existence of `"READY" StaticText`
+    t =    16.49s Checking existence of `"ERROR" StaticText`
+    t =    17.07s Checking existence of `"READY" StaticText`
+    t =    18.07s Checking existence of `"ERROR" StaticText`
+    t =    19.14s Checking existence of `"READY" StaticText`
+    t =    19.59s Checking existence of `"ERROR" StaticText`
+    t =    20.51s Checking existence of `"READY" StaticText`
+    t =    21.07s Checking existence of `"READY" StaticText`
+MNCASE hls-all-home ready=true
+    t =    23.36s Pressing Home button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test02] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+    t =    42.26s Added attachment named 'hls-all-home'
+    t =    42.27s Open app.manabi.study
+    t =    42.28s     Activate app.manabi.study
+    t =    43.10s         Wait for app.manabi.study to idle
+    t =    48.13s Waiting 25.0s for "BACK" StaticText to exist
+    t =    49.15s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    49.15s         Checking existence of `"BACK" StaticText`
+MNCASE hls-all-home 戻った=true 返事=true
+    t =    49.24s Terminate app.manabi.study:30937
+2026-12-25 01:53:11.844 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:53:11.845 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:53:11.896 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    50.25s Tear Down
+Test Case '-[ManabiUITests.BgUITests test02]' passed (50.598 seconds).
+Test Case '-[ManabiUITests.BgUITests test03]' started.
+    t =     0.00s Start Test at 2026-12-25 01:53:12.264
+    t =     0.03s Set Up
+    t =     0.04s Open app.manabi.study
+    t =     0.04s     Launch app.manabi.study
+2026-12-25 01:53:12.311 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:53:12.311 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:53:12.360 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.63s         Setting up automation session
+    t =     7.16s         Wait for app.manabi.study to idle
+    t =     9.01s Checking existence of `"READY" StaticText`
+    t =     9.82s Checking existence of `"ERROR" StaticText`
+    t =    10.58s Checking existence of `"READY" StaticText`
+    t =    10.70s Checking existence of `"ERROR" StaticText`
+    t =    11.26s Checking existence of `"READY" StaticText`
+    t =    11.53s Checking existence of `"ERROR" StaticText`
+    t =    12.17s Checking existence of `"READY" StaticText`
+    t =    12.24s Checking existence of `"ERROR" StaticText`
+    t =    13.61s Checking existence of `"READY" StaticText`
+    t =    13.68s Checking existence of `"ERROR" StaticText`
+    t =    14.26s Checking existence of `"READY" StaticText`
+    t =    14.34s Checking existence of `"ERROR" StaticText`
+    t =    14.95s Checking existence of `"READY" StaticText`
+    t =    15.86s Checking existence of `"ERROR" StaticText`
+    t =    16.60s Checking existence of `"READY" StaticText`
+    t =    18.82s Checking existence of `"ERROR" StaticText`
+    t =    19.62s Checking existence of `"READY" StaticText`
+    t =    19.82s Checking existence of `"READY" StaticText`
+MNCASE hls-all-lock ready=true
+    t =    22.61s Pressing lock button
+MNCASE 画面 ついている
+    t =    47.32s Added attachment named 'hls-all-lock'
+    t =    47.33s Swipe up Application 'com.apple.springboard'
+    t =    47.33s     Wait for com.apple.springboard to idle
+    t =    47.78s     Find the Application 'com.apple.springboard'
+    t =    48.08s     Check for interrupting elements affecting " " Application
+    t =    48.33s     Synthesize event
+    t =    48.76s     Wait for com.apple.springboard to idle
+    t =    49.77s Open app.manabi.study
+    t =    49.77s     Activate app.manabi.study
+    t =    54.31s         Wait for app.manabi.study to idle
+    t =    59.33s Waiting 25.0s for "BACK" StaticText to exist
+    t =    60.41s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    60.42s         Checking existence of `"BACK" StaticText`
+MNCASE hls-all-lock 戻った=true 返事=true
+    t =    60.84s Terminate app.manabi.study:32971
+2026-12-25 01:54:13.549 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:54:13.670 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:54:13.774 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    62.95s Tear Down
+Test Case '-[ManabiUITests.BgUITests test03]' passed (63.204 seconds).
+Test Case '-[ManabiUITests.BgUITests test04]' started.
+    t =     0.00s Start Test at 2026-12-25 01:54:15.470
+    t =     0.05s Set Up
+    t =     0.06s Open app.manabi.study
+    t =     0.06s     Launch app.manabi.study
+2026-12-25 01:54:15.535 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:54:15.535 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:54:15.581 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.41s         Setting up automation session
+    t =     6.97s         Wait for app.manabi.study to idle
+    t =     8.92s Checking existence of `"READY" StaticText`
+    t =    11.02s Checking existence of `"ERROR" StaticText`
+    t =    12.13s Checking existence of `"READY" StaticText`
+    t =    12.41s Checking existence of `"ERROR" StaticText`
+    t =    13.04s Checking existence of `"READY" StaticText`
+    t =    13.19s Checking existence of `"ERROR" StaticText`
+    t =    13.95s Checking existence of `"READY" StaticText`
+    t =    13.98s Checking existence of `"ERROR" StaticText`
+    t =    14.53s Checking existence of `"READY" StaticText`
+    t =    14.57s Checking existence of `"ERROR" StaticText`
+    t =    15.09s Checking existence of `"READY" StaticText`
+    t =    15.13s Checking existence of `"ERROR" StaticText`
+    t =    15.65s Checking existence of `"READY" StaticText`
+    t =    15.72s Checking existence of `"ERROR" StaticText`
+    t =    16.28s Checking existence of `"READY" StaticText`
+    t =    16.30s Checking existence of `"ERROR" StaticText`
+    t =    16.89s Checking existence of `"READY" StaticText`
+    t =    16.92s Checking existence of `"ERROR" StaticText`
+    t =    17.48s Checking existence of `"READY" StaticText`
+    t =    18.23s Checking existence of `"ERROR" StaticText`
+    t =    18.81s Checking existence of `"READY" StaticText`
+    t =    21.92s Checking existence of `"ERROR" StaticText`
+    t =    23.46s Checking existence of `"READY" StaticText`
+    t =    24.05s Checking existence of `"READY" StaticText`
+MNCASE hls-seen-lock ready=true
+    t =    26.38s Pressing lock button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test04] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+MNCASE 画面 ついている
+    t =    47.89s Added attachment named 'hls-seen-lock'
+    t =    47.91s Swipe up Application 'com.apple.springboard'
+    t =    47.91s     Wait for com.apple.springboard to idle
+    t =    47.92s     Find the Application 'com.apple.springboard'
+    t =    48.28s     Check for interrupting elements affecting " " Application
+    t =    48.52s     Synthesize event
+    t =    49.00s     Wait for com.apple.springboard to idle
+    t =    50.02s Open app.manabi.study
+    t =    50.03s     Activate app.manabi.study
+    t =    50.73s         Wait for app.manabi.study to idle
+    t =    58.11s Waiting 25.0s for "BACK" StaticText to exist
+    t =    59.18s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    59.18s         Checking existence of `"BACK" StaticText`
+MNCASE hls-seen-lock 戻った=true 返事=true
+    t =    59.36s Terminate app.manabi.study:34540
+    t =    60.39s Tear Down
+2026-12-25 01:55:16.067 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:55:16.072 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:55:16.084 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+Test Case '-[ManabiUITests.BgUITests test04]' passed (63.317 seconds).
+Test Case '-[ManabiUITests.BgUITests test05]' started.
+    t =     0.00s Start Test at 2026-12-25 01:55:18.789
+    t =     0.10s Set Up
+    t =     0.11s Open app.manabi.study
+    t =     0.11s     Launch app.manabi.study
+2026-12-25 01:55:19.324 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:55:19.324 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:55:19.389 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     1.05s         Setting up automation session
+    t =    11.29s         Wait for app.manabi.study to idle
+    t =    14.45s Checking existence of `"READY" StaticText`
+    t =    14.80s Checking existence of `"ERROR" StaticText`
+    t =    15.79s Checking existence of `"READY" StaticText`
+    t =    16.03s Checking existence of `"ERROR" StaticText`
+    t =    17.15s Checking existence of `"READY" StaticText`
+    t =    17.18s Checking existence of `"ERROR" StaticText`
+    t =    17.74s Checking existence of `"READY" StaticText`
+    t =    18.03s Checking existence of `"ERROR" StaticText`
+    t =    18.61s Checking existence of `"READY" StaticText`
+    t =    18.65s Checking existence of `"ERROR" StaticText`
+    t =    19.20s Checking existence of `"READY" StaticText`
+    t =    19.23s Checking existence of `"ERROR" StaticText`
+    t =    19.75s Checking existence of `"READY" StaticText`
+    t =    19.78s Checking existence of `"ERROR" StaticText`
+    t =    20.35s Checking existence of `"READY" StaticText`
+    t =    20.40s Checking existence of `"ERROR" StaticText`
+    t =    21.05s Checking existence of `"READY" StaticText`
+    t =    22.87s Checking existence of `"ERROR" StaticText`
+    t =    23.52s Checking existence of `"READY" StaticText`
+    t =    24.23s Checking existence of `"ERROR" StaticText`
+    t =    28.96s Checking existence of `"READY" StaticText`
+    t =    29.12s Checking existence of `"READY" StaticText`
+MNCASE hls-seen-home ready=true
+    t =    30.86s Pressing Home button
+    t =    49.87s Added attachment named 'hls-seen-home'
+    t =    49.88s Open app.manabi.study
+    t =    49.88s     Activate app.manabi.study
+    t =    50.64s         Wait for app.manabi.study to idle
+    t =    55.69s Waiting 25.0s for "BACK" StaticText to exist
+    t =    56.75s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    56.75s         Checking existence of `"BACK" StaticText`
+MNCASE hls-seen-home 戻った=true 返事=true
+    t =    56.86s Terminate app.manabi.study:36155
+2026-12-25 01:56:16.353 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:56:16.355 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:56:16.360 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    57.93s Tear Down
+Test Case '-[ManabiUITests.BgUITests test05]' passed (58.001 seconds).
+Test Case '-[ManabiUITests.BgUITests test06]' started.
+    t =     0.00s Start Test at 2026-12-25 01:56:16.791
+    t =     0.05s Set Up
+    t =     0.05s Open app.manabi.study
+    t =     0.06s     Launch app.manabi.study
+2026-12-25 01:56:16.852 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:56:16.852 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:56:16.862 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.32s         Setting up automation session
+    t =     8.71s         Wait for app.manabi.study to idle
+    t =    10.59s Checking existence of `"READY" StaticText`
+    t =    10.78s Checking existence of `"ERROR" StaticText`
+    t =    11.40s Checking existence of `"READY" StaticText`
+    t =    11.58s Checking existence of `"ERROR" StaticText`
+    t =    12.26s Checking existence of `"READY" StaticText`
+    t =    12.40s Checking existence of `"ERROR" StaticText`
+    t =    12.99s Checking existence of `"READY" StaticText`
+    t =    13.05s Checking existence of `"ERROR" StaticText`
+    t =    13.58s Checking existence of `"READY" StaticText`
+    t =    13.61s Checking existence of `"ERROR" StaticText`
+    t =    14.14s Checking existence of `"READY" StaticText`
+    t =    14.17s Checking existence of `"ERROR" StaticText`
+    t =    14.70s Checking existence of `"READY" StaticText`
+    t =    14.72s Checking existence of `"ERROR" StaticText`
+    t =    15.26s Checking existence of `"READY" StaticText`
+    t =    15.27s Checking existence of `"ERROR" StaticText`
+    t =    15.83s Checking existence of `"READY" StaticText`
+    t =    16.56s Checking existence of `"ERROR" StaticText`
+    t =    17.14s Checking existence of `"READY" StaticText`
+    t =    17.32s Checking existence of `"ERROR" StaticText`
+    t =    20.17s Checking existence of `"READY" StaticText`
+    t =    21.10s Checking existence of `"READY" StaticText`
+MNCASE hls-next-lock ready=true
+    t =    23.88s Pressing lock button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test06] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+MNCASE 画面 ついている
+    t =    64.58s Added attachment named 'hls-next-lock'
+    t =    64.59s Swipe up Application 'com.apple.springboard'
+    t =    64.59s     Wait for com.apple.springboard to idle
+    t =    64.60s     Find the Application 'com.apple.springboard'
+    t =    64.74s     Check for interrupting elements affecting " " Application
+    t =    64.84s     Synthesize event
+    t =    65.26s     Wait for com.apple.springboard to idle
+    t =    66.27s Open app.manabi.study
+    t =    66.28s     Activate app.manabi.study
+    t =    67.41s         Wait for app.manabi.study to idle
+    t =    72.68s Waiting 25.0s for "BACK" StaticText to exist
+    t =    73.75s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    73.75s         Checking existence of `"BACK" StaticText`
+MNCASE hls-next-lock 戻った=true 返事=true
+    t =    73.82s Terminate app.manabi.study:37636
+2026-12-25 01:57:31.290 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:57:31.292 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:57:31.297 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    74.83s Tear Down
+Test Case '-[ManabiUITests.BgUITests test06]' passed (75.014 seconds).
+Test Case '-[ManabiUITests.BgUITests test07]' started.
+    t =     0.00s Start Test at 2026-12-25 01:57:31.806
+    t =     0.06s Set Up
+    t =     0.06s Open app.manabi.study
+    t =     0.06s     Launch app.manabi.study
+2026-12-25 01:57:31.897 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:57:31.897 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:57:32.010 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     1.10s         Setting up automation session
+    t =     8.10s         Wait for app.manabi.study to idle
+    t =    10.01s Checking existence of `"READY" StaticText`
+    t =    10.24s Checking existence of `"ERROR" StaticText`
+    t =    10.88s Checking existence of `"READY" StaticText`
+    t =    10.99s Checking existence of `"ERROR" StaticText`
+    t =    11.57s Checking existence of `"READY" StaticText`
+    t =    11.59s Checking existence of `"ERROR" StaticText`
+    t =    12.11s Checking existence of `"READY" StaticText`
+    t =    12.17s Checking existence of `"ERROR" StaticText`
+    t =    12.74s Checking existence of `"READY" StaticText`
+    t =    12.76s Checking existence of `"ERROR" StaticText`
+    t =    13.32s Checking existence of `"READY" StaticText`
+    t =    13.35s Checking existence of `"ERROR" StaticText`
+    t =    13.89s Checking existence of `"READY" StaticText`
+    t =    13.93s Checking existence of `"ERROR" StaticText`
+    t =    14.45s Checking existence of `"READY" StaticText`
+    t =    14.46s Checking existence of `"ERROR" StaticText`
+    t =    14.98s Checking existence of `"READY" StaticText`
+    t =    15.00s Checking existence of `"ERROR" StaticText`
+    t =    15.56s Checking existence of `"READY" StaticText`
+    t =    16.34s Checking existence of `"ERROR" StaticText`
+    t =    16.95s Checking existence of `"READY" StaticText`
+    t =    17.98s Checking existence of `"ERROR" StaticText`
+    t =    19.02s Checking existence of `"READY" StaticText`
+    t =    19.16s Checking existence of `"ERROR" StaticText`
+    t =    19.96s Checking existence of `"READY" StaticText`
+    t =    20.15s Checking existence of `"READY" StaticText`
+MNCASE hls-stop-home ready=true
+    t =    21.79s Pressing Home button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test07] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+    t =    40.68s Added attachment named 'hls-stop-home'
+    t =    40.68s Open app.manabi.study
+    t =    40.68s     Activate app.manabi.study
+    t =    41.58s         Wait for app.manabi.study to idle
+    t =    46.87s Waiting 25.0s for "BACK" StaticText to exist
+    t =    47.91s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    47.91s         Checking existence of `"BACK" StaticText`
+MNCASE hls-stop-home 戻った=true 返事=true
+    t =    47.99s Terminate app.manabi.study:40454
+2026-12-25 01:58:20.451 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:58:20.454 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:58:20.459 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    49.01s Tear Down
+Test Case '-[ManabiUITests.BgUITests test07]' passed (49.135 seconds).
+Test Case '-[ManabiUITests.BgUITests test08]' started.
+    t =     0.00s Start Test at 2026-12-25 01:58:20.941
+    t =     0.07s Set Up
+    t =     0.07s Open app.manabi.study
+    t =     0.08s     Launch app.manabi.study
+2026-12-25 01:58:21.141 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:58:21.141 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:58:21.151 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     1.08s         Setting up automation session
+    t =     6.58s         Wait for app.manabi.study to idle
+    t =     8.17s Checking existence of `"READY" StaticText`
+    t =     8.47s Checking existence of `"ERROR" StaticText`
+    t =     9.17s Checking existence of `"READY" StaticText`
+    t =     9.21s Checking existence of `"ERROR" StaticText`
+    t =     9.75s Checking existence of `"READY" StaticText`
+    t =     9.80s Checking existence of `"ERROR" StaticText`
+    t =    10.39s Checking existence of `"READY" StaticText`
+    t =    10.44s Checking existence of `"ERROR" StaticText`
+    t =    11.03s Checking existence of `"READY" StaticText`
+    t =    11.06s Checking existence of `"ERROR" StaticText`
+    t =    11.61s Checking existence of `"READY" StaticText`
+    t =    11.65s Checking existence of `"ERROR" StaticText`
+    t =    12.19s Checking existence of `"READY" StaticText`
+    t =    12.21s Checking existence of `"ERROR" StaticText`
+    t =    12.77s Checking existence of `"READY" StaticText`
+    t =    13.55s Checking existence of `"ERROR" StaticText`
+    t =    14.54s Checking existence of `"READY" StaticText`
+    t =    15.48s Checking existence of `"ERROR" StaticText`
+    t =    16.57s Checking existence of `"READY" StaticText`
+    t =    16.68s Checking existence of `"ERROR" StaticText`
+    t =    17.30s Checking existence of `"READY" StaticText`
+    t =    17.48s Checking existence of `"READY" StaticText`
+MNCASE hls-again-lock ready=true
+    t =    19.25s Pressing lock button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test08] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+MNCASE 画面 ついている
+    t =    67.38s Added attachment named 'hls-again-lock'
+    t =    67.39s Swipe up Application 'com.apple.springboard'
+    t =    67.39s     Wait for com.apple.springboard to idle
+    t =    67.40s     Find the Application 'com.apple.springboard'
+    t =    67.53s     Check for interrupting elements affecting " " Application
+    t =    67.61s     Synthesize event
+    t =    68.02s     Wait for com.apple.springboard to idle
+    t =    69.03s Open app.manabi.study
+    t =    69.03s     Activate app.manabi.study
+    t =    69.87s         Wait for app.manabi.study to idle
+    t =    75.40s Waiting 25.0s for "BACK" StaticText to exist
+    t =    76.47s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    76.47s         Checking existence of `"BACK" StaticText`
+MNCASE hls-again-lock 戻った=true 返事=true
+    t =    76.68s Terminate app.manabi.study:42856
+2026-12-25 01:59:38.453 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:59:38.454 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 01:59:38.473 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    77.74s Tear Down
+Test Case '-[ManabiUITests.BgUITests test08]' passed (78.226 seconds).
+Test Case '-[ManabiUITests.BgUITests test09]' started.
+    t =     0.00s Start Test at 2026-12-25 01:59:39.168
+    t =     0.05s Set Up
+    t =     0.05s Open app.manabi.study
+    t =     0.06s     Launch app.manabi.study
+2026-12-25 01:59:39.330 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 01:59:39.330 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 01:59:39.453 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     1.15s         Setting up automation session
+    t =     7.87s         Wait for app.manabi.study to idle
+    t =     9.67s Checking existence of `"READY" StaticText`
+    t =    10.27s Checking existence of `"ERROR" StaticText`
+    t =    10.93s Checking existence of `"READY" StaticText`
+    t =    10.98s Checking existence of `"ERROR" StaticText`
+    t =    11.64s Checking existence of `"READY" StaticText`
+    t =    11.68s Checking existence of `"ERROR" StaticText`
+    t =    12.21s Checking existence of `"READY" StaticText`
+    t =    12.29s Checking existence of `"ERROR" StaticText`
+    t =    12.83s Checking existence of `"READY" StaticText`
+    t =    12.86s Checking existence of `"ERROR" StaticText`
+    t =    13.38s Checking existence of `"READY" StaticText`
+    t =    13.41s Checking existence of `"ERROR" StaticText`
+    t =    13.95s Checking existence of `"READY" StaticText`
+    t =    13.97s Checking existence of `"ERROR" StaticText`
+    t =    14.50s Checking existence of `"READY" StaticText`
+    t =    14.56s Checking existence of `"ERROR" StaticText`
+    t =    15.08s Checking existence of `"READY" StaticText`
+    t =    15.11s Checking existence of `"ERROR" StaticText`
+    t =    15.64s Checking existence of `"READY" StaticText`
+    t =    15.73s Checking existence of `"ERROR" StaticText`
+    t =    16.25s Checking existence of `"READY" StaticText`
+    t =    16.27s Checking existence of `"ERROR" StaticText`
+    t =    16.80s Checking existence of `"READY" StaticText`
+    t =    17.24s Checking existence of `"ERROR" StaticText`
+    t =    18.05s Checking existence of `"READY" StaticText`
+    t =    18.14s Checking existence of `"ERROR" StaticText`
+    t =    19.05s Checking existence of `"READY" StaticText`
+    t =    19.60s Checking existence of `"ERROR" StaticText`
+    t =    21.22s Checking existence of `"READY" StaticText`
+    t =    21.87s Checking existence of `"ERROR" StaticText`
+    t =    23.12s Checking existence of `"READY" StaticText`
+    t =    23.82s Checking existence of `"READY" StaticText`
+MNCASE hls-nap-lock ready=true
+    t =    25.65s Pressing lock button
+MNCASE 画面 ついている
+    t =    73.82s Added attachment named 'hls-nap-lock'
+    t =    73.83s Swipe up Application 'com.apple.springboard'
+    t =    73.83s     Wait for com.apple.springboard to idle
+    t =    73.83s     Find the Application 'com.apple.springboard'
+    t =    73.94s     Check for interrupting elements affecting " " Application
+    t =    74.02s     Synthesize event
+    t =    74.45s     Wait for com.apple.springboard to idle
+    t =    75.46s Open app.manabi.study
+    t =    75.46s     Activate app.manabi.study
+    t =    76.12s         Wait for app.manabi.study to idle
+    t =    81.14s Waiting 25.0s for "BACK" StaticText to exist
+    t =    82.20s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    82.20s         Checking existence of `"BACK" StaticText`
+MNCASE hls-nap-lock 戻った=true 返事=true
+    t =    82.26s Terminate app.manabi.study:45979
+2026-12-25 02:01:01.936 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:01:01.940 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:01:02.020 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    83.35s Tear Down
+Test Case '-[ManabiUITests.BgUITests test09]' passed (83.512 seconds).
+Test Case '-[ManabiUITests.BgUITests test10]' started.
+    t =     0.00s Start Test at 2026-12-25 02:01:02.686
+    t =     0.09s Set Up
+    t =     0.09s Open app.manabi.study
+    t =     0.09s     Launch app.manabi.study
+2026-12-25 02:01:02.780 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:01:02.780 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:01:02.868 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.76s         Setting up automation session
+    t =     7.96s         Wait for app.manabi.study to idle
+    t =     9.94s Checking existence of `"READY" StaticText`
+    t =    10.46s Checking existence of `"ERROR" StaticText`
+    t =    11.33s Checking existence of `"READY" StaticText`
+    t =    11.40s Checking existence of `"ERROR" StaticText`
+    t =    11.95s Checking existence of `"READY" StaticText`
+    t =    12.00s Checking existence of `"ERROR" StaticText`
+    t =    12.61s Checking existence of `"READY" StaticText`
+    t =    12.63s Checking existence of `"ERROR" StaticText`
+    t =    13.15s Checking existence of `"READY" StaticText`
+    t =    13.17s Checking existence of `"ERROR" StaticText`
+    t =    13.70s Checking existence of `"READY" StaticText`
+    t =    13.71s Checking existence of `"ERROR" StaticText`
+    t =    14.24s Checking existence of `"READY" StaticText`
+    t =    14.28s Checking existence of `"ERROR" StaticText`
+    t =    14.80s Checking existence of `"READY" StaticText`
+    t =    14.85s Checking existence of `"ERROR" StaticText`
+    t =    15.38s Checking existence of `"READY" StaticText`
+    t =    15.76s Checking existence of `"ERROR" StaticText`
+    t =    16.49s Checking existence of `"READY" StaticText`
+    t =    16.88s Checking existence of `"ERROR" StaticText`
+    t =    17.99s Checking existence of `"READY" StaticText`
+    t =    18.04s Checking existence of `"ERROR" StaticText`
+    t =    18.65s Checking existence of `"READY" StaticText`
+    t =    18.95s Checking existence of `"ERROR" StaticText`
+    t =    19.72s Checking existence of `"READY" StaticText`
+    t =    19.86s Checking existence of `"READY" StaticText`
+MNCASE hls-card-lock ready=true
+    t =    21.52s Pressing lock button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test10] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+MNCASE 画面 ついている
+    t =    29.89s Added attachment named 'card'
+    t =    29.89s Requesting snapshot of accessibility hierarchy for app with pid 1574
+    t =    30.87s Requesting snapshot of accessibility hierarchy for app with pid 1574
+MNCARD Attributes: Application, 0x111ce8f00, pid: 1574, label: ' '
+MNCARD Element subtree:
+MNCARD  →Application, 0x111ce8f00, pid: 1574, label: ' '
+MNCARD     Window, 0x111cdfe80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cdcb40, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cdf0c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cdc3c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cdf480, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cdfc00, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cdf5c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cdc500, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD             Other, 0x111cdfd40, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD     Window, 0x111cdf980, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cdf200, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cdf700, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cdf340, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             Other, 0x111cf0000, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD               Other, 0x111cf0140, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD               Other, 0x111cf0280, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                 Other, 0x111cf03c0, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD               Other, 0x111cf0500, {{154.7, 15.0}, {92.7, 34.7}}
+MNCARD           Other, 0x111cf0640, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             Other, 0x111cf0780, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD               Other, 0x111cf08c0, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD             Other, 0x111cf0a00, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD               Other, 0x111cf0b40, {{154.3, 14.7}, {93.3, 35.3}}
+MNCARD           Other, 0x111cf0c80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             Other, 0x111cf0dc0, {{153.7, 14.0}, {94.7, 36.7}}, identifier: 'jindo-container-view:1,client-identifier:com.apple.springboard,element-identifier:systemApertureElementIdentifierLock'
+MNCARD               Other, 0x111cf0f00, {{143.7, 10.0}, {114.7, 52.0}}
+MNCARD               Other, 0x111cf1040, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                 Other, 0x111cf1180, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                   Other, 0x111cf12c0, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                     Other, 0x111cf1400, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                       Other, 0x111cf1540, {{153.7, 14.0}, {94.7, 36.7}}, identifier: 'regular.view', label: 'Swipe up to unlock'
+MNCARD                         Other, 0x111cf1680, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD                           Other, 0x111cf17c0, {{153.7, 24.8}, {12.0, 15.0}}, identifier: 'proud-lock', label: 'Swipe up to unlock'
+MNCARD                             Other, 0x111cf1900, {{153.7, 24.8}, {12.0, 15.0}}
+MNCARD                               Other, 0x111cf1a40, {{152.9, 23.9}, {13.6, 16.9}}
+MNCARD                                 Other, 0x111cf1b80, {{-89884656743115785407263711865852178399035283762922498299458738401578630390014269380294779316383439085770229476757191232117160663444732091384233773351768758493024955288275641038122745045194664472037934254227566971152291618451611474082904279666061674137398913102072361584369088590459649940625202013092062429184.0, -89884656743115785407263711865852178399035283762922498299458738401578630390014269380294779316383439085770229476757191232117160663444732091384233773351768758493024955288275641038122745045194664472037934254227566971152291618451611474082904279666061674137398913102072361584369088590459649940625202013092062429184.0}, {179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0, 179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0}}
+MNCARD                                   Other, 0x111cf1cc0, {{-89884656743115785407263711865852178399035283762922498299458738401578630390014269380294779316383439085770229476757191232117160663444732091384233773351768758493024955288275641038122745045194664472037934254227566971152291618451611474082904279666061674137398913102072361584369088590459649940625202013092062429184.0, -89884656743115785407263711865852178399035283762922498299458738401578630390014269380294779316383439085770229476757191232117160663444732091384233773351768758493024955288275641038122745045194664472037934254227566971152291618451611474082904279666061674137398913102072361584369088590459649940625202013092062429184.0}, {179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0, 179769313486231570814527423731704356798070567525844996598917476803157260780028538760589558632766878171540458953514382464234321326889464182768467546703537516986049910576551282076245490090389328944075868508455133942304583236903222948165808559332123348274797826204144723168738177180919299881250404026184124858368.0}}, label: 'Unlocked'
+MNCARD                           Other, 0x111cf1e00, {{236.3, 24.8}, {12.0, 15.0}}
+MNCARD                             Other, 0x111cf1f40, {{236.3, 24.8}, {12.0, 15.0}}
+MNCARD                         Other, 0x111cf2080, {{165.7, 25.0}, {12.0, 15.0}}
+MNCARD                           Other, 0x111cf21c0, {{165.7, 25.0}, {12.0, 15.0}}
+MNCARD                         Other, 0x111cf2300, {{165.7, 25.0}, {0.0, 15.0}}
+MNCARD                           Other, 0x111cf2440, {{165.7, 25.0}, {0.0, 15.0}}
+MNCARD                         Other, 0x111cf2580, {{236.3, 25.0}, {0.0, 15.0}}
+MNCARD                           Other, 0x111cf26c0, {{236.3, 25.0}, {0.0, 15.0}}
+MNCARD                 Other, 0x111cf2800, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD           Other, 0x111cf2940, {{202.7, 28.0}, {9.0, 9.0}}
+MNCARD     Window, 0x111cf2a80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cf2bc0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cf2d00, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cf2e40, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cf2f80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cf30c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cf3200, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cf3340, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cf3480, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cf35c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cf3700, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cf3840, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cf3980, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cf3ac0, {{0.0, 0.0}, {134.0, 291.3}}
+MNCARD       Other, 0x111cf3c00, {{0.0, 0.0}, {134.0, 291.3}}
+MNCARD         Other, 0x111cf3d40, {{0.0, 0.0}, {134.0, 291.3}}
+MNCARD     Window, 0x111cf3e80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cfc000, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cfc140, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD     Window, 0x111cfc280, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cfc3c0, {{1489.0, -300.0}, {17.0, 17.0}}
+MNCARD       Other, 0x111cfc500, {{1489.0, -300.0}, {17.0, 17.0}}
+MNCARD       Other, 0x111cfc640, {{153.7, 14.0}, {94.7, 36.7}}
+MNCARD     Window, 0x111cfc780, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD       Other, 0x111cfc8c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cfca00, {{0.0, 0.0}, {0.0, 0.0}}
+MNCARD     Window (Main), 0x111cfcb40, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'SBCoverSheetWindow'
+MNCARD       Other, 0x111cfcc80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cfcdc0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cfcf00, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             Other, 0x111cfd040, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cfd180, {{0.0, 874.0}, {402.0, 874.0}}
+MNCARD         Other, 0x111cfd2c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD           Other, 0x111cfd400, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             Other, 0x111cfd540, {{0.0, 0.0}, {402.0, 1748.0}}
+MNCARD               Other, 0x111cfd680, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD                 Other, 0x111cfd7c0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD                   Other, 0x111cfd900, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD                     Other, 0x111cfda40, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD                     Other, 0x111cfdb80, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD                     Other, 0x111cfdcc0, {{0.0, 0.0}, {402.0, 874.0}}
+MNCARD             
+MNCASE 画面 ついている
+    t =    31.86s Waiting 4.0s for Button (First Match) to exist
+    t =    32.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    32.93s         Checking existence of `Button (First Match)`
+MNCASE card Pause true
+    t =    33.10s Tap Button (First Match)
+    t =    33.10s     Wait for com.apple.springboard to idle
+    t =    33.11s     Find the Button (First Match)
+    t =    33.25s     Check for interrupting elements affecting "UIA.MediaControls.NowPlaying.CenterButton" Button
+    t =    33.33s     Synthesize event
+    t =    33.69s     Wait for com.apple.springboard to idle
+<unknown>:0: warning: -[ManabiUITests.BgUITests test10] : This method can lead to UI unresponsiveness if called on the main thread while the audio session is active.
+MNCASE 画面 ついている
+    t =    48.59s Waiting 4.0s for Button (First Match) to exist
+    t =    49.61s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    49.61s         Checking existence of `Button (First Match)`
+MNCASE card Play true
+    t =    49.79s Tap Button (First Match)
+    t =    49.79s     Wait for com.apple.springboard to idle
+    t =    49.79s     Find the Button (First Match)
+    t =    49.93s     Check for interrupting elements affecting "UIA.MediaControls.NowPlaying.CenterButton" Button
+    t =    50.03s     Synthesize event
+    t =    50.39s     Wait for com.apple.springboard to idle
+MNCASE 画面 ついている
+    t =    57.76s Added attachment named 'hls-card-lock'
+    t =    57.79s Swipe up Application 'com.apple.springboard'
+    t =    57.79s     Wait for com.apple.springboard to idle
+    t =    57.79s     Find the Application 'com.apple.springboard'
+    t =    57.91s     Check for interrupting elements affecting " " Application
+    t =    58.03s     Synthesize event
+    t =    58.46s     Wait for com.apple.springboard to idle
+    t =    59.48s Open app.manabi.study
+    t =    59.48s     Activate app.manabi.study
+    t =    60.13s         Wait for app.manabi.study to idle
+    t =    65.14s Waiting 25.0s for "BACK" StaticText to exist
+    t =    66.22s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    66.22s         Checking existence of `"BACK" StaticText`
+MNCASE hls-card-lock 戻った=true 返事=true
+    t =    66.38s Terminate app.manabi.study:49546
+2026-12-25 02:02:09.292 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:02:09.456 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:02:10.068 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    67.42s Tear Down
+Test Case '-[ManabiUITests.BgUITests test10]' passed (67.628 seconds).
+Test Case '-[ManabiUITests.BgUITests test11]' started.
+    t =     0.00s Start Test at 2026-12-25 02:02:10.311
+    t =     0.05s Set Up
+    t =     0.05s Open app.manabi.study
+    t =     0.05s     Launch app.manabi.study
+2026-12-25 02:02:10.389 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:02:10.389 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:02:10.466 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.72s         Setting up automation session
+    t =     8.08s         Wait for app.manabi.study to idle
+    t =     9.99s Checking existence of `"READY" StaticText`
+    t =    10.99s Checking existence of `"ERROR" StaticText`
+    t =    12.72s Checking existence of `"READY" StaticText`
+    t =    13.06s Checking existence of `"ERROR" StaticText`
+    t =    13.79s Checking existence of `"READY" StaticText`
+    t =    13.89s Checking existence of `"ERROR" StaticText`
+    t =    14.46s Checking existence of `"READY" StaticText`
+    t =    14.57s Checking existence of `"ERROR" StaticText`
+    t =    15.14s Checking existence of `"READY" StaticText`
+    t =    15.62s Checking existence of `"ERROR" StaticText`
+    t =    16.22s Checking existence of `"READY" StaticText`
+    t =    16.47s Checking existence of `"ERROR" StaticText`
+    t =    17.79s Checking existence of `"READY" StaticText`
+    t =    19.47s Checking existence of `"ERROR" StaticText`
+    t =    20.10s Checking existence of `"READY" StaticText`
+    t =    20.21s Checking existence of `"READY" StaticText`
+MNCASE hls-none-lock ready=true
+    t =    21.85s Pressing lock button
+MNCASE 画面 ついている
+    t =    41.94s Added attachment named 'hls-none-lock'
+    t =    41.95s Swipe up Application 'com.apple.springboard'
+    t =    41.95s     Wait for com.apple.springboard to idle
+    t =    41.96s     Find the Application 'com.apple.springboard'
+    t =    42.05s     Check for interrupting elements affecting " " Application
+    t =    42.12s     Synthesize event
+    t =    42.54s     Wait for com.apple.springboard to idle
+    t =    43.55s Open app.manabi.study
+    t =    43.56s     Activate app.manabi.study
+    t =    44.12s         Wait for app.manabi.study to idle
+    t =    52.92s Waiting 25.0s for "BACK" StaticText to exist
+    t =    53.99s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    54.00s         Checking existence of `"BACK" StaticText`
+MNCASE hls-none-lock 戻った=true 返事=true
+    t =    54.06s Terminate app.manabi.study:51756
+2026-12-25 02:03:05.038 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:05.044 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:05.049 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    55.07s Tear Down
+Test Case '-[ManabiUITests.BgUITests test11]' passed (55.177 seconds).
+Test Case '-[ManabiUITests.BgUITests test12]' started.
+    t =     0.00s Start Test at 2026-12-25 02:03:05.489
+    t =     0.04s Set Up
+    t =     0.04s Open app.manabi.study
+    t =     0.04s     Launch app.manabi.study
+2026-12-25 02:03:05.540 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:03:05.540 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:03:05.561 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     0.29s         Setting up automation session
+    t =     6.19s         Wait for app.manabi.study to idle
+    t =     8.13s Checking existence of `"READY" StaticText`
+    t =     8.58s Checking existence of `"ERROR" StaticText`
+    t =     9.12s Checking existence of `"READY" StaticText`
+    t =     9.58s Checking existence of `"ERROR" StaticText`
+    t =    10.22s Checking existence of `"READY" StaticText`
+    t =    10.24s Checking existence of `"ERROR" StaticText`
+    t =    10.78s Checking existence of `"READY" StaticText`
+    t =    10.81s Checking existence of `"ERROR" StaticText`
+    t =    11.36s Checking existence of `"READY" StaticText`
+    t =    11.37s Checking existence of `"ERROR" StaticText`
+    t =    11.90s Checking existence of `"READY" StaticText`
+    t =    11.96s Checking existence of `"ERROR" StaticText`
+    t =    12.48s Checking existence of `"READY" StaticText`
+    t =    12.51s Checking existence of `"ERROR" StaticText`
+    t =    13.03s Checking existence of `"READY" StaticText`
+    t =    13.05s Checking existence of `"ERROR" StaticText`
+    t =    13.57s Checking existence of `"READY" StaticText`
+    t =    13.62s Checking existence of `"ERROR" StaticText`
+    t =    14.15s Checking existence of `"READY" StaticText`
+    t =    14.20s Checking existence of `"ERROR" StaticText`
+    t =    14.73s Checking existence of `"READY" StaticText`
+    t =    14.76s Checking existence of `"ERROR" StaticText`
+    t =    15.31s Checking existence of `"READY" StaticText`
+    t =    15.79s Checking existence of `"ERROR" StaticText`
+    t =    16.36s Checking existence of `"READY" StaticText`
+    t =    16.53s Checking existence of `"ERROR" StaticText`
+    t =    17.12s Checking existence of `"READY" StaticText`
+    t =    17.53s Checking existence of `"ERROR" StaticText`
+    t =    19.55s Checking existence of `"READY" StaticText`
+    t =    20.54s Checking existence of `"READY" StaticText`
+MNCASE hls-loop-home ready=true
+    t =    22.31s Terminate app.manabi.study:53493
+2026-12-25 02:03:28.421 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:28.424 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:28.426 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    23.41s Open app.manabi.study
+    t =    23.41s     Launch app.manabi.study
+2026-12-25 02:03:28.904 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:03:28.904 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:03:28.911 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    23.71s         Setting up automation session
+    t =    29.88s         Wait for app.manabi.study to idle
+    t =    31.57s Waiting 60.0s for "READY" StaticText to exist
+    t =    32.64s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    32.64s         Checking existence of `"READY" StaticText`
+    t =    32.77s         Capturing element debug description
+    t =    33.59s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    33.59s         Checking existence of `"READY" StaticText`
+    t =    33.61s         Capturing element debug description
+    t =    34.63s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    34.63s         Checking existence of `"READY" StaticText`
+    t =    34.65s         Capturing element debug description
+    t =    35.59s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    35.59s         Checking existence of `"READY" StaticText`
+    t =    35.74s         Capturing element debug description
+    t =    36.60s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    36.60s         Checking existence of `"READY" StaticText`
+    t =    36.98s         Capturing element debug description
+    t =    37.63s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    37.63s         Checking existence of `"READY" StaticText`
+    t =    37.68s         Capturing element debug description
+    t =    38.64s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    38.64s         Checking existence of `"READY" StaticText`
+    t =    38.70s         Capturing element debug description
+    t =    39.64s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    39.64s         Checking existence of `"READY" StaticText`
+    t =    40.72s Pressing Home button
+    t =    48.20s Open app.manabi.study
+    t =    48.20s     Activate app.manabi.study
+    t =    48.26s         Wait for app.manabi.study to idle
+    t =    51.27s Waiting 30.0s for "BACK" StaticText to exist
+    t =    52.32s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    52.32s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 1回目 返事=true
+    t =    52.38s Terminate app.manabi.study:54216
+2026-12-25 02:03:58.256 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:58.384 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:03:58.386 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    53.46s Open app.manabi.study
+    t =    53.46s     Launch app.manabi.study
+2026-12-25 02:03:58.956 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:03:58.956 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:03:58.964 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    53.69s         Setting up automation session
+    t =    60.33s         Wait for app.manabi.study to idle
+    t =    62.21s Waiting 60.0s for "READY" StaticText to exist
+    t =    63.30s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    63.30s         Checking existence of `"READY" StaticText`
+    t =    63.56s         Capturing element debug description
+    t =    64.30s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    64.30s         Checking existence of `"READY" StaticText`
+    t =    64.45s         Capturing element debug description
+    t =    65.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    65.28s         Checking existence of `"READY" StaticText`
+    t =    65.37s         Capturing element debug description
+    t =    66.22s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    66.22s         Checking existence of `"READY" StaticText`
+    t =    66.25s         Capturing element debug description
+    t =    67.22s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    67.22s         Checking existence of `"READY" StaticText`
+    t =    67.95s         Capturing element debug description
+    t =    68.26s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    68.26s         Checking existence of `"READY" StaticText`
+    t =    68.54s         Capturing element debug description
+    t =    69.30s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    69.30s         Checking existence of `"READY" StaticText`
+    t =    71.50s         Capturing element debug description
+    t =    72.27s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    72.27s         Checking existence of `"READY" StaticText`
+    t =    73.93s Pressing Home button
+    t =    81.44s Open app.manabi.study
+    t =    81.45s     Activate app.manabi.study
+    t =    81.57s         Wait for app.manabi.study to idle
+    t =    84.59s Waiting 30.0s for "BACK" StaticText to exist
+    t =    85.66s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    85.67s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 2回目 返事=true
+    t =    85.73s Terminate app.manabi.study:55784
+2026-12-25 02:04:31.546 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:04:31.547 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:04:31.580 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    86.74s Open app.manabi.study
+    t =    86.74s     Launch app.manabi.study
+2026-12-25 02:04:32.236 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:04:32.236 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:04:32.243 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    87.03s         Setting up automation session
+    t =    92.35s         Wait for app.manabi.study to idle
+    t =    94.05s Waiting 60.0s for "READY" StaticText to exist
+    t =    95.09s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    95.09s         Checking existence of `"READY" StaticText`
+    t =    95.16s         Capturing element debug description
+    t =    96.09s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    96.10s         Checking existence of `"READY" StaticText`
+    t =    96.11s         Capturing element debug description
+    t =    97.06s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    97.06s         Checking existence of `"READY" StaticText`
+    t =    97.14s         Capturing element debug description
+    t =    98.10s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    98.10s         Checking existence of `"READY" StaticText`
+    t =    98.38s         Capturing element debug description
+    t =    99.14s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    99.14s         Checking existence of `"READY" StaticText`
+    t =   101.03s         Capturing element debug description
+    t =   101.12s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   101.12s         Checking existence of `"READY" StaticText`
+    t =   101.40s         Capturing element debug description
+    t =   102.15s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   102.15s         Checking existence of `"READY" StaticText`
+    t =   103.30s Pressing Home button
+    t =   110.79s Open app.manabi.study
+    t =   110.79s     Activate app.manabi.study
+    t =   110.88s         Wait for app.manabi.study to idle
+    t =   113.91s Waiting 30.0s for "BACK" StaticText to exist
+    t =   114.97s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   114.97s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 3回目 返事=true
+    t =   115.08s Terminate app.manabi.study:56701
+2026-12-25 02:05:00.667 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:01.320 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:01.327 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   116.14s Open app.manabi.study
+    t =   116.14s     Launch app.manabi.study
+2026-12-25 02:05:01.639 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:05:01.639 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:05:01.647 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   116.83s         Setting up automation session
+    t =   121.47s         Wait for app.manabi.study to idle
+    t =   123.07s Waiting 60.0s for "READY" StaticText to exist
+    t =   124.09s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   124.09s         Checking existence of `"READY" StaticText`
+    t =   124.23s         Capturing element debug description
+    t =   125.07s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   125.08s         Checking existence of `"READY" StaticText`
+    t =   125.09s         Capturing element debug description
+    t =   126.08s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   126.08s         Checking existence of `"READY" StaticText`
+    t =   126.48s         Capturing element debug description
+    t =   127.16s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   127.16s         Checking existence of `"READY" StaticText`
+    t =   127.20s         Capturing element debug description
+    t =   128.14s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   128.14s         Checking existence of `"READY" StaticText`
+    t =   129.14s         Capturing element debug description
+    t =   130.09s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   130.09s         Checking existence of `"READY" StaticText`
+    t =   131.19s Pressing Home button
+    t =   138.68s Open app.manabi.study
+    t =   138.69s     Activate app.manabi.study
+    t =   138.72s         Wait for app.manabi.study to idle
+    t =   141.75s Waiting 30.0s for "BACK" StaticText to exist
+    t =   142.79s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   142.79s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 4回目 返事=true
+    t =   142.83s Terminate app.manabi.study:58126
+2026-12-25 02:05:28.513 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:28.529 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:28.549 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   143.92s Open app.manabi.study
+    t =   143.92s     Launch app.manabi.study
+2026-12-25 02:05:29.430 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:05:29.430 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:05:29.444 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   144.16s         Setting up automation session
+    t =   149.32s         Wait for app.manabi.study to idle
+    t =   150.88s Waiting 60.0s for "READY" StaticText to exist
+    t =   151.92s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   151.93s         Checking existence of `"READY" StaticText`
+    t =   152.10s         Capturing element debug description
+    t =   152.93s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   152.93s         Checking existence of `"READY" StaticText`
+    t =   152.95s         Capturing element debug description
+    t =   153.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   153.88s         Checking existence of `"READY" StaticText`
+    t =   153.90s         Capturing element debug description
+    t =   154.98s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   154.98s         Checking existence of `"READY" StaticText`
+    t =   155.12s         Capturing element debug description
+    t =   155.89s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   155.89s         Checking existence of `"READY" StaticText`
+    t =   156.83s         Capturing element debug description
+    t =   156.94s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   156.94s         Checking existence of `"READY" StaticText`
+    t =   157.12s         Capturing element debug description
+    t =   157.97s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   157.97s         Checking existence of `"READY" StaticText`
+    t =   158.03s         Capturing element debug description
+    t =   158.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   158.88s         Checking existence of `"READY" StaticText`
+    t =   159.95s Pressing Home button
+    t =   167.45s Open app.manabi.study
+    t =   167.45s     Activate app.manabi.study
+    t =   167.51s         Wait for app.manabi.study to idle
+    t =   170.51s Waiting 30.0s for "BACK" StaticText to exist
+    t =   171.58s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   171.58s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 5回目 返事=true
+    t =   171.66s Terminate app.manabi.study:59752
+2026-12-25 02:05:57.588 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:57.589 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:05:57.617 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   172.74s Open app.manabi.study
+    t =   172.75s     Launch app.manabi.study
+2026-12-25 02:05:58.255 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:05:58.255 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:05:58.287 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   173.05s         Setting up automation session
+    t =   179.16s         Wait for app.manabi.study to idle
+    t =   180.88s Waiting 60.0s for "READY" StaticText to exist
+    t =   181.93s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   181.93s         Checking existence of `"READY" StaticText`
+    t =   182.26s         Capturing element debug description
+    t =   182.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   182.88s         Checking existence of `"READY" StaticText`
+    t =   183.80s         Capturing element debug description
+    t =   183.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   183.88s         Checking existence of `"READY" StaticText`
+    t =   183.95s         Capturing element debug description
+    t =   184.90s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   184.90s         Checking existence of `"READY" StaticText`
+    t =   185.24s         Capturing element debug description
+    t =   185.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   185.88s         Checking existence of `"READY" StaticText`
+    t =   187.26s         Capturing element debug description
+    t =   187.88s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   187.89s         Checking existence of `"READY" StaticText`
+    t =   198.21s         Capturing element debug description
+    t =   198.90s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   198.90s         Checking existence of `"READY" StaticText`
+    t =   202.31s Pressing Home button
+    t =   209.81s Open app.manabi.study
+    t =   209.82s     Activate app.manabi.study
+    t =   209.97s         Wait for app.manabi.study to idle
+    t =   213.01s Waiting 30.0s for "BACK" StaticText to exist
+    t =   214.08s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   214.08s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-home 6回目 返事=true
+    t =   214.16s Terminate app.manabi.study:61121
+2026-12-25 02:06:40.246 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:06:40.248 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:06:40.254 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   215.27s Tear Down
+Test Case '-[ManabiUITests.BgUITests test12]' passed (215.724 seconds).
+Test Case '-[ManabiUITests.BgUITests test13]' started.
+    t =     0.00s Start Test at 2026-12-25 02:06:41.214
+    t =     0.07s Set Up
+    t =     0.07s Open app.manabi.study
+    t =     0.07s     Launch app.manabi.study
+2026-12-25 02:06:41.300 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:06:41.300 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:06:41.394 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =     1.30s         Setting up automation session
+    t =     8.38s         Wait for app.manabi.study to idle
+    t =    10.26s Checking existence of `"READY" StaticText`
+    t =    10.96s Checking existence of `"ERROR" StaticText`
+    t =    11.83s Checking existence of `"READY" StaticText`
+    t =    12.00s Checking existence of `"ERROR" StaticText`
+    t =    12.64s Checking existence of `"READY" StaticText`
+    t =    12.77s Checking existence of `"ERROR" StaticText`
+    t =    13.38s Checking existence of `"READY" StaticText`
+    t =    13.42s Checking existence of `"ERROR" StaticText`
+    t =    14.10s Checking existence of `"READY" StaticText`
+    t =    14.17s Checking existence of `"ERROR" StaticText`
+    t =    14.74s Checking existence of `"READY" StaticText`
+    t =    14.77s Checking existence of `"ERROR" StaticText`
+    t =    15.34s Checking existence of `"READY" StaticText`
+    t =    15.39s Checking existence of `"ERROR" StaticText`
+    t =    15.95s Checking existence of `"READY" StaticText`
+    t =    16.02s Checking existence of `"ERROR" StaticText`
+    t =    16.56s Checking existence of `"READY" StaticText`
+    t =    17.22s Checking existence of `"ERROR" StaticText`
+    t =    17.85s Checking existence of `"READY" StaticText`
+    t =    18.04s Checking existence of `"ERROR" StaticText`
+    t =    19.46s Checking existence of `"READY" StaticText`
+    t =    20.85s Checking existence of `"ERROR" StaticText`
+    t =    22.05s Checking existence of `"READY" StaticText`
+    t =    22.35s Checking existence of `"READY" StaticText`
+MNCASE hls-loop-lock ready=true
+    t =    24.10s Terminate app.manabi.study:62151
+2026-12-25 02:07:05.508 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:07:05.680 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:07:05.700 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    25.13s Open app.manabi.study
+    t =    25.14s     Launch app.manabi.study
+2026-12-25 02:07:06.358 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:07:06.359 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:07:06.374 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    25.40s         Setting up automation session
+    t =    31.87s         Wait for app.manabi.study to idle
+    t =    33.58s Waiting 60.0s for "READY" StaticText to exist
+    t =    34.62s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    34.62s         Checking existence of `"READY" StaticText`
+    t =    35.03s         Capturing element debug description
+    t =    35.66s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    35.66s         Checking existence of `"READY" StaticText`
+    t =    35.70s         Capturing element debug description
+    t =    36.62s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    36.62s         Checking existence of `"READY" StaticText`
+    t =    36.63s         Capturing element debug description
+    t =    37.66s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    37.66s         Checking existence of `"READY" StaticText`
+    t =    37.69s         Capturing element debug description
+    t =    38.59s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    38.60s         Checking existence of `"READY" StaticText`
+    t =    38.84s         Capturing element debug description
+    t =    39.68s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    39.68s         Checking existence of `"READY" StaticText`
+    t =    41.62s         Capturing element debug description
+    t =    42.59s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    42.59s         Checking existence of `"READY" StaticText`
+    t =    44.17s Pressing lock button
+<unknown>:0: warning: -[ManabiUITests.BgUITests test13] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+MNCASE 画面 ついている
+    t =    53.56s Swipe up Application 'com.apple.springboard'
+    t =    53.56s     Wait for com.apple.springboard to idle
+    t =    53.56s     Find the Application 'com.apple.springboard'
+    t =    53.66s     Check for interrupting elements affecting " " Application
+    t =    53.73s     Synthesize event
+    t =    54.16s     Wait for com.apple.springboard to idle
+    t =    55.17s Open app.manabi.study
+    t =    55.17s     Activate app.manabi.study
+    t =    55.47s         Wait for app.manabi.study to idle
+    t =    58.94s Waiting 30.0s for "BACK" StaticText to exist
+    t =    60.03s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    60.03s         Checking existence of `"BACK" StaticText`
+    t =    60.33s         Capturing element debug description
+    t =    60.97s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =    60.97s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 1回目 返事=true
+    t =    61.33s Terminate app.manabi.study:62920
+2026-12-25 02:07:43.507 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:07:43.508 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:07:43.534 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    62.35s Open app.manabi.study
+2026-12-25 02:07:43.832 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:07:43.849 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    62.36s     Launch app.manabi.study
+2026-12-25 02:07:43.933 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =    64.04s         Setting up automation session
+    t =    70.62s         Wait for app.manabi.study to idle
+    t =    72.60s Waiting 60.0s for "READY" StaticText to exist
+    t =    73.63s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    73.64s         Checking existence of `"READY" StaticText`
+    t =    74.86s         Capturing element debug description
+    t =    75.60s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    75.61s         Checking existence of `"READY" StaticText`
+    t =    75.65s         Capturing element debug description
+    t =    76.61s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    76.61s         Checking existence of `"READY" StaticText`
+    t =    76.63s         Capturing element debug description
+    t =    77.64s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    77.64s         Checking existence of `"READY" StaticText`
+    t =    77.72s         Capturing element debug description
+    t =    78.60s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    78.60s         Checking existence of `"READY" StaticText`
+    t =    79.03s         Capturing element debug description
+    t =    79.65s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    79.66s         Checking existence of `"READY" StaticText`
+    t =    82.74s         Capturing element debug description
+    t =    83.69s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =    83.69s         Checking existence of `"READY" StaticText`
+    t =    84.80s Pressing lock button
+MNCASE 画面 ついている
+    t =    93.88s Swipe up Application 'com.apple.springboard'
+    t =    93.89s     Wait for com.apple.springboard to idle
+    t =    93.90s     Find the Application 'com.apple.springboard'
+    t =    94.05s     Check for interrupting elements affecting " " Application
+    t =    94.19s     Synthesize event
+    t =    94.61s     Wait for com.apple.springboard to idle
+    t =    95.62s Open app.manabi.study
+    t =    95.63s     Activate app.manabi.study
+    t =    96.93s         Wait for app.manabi.study to idle
+    t =   100.63s Waiting 30.0s for "BACK" StaticText to exist
+    t =   101.70s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   101.70s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 2回目 返事=true
+    t =   101.78s Terminate app.manabi.study:64310
+2026-12-25 02:08:23.737 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:08:23.745 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:08:23.755 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   102.85s Open app.manabi.study
+    t =   102.85s     Launch app.manabi.study
+2026-12-25 02:08:24.085 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:08:24.085 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:08:24.157 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   103.38s         Setting up automation session
+    t =   109.64s         Wait for app.manabi.study to idle
+    t =   111.27s Waiting 60.0s for "READY" StaticText to exist
+    t =   112.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   112.28s         Checking existence of `"READY" StaticText`
+    t =   112.51s         Capturing element debug description
+    t =   113.34s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   113.34s         Checking existence of `"READY" StaticText`
+    t =   113.35s         Capturing element debug description
+    t =   114.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   114.29s         Checking existence of `"READY" StaticText`
+    t =   114.31s         Capturing element debug description
+    t =   115.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   115.28s         Checking existence of `"READY" StaticText`
+    t =   115.30s         Capturing element debug description
+    t =   116.33s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   116.33s         Checking existence of `"READY" StaticText`
+    t =   116.62s         Capturing element debug description
+    t =   117.29s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   117.29s         Checking existence of `"READY" StaticText`
+    t =   118.04s         Capturing element debug description
+    t =   118.35s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   118.35s         Checking existence of `"READY" StaticText`
+    t =   119.20s         Capturing element debug description
+    t =   119.31s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   119.31s         Checking existence of `"READY" StaticText`
+    t =   119.50s         Capturing element debug description
+    t =   120.44s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   120.47s         Checking existence of `"READY" StaticText`
+    t =   121.89s Pressing lock button
+MNCASE 画面 ついている
+    t =   131.13s Swipe up Application 'com.apple.springboard'
+    t =   131.13s     Wait for com.apple.springboard to idle
+    t =   131.14s     Find the Application 'com.apple.springboard'
+    t =   131.24s     Check for interrupting elements affecting " " Application
+    t =   131.32s     Synthesize event
+    t =   131.73s     Wait for com.apple.springboard to idle
+    t =   132.74s Open app.manabi.study
+    t =   132.74s     Activate app.manabi.study
+    t =   133.79s         Wait for app.manabi.study to idle
+    t =   136.82s Waiting 30.0s for "BACK" StaticText to exist
+    t =   137.88s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   137.88s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 3回目 返事=true
+    t =   137.98s Terminate app.manabi.study:65161
+2026-12-25 02:08:59.789 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:08:59.800 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:08:59.803 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   139.08s Open app.manabi.study
+2026-12-25 02:09:00.307 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:09:00.307 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   139.08s     Launch app.manabi.study
+2026-12-25 02:09:00.319 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   139.48s         Setting up automation session
+    t =   144.59s         Wait for app.manabi.study to idle
+    t =   146.26s Waiting 60.0s for "READY" StaticText to exist
+    t =   147.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   147.29s         Checking existence of `"READY" StaticText`
+    t =   147.45s         Capturing element debug description
+    t =   148.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   148.28s         Checking existence of `"READY" StaticText`
+    t =   148.31s         Capturing element debug description
+    t =   149.27s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   149.27s         Checking existence of `"READY" StaticText`
+    t =   149.29s         Capturing element debug description
+    t =   150.29s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   150.29s         Checking existence of `"READY" StaticText`
+    t =   150.55s         Capturing element debug description
+    t =   151.30s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   151.30s         Checking existence of `"READY" StaticText`
+    t =   151.41s         Capturing element debug description
+    t =   152.34s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   152.34s         Checking existence of `"READY" StaticText`
+    t =   152.56s         Capturing element debug description
+    t =   153.33s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   153.33s         Checking existence of `"READY" StaticText`
+    t =   153.48s         Capturing element debug description
+    t =   154.32s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   154.32s         Checking existence of `"READY" StaticText`
+    t =   155.39s Pressing lock button
+MNCASE 画面 ついている
+    t =   164.01s Swipe up Application 'com.apple.springboard'
+    t =   164.01s     Wait for com.apple.springboard to idle
+    t =   164.02s     Find the Application 'com.apple.springboard'
+    t =   164.09s     Check for interrupting elements affecting " " Application
+    t =   164.18s     Synthesize event
+    t =   164.58s     Wait for com.apple.springboard to idle
+    t =   165.61s Open app.manabi.study
+    t =   165.62s     Activate app.manabi.study
+    t =   167.52s         Wait for app.manabi.study to idle
+    t =   170.53s Waiting 30.0s for "BACK" StaticText to exist
+    t =   171.61s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   171.61s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 4回目 返事=true
+    t =   171.70s Terminate app.manabi.study:67017
+2026-12-25 02:09:33.056 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:09:33.535 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:09:33.568 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   172.73s Open app.manabi.study
+    t =   172.73s     Launch app.manabi.study
+2026-12-25 02:09:33.965 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:09:33.966 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:09:33.979 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   173.21s         Setting up automation session
+    t =   179.06s         Wait for app.manabi.study to idle
+    t =   180.72s Waiting 60.0s for "READY" StaticText to exist
+    t =   181.78s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   181.78s         Checking existence of `"READY" StaticText`
+    t =   181.96s         Capturing element debug description
+    t =   182.79s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   182.79s         Checking existence of `"READY" StaticText`
+    t =   182.82s         Capturing element debug description
+    t =   183.73s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   183.73s         Checking existence of `"READY" StaticText`
+    t =   183.76s         Capturing element debug description
+    t =   184.80s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   184.80s         Checking existence of `"READY" StaticText`
+    t =   184.96s         Capturing element debug description
+    t =   185.80s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   185.80s         Checking existence of `"READY" StaticText`
+    t =   186.48s         Capturing element debug description
+    t =   186.73s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   186.73s         Checking existence of `"READY" StaticText`
+    t =   186.88s         Capturing element debug description
+    t =   187.74s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   187.75s         Checking existence of `"READY" StaticText`
+    t =   187.84s         Capturing element debug description
+    t =   188.80s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   188.80s         Checking existence of `"READY" StaticText`
+    t =   190.03s Pressing lock button
+MNCASE 画面 ついている
+    t =   199.06s Swipe up Application 'com.apple.springboard'
+    t =   199.06s     Wait for com.apple.springboard to idle
+    t =   199.07s     Find the Application 'com.apple.springboard'
+    t =   199.16s     Check for interrupting elements affecting " " Application
+    t =   199.24s     Synthesize event
+    t =   199.64s     Wait for com.apple.springboard to idle
+    t =   200.66s Open app.manabi.study
+    t =   200.66s     Activate app.manabi.study
+    t =   202.75s         Wait for app.manabi.study to idle
+    t =   205.77s Waiting 30.0s for "BACK" StaticText to exist
+    t =   206.83s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   206.83s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 5回目 返事=true
+    t =   206.93s Terminate app.manabi.study:68294
+2026-12-25 02:10:08.317 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:08.318 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:08.625 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   207.93s Open app.manabi.study
+    t =   207.93s     Launch app.manabi.study
+2026-12-25 02:10:09.165 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-25 02:10:09.165 xcodebuild[26887:77656] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-25 02:10:09.182 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   208.39s         Setting up automation session
+    t =   213.62s         Wait for app.manabi.study to idle
+    t =   215.22s Waiting 60.0s for "READY" StaticText to exist
+    t =   216.28s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   216.28s         Checking existence of `"READY" StaticText`
+    t =   216.51s         Capturing element debug description
+    t =   217.24s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   217.24s         Checking existence of `"READY" StaticText`
+    t =   217.33s         Capturing element debug description
+    t =   218.24s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   218.24s         Checking existence of `"READY" StaticText`
+    t =   218.30s         Capturing element debug description
+    t =   219.25s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   219.25s         Checking existence of `"READY" StaticText`
+    t =   219.42s         Capturing element debug description
+    t =   220.30s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   220.31s         Checking existence of `"READY" StaticText`
+    t =   223.65s         Capturing element debug description
+    t =   224.25s     Checking `Expect predicate `existsNoRetry == 1` for object "READY" StaticText`
+    t =   224.25s         Checking existence of `"READY" StaticText`
+    t =   226.39s Pressing lock button
+MNCASE 画面 ついている
+    t =   235.22s Swipe up Application 'com.apple.springboard'
+    t =   235.23s     Wait for com.apple.springboard to idle
+    t =   235.23s     Find the Application 'com.apple.springboard'
+    t =   235.33s     Check for interrupting elements affecting " " Application
+    t =   235.41s     Synthesize event
+    t =   235.82s     Wait for com.apple.springboard to idle
+    t =   236.84s Open app.manabi.study
+    t =   236.84s     Activate app.manabi.study
+    t =   238.41s         Wait for app.manabi.study to idle
+    t =   241.43s Waiting 30.0s for "BACK" StaticText to exist
+    t =   242.51s     Checking `Expect predicate `existsNoRetry == 1` for object "BACK" StaticText`
+    t =   242.51s         Checking existence of `"BACK" StaticText`
+MNCASE hls-loop-lock 6回目 返事=true
+    t =   242.56s Terminate app.manabi.study:69353
+2026-12-25 02:10:43.803 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:43.839 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:44.057 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+    t =   243.59s Tear Down
+Test Case '-[ManabiUITests.BgUITests test13]' passed (243.826 seconds).
+Test Case '-[ManabiUITests.BgUITests test14]' started.
+    t =     0.00s Start Test at 2026-12-25 02:10:45.040
+    t =     0.03s Set Up
+/Users/runner/work/manabi/manabi/ios/UITests/BgUITests.swift:92: -[ManabiUITests.BgUITests test14] : Test skipped - なし
+    t =     0.13s Tear Down
+Test Case '-[ManabiUITests.BgUITests test14]' skipped (0.180 seconds).
+Test Suite 'BgUITests' passed at 2026-12-25 02:10:45.220.
+	 Executed 14 tests, with 1 test skipped and 0 failures (0 unexpected) in 1174.119 (1174.152) seconds
+Test Suite 'ManabiUITests.xctest' passed at 2026-12-25 02:10:45.221.
+	 Executed 14 tests, with 1 test skipped and 0 failures (0 unexpected) in 1174.119 (1174.153) seconds
+Test Suite 'All tests' passed at 2026-12-25 02:10:45.221.
+	 Executed 14 tests, with 1 test skipped and 0 failures (0 unexpected) in 1174.119 (1174.154) seconds
+2026-12-25 02:10:45.416 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:45.417 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:10:45.428 xcodebuild[26887:77656] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+2026-12-25 02:11:22.949 xcodebuild[26887:77656] [MT] IDETestOperationsObserverDebug: 1258.933 elapsed -- Testing started completed.
+2026-12-25 02:11:22.952 xcodebuild[26887:77656] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 02:11:22.952 xcodebuild[26887:77656] [MT] IDETestOperationsObserverDebug: 1258.933 sec, +1258.933 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/manabi/manabi/ios/out/ui.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

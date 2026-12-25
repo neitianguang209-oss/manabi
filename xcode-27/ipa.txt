@@ -1,0 +1,9 @@
+-rw-r--r--  1 runner  staff  175970 Dec 25 02:12 ipa/manabi.ipa
+  "CFBundleIdentifier" => "app.manabi.study"
+  "CFBundleInfoDictionaryVersion" => "6.0"
+  "CFBundleShortVersionString" => "1.0"
+  "CFBundleVersion" => "14"
+  "DTPlatformVersion" => "27.1"
+  "MinimumOSVersion" => "16.4"
+  "UIBackgroundModes" => [
+    0 => "audio"

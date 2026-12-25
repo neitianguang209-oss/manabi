@@ -1,0 +1,717 @@
+2026-12-25 01:51:30.872 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:51:31.035 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:51:31.035 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:51:31.035 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:51:45.583 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=29879] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:51:45.583 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f1140f0 - [PID=29879, throttler=0x10f0fc150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:51:55.324 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:51:55.324 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:51:55.325 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=29879] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:51:55.326 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 01:51:55.326 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaElementSession::beginInterruption(98189C6602FD12B) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 01:51:55.775 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaElementSession::beginInterruption(98189C6602FD12B) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:51:55.810 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x102a54008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:52:00.813 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x102a54008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 01:52:05.830 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=29879] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 01:52:05.830 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f1140f0 - [PID=29879, throttler=0x10f0fc150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 01:52:05.837 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f0fc150 - [PID=29879] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:52:05.837 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f0fc0c0 - [PID=29879] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 01:52:05.894 Df Manabi[29547:14c07] [com.apple.WebKit:ProcessSuspension] 0x10f170600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=29879
+2026-12-25 01:52:05.896 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f0fc0c0 - [PID=29879] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 01:52:05.908 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f1a8210 - [PID=29882] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:52:05.915 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=29880] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(3, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:52:05.915 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:52:05.915 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f0fc150 - [PID=29879] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 01:52:05.915 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f170600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=29879
+2026-12-25 01:52:05.917 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:52:05.919 Df Manabi[29547:14c07] [com.apple.WebKit:ProcessSuspension] 0x10f1706c0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=29880
+2026-12-25 01:52:05.979 Df Manabi[29547:14c07] [com.apple.WebKit:ProcessSuspension] 0x10f170780 - ProcessAssertion::acquireSync Trying to take RBS assertion 'NetworkProcess NearSuspended Assertion' for process with PID=29882
+2026-12-25 01:52:13.169 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:52:13.169 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x10f0f4100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:52:13.170 Df Manabi[29547:14b42] [com.apple.WebKit:ViewState] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=29879] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:52:13.180 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f0fc150 - [PID=29879] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPage_SetActivityState)
+2026-12-25 01:52:13.182 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f1a8210 - [PID=29882] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for background view(s))
+2026-12-25 01:52:13.183 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=29880] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for background view(s))
+2026-12-25 01:52:13.206 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:52:13.206 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaElementSession::endInterruption(98189C6602FD12B) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 01:52:13.209 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaElementSession::endInterruption(98189C6602FD12B) flags = 1, interruption count = 0 type = NoInterruption
+2026-12-25 01:52:13.209 Df Manabi[29547:14ebe] [com.apple.WebKit:Media] WebContent[29879] MediaElementSession::endInterruption(98189C6602FD12B) restoring state Playing
+2026-12-25 01:52:13.487 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x1056c8818 - [pageProxyID=7, webPageID=8, PID=29879] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:52:13.487 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f114360 - [PID=29879, throttler=0x10f0fc150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:52:14.185 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f170780 - ~ProcessAssertion: Releasing process assertion 'NetworkProcess NearSuspended Assertion' for process with PID=29882
+2026-12-25 01:52:14.185 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x10f1706c0 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=29880
+2026-12-25 01:52:14.185 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:52:14.185 Df Manabi[29547:14b42] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:52:29.568 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x1052d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:52:29.792 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:52:29.792 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:52:29.793 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x1052d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:52:30.735 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f150290 - [PID=31380] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:52:30.740 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f150200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:52:30.742 Df Manabi[30937:15b1d] [com.apple.WebKit:ProcessSuspension] 0x10f160300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=31380
+2026-12-25 01:52:30.848 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f150290 - [PID=31380] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 01:52:32.447 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f160300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=31380
+2026-12-25 01:52:32.447 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:52:35.699 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f150290 - [PID=0] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:52:35.699 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f150200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:52:39.012 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x1052d4818 - [pageProxyID=7, webPageID=8, PID=31381] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:52:39.012 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x10f128180 - [PID=31381, throttler=0x10f108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:52:46.509 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:52:46.509 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:52:46.528 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x1052d4818 - [pageProxyID=7, webPageID=8, PID=31381] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:52:46.726 Df Manabi[30937:15ec3] [com.apple.WebKit:Media] WebContent[31381] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 01:52:46.726 Df Manabi[30937:15ec3] [com.apple.WebKit:Media] WebContent[31381] MediaElementSession::beginInterruption(85998D08925997E8) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 01:52:48.129 Df Manabi[30937:15ec3] [com.apple.WebKit:Media] WebContent[31381] MediaElementSession::beginInterruption(85998D08925997E8) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:52:48.153 Df Manabi[30937:15a71] [com.apple.WebKit:ProcessSuspension] 0x102648008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:53:04.075 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:53:04.075 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:53:04.075 Df Manabi[30937:15a71] [com.apple.WebKit:ViewState] 0x1052d4818 - [pageProxyID=7, webPageID=8, PID=31381] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:53:04.076 Df Manabi[30937:15ec3] [com.apple.WebKit:Media] WebContent[31381] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:53:04.077 Df Manabi[30937:15ec3] [com.apple.WebKit:Media] WebContent[31381] MediaElementSession::endInterruption(85998D08925997E8) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 01:53:19.642 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x106e6d018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:53:19.853 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:53:19.853 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:53:19.854 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x106e6d018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:53:29.834 Df Manabi[32971:16e8e] [com.apple.WebKit:ProcessSuspension] 0x106e6d018 - [pageProxyID=7, webPageID=8, PID=33391] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:53:29.834 Df Manabi[32971:16e8e] [com.apple.WebKit:ProcessSuspension] 0x1101181b0 - [PID=33391, throttler=0x1100f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:53:38.862 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:53:38.862 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:53:38.864 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x106e6d018 - [pageProxyID=7, webPageID=8, PID=33391] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 01:53:38.869 Df Manabi[32971:172a3] [com.apple.WebKit:Media] WebContent[33391] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 01:53:38.869 Df Manabi[32971:172a3] [com.apple.WebKit:Media] WebContent[33391] MediaElementSession::beginInterruption(CD3B5CA1D74EBADC) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 01:53:40.343 Df Manabi[32971:172a3] [com.apple.WebKit:Media] WebContent[33391] MediaElementSession::beginInterruption(CD3B5CA1D74EBADC) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:53:40.557 Df Manabi[32971:16e8e] [com.apple.WebKit:ProcessSuspension] 0x104238008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:54:02.234 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:54:02.234 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:54:02.235 Df Manabi[32971:16e8e] [com.apple.WebKit:ViewState] 0x106e6d018 - [pageProxyID=7, webPageID=8, PID=33391] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:54:02.236 Df Manabi[32971:172a3] [com.apple.WebKit:Media] WebContent[33391] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:54:02.236 Df Manabi[32971:172a3] [com.apple.WebKit:Media] WebContent[33391] MediaElementSession::endInterruption(CD3B5CA1D74EBADC) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 01:54:22.691 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:54:23.042 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:54:23.043 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:54:23.044 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:54:24.186 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11313c290 - [PID=34714] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:54:24.186 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11313c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:54:24.208 Df Manabi[34540:181e1] [com.apple.WebKit:ProcessSuspension] 0x11314c300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=34714
+2026-12-25 01:54:24.257 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11313c290 - [PID=34714] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 01:54:25.266 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11314c300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=34714
+2026-12-25 01:54:25.266 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:54:29.129 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11313c290 - [PID=0] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:54:29.129 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x11313c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:54:34.774 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=34715] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:54:34.775 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x1131140f0 - [PID=34715, throttler=0x1130f4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:54:44.428 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:54:44.429 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:54:44.433 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=34715] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 01:54:44.436 Df Manabi[34540:1838e] [com.apple.WebKit:Media] WebContent[34715] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 01:54:44.436 Df Manabi[34540:1838e] [com.apple.WebKit:Media] WebContent[34715] MediaElementSession::beginInterruption(30EBBF75ACC128E9) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 01:54:45.582 Df Manabi[34540:1838e] [com.apple.WebKit:Media] WebContent[34715] MediaElementSession::beginInterruption(30EBBF75ACC128E9) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:54:45.789 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x106248008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:54:50.794 Df Manabi[34540:18189] [com.apple.WebKit:ProcessSuspension] 0x106248008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 01:55:07.986 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:55:07.990 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:55:08.000 Df Manabi[34540:18189] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=34715] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:55:08.832 Df Manabi[34540:1838e] [com.apple.WebKit:Media] WebContent[34715] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:55:08.832 Df Manabi[34540:1838e] [com.apple.WebKit:Media] WebContent[34715] MediaElementSession::endInterruption(30EBBF75ACC128E9) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 01:55:31.007 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1072c4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:55:31.249 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:55:31.249 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:55:31.250 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1072c4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:55:43.551 Df Manabi[36155:1936f] [com.apple.WebKit:ProcessSuspension] 0x1072c4818 - [pageProxyID=7, webPageID=8, PID=36397] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:55:43.551 Df Manabi[36155:1936f] [com.apple.WebKit:ProcessSuspension] 0x11110c1b0 - [PID=36397, throttler=0x1110f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:55:52.038 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:55:52.038 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:55:52.041 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1072c4818 - [pageProxyID=7, webPageID=8, PID=36397] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:55:52.043 Df Manabi[36155:19684] [com.apple.WebKit:Media] WebContent[36397] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 01:55:52.043 Df Manabi[36155:19684] [com.apple.WebKit:Media] WebContent[36397] MediaElementSession::beginInterruption(D73E2FBFBA713DC8) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 01:55:52.800 Df Manabi[36155:19684] [com.apple.WebKit:Media] WebContent[36397] MediaElementSession::beginInterruption(D73E2FBFBA713DC8) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:55:53.089 Df Manabi[36155:1936f] [com.apple.WebKit:ProcessSuspension] 0x104618008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:56:08.890 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:56:08.890 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:56:08.891 Df Manabi[36155:1936f] [com.apple.WebKit:ViewState] 0x1072c4818 - [pageProxyID=7, webPageID=8, PID=36397] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:56:08.895 Df Manabi[36155:19684] [com.apple.WebKit:Media] WebContent[36397] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:56:08.896 Df Manabi[36155:19684] [com.apple.WebKit:Media] WebContent[36397] MediaElementSession::endInterruption(D73E2FBFBA713DC8) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 01:56:25.732 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:56:25.873 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:56:25.873 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:56:25.874 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:56:34.900 Df Manabi[37636:1a2d1] [com.apple.WebKit:ProcessSuspension] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=38113] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:56:34.900 Df Manabi[37636:1a2d1] [com.apple.WebKit:ProcessSuspension] 0x10f118270 - [PID=38113, throttler=0x10f0f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:56:43.164 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:56:43.164 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:56:43.166 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=38113] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 01:56:43.167 Df Manabi[37636:1a754] [com.apple.WebKit:Media] WebContent[38113] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 01:56:43.173 Df Manabi[37636:1a754] [com.apple.WebKit:Media] WebContent[38113] MediaElementSession::beginInterruption(1C6E3C4F8AF816A8) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 01:56:43.955 Df Manabi[37636:1a754] [com.apple.WebKit:Media] WebContent[38113] MediaElementSession::beginInterruption(1C6E3C4F8AF816A8) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:56:44.557 Df Manabi[37636:1a2d1] [com.apple.WebKit:ProcessSuspension] 0x102a4c008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:57:03.487 Df Manabi[37636:1a2d1] [com.apple.WebKit:ProcessSuspension] 0x102a4c008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:57:23.174 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:57:23.174 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x10f0f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:57:23.175 Df Manabi[37636:1a2d1] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=38113] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:57:23.178 Df Manabi[37636:1a754] [com.apple.WebKit:Media] WebContent[38113] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:57:23.178 Df Manabi[37636:1a754] [com.apple.WebKit:Media] WebContent[38113] MediaElementSession::endInterruption(1C6E3C4F8AF816A8) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 01:57:40.171 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:57:40.411 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:57:40.412 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:57:40.412 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:57:49.190 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=41067] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:57:49.190 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x113128150 - [PID=41067, throttler=0x113108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:57:55.000 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:57:55.000 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:57:55.003 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=41067] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:57:55.010 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 01:57:55.011 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaElementSession::beginInterruption(1064DFDC556A5C7E) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 01:57:55.831 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaElementSession::beginInterruption(1064DFDC556A5C7E) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:57:56.135 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:58:01.882 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:58:06.889 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 01:58:11.927 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=41067] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 01:58:11.927 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x113128150 - [PID=41067, throttler=0x113108150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 01:58:12.582 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:58:12.582 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:58:12.583 Df Manabi[40454:1bea3] [com.apple.WebKit:ViewState] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=41067] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:58:12.584 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:58:12.584 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaElementSession::endInterruption(1064DFDC556A5C7E) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 01:58:12.605 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaElementSession::endInterruption(1064DFDC556A5C7E) flags = 1, interruption count = 0 type = NoInterruption
+2026-12-25 01:58:12.605 Df Manabi[40454:1c477] [com.apple.WebKit:Media] WebContent[41067] MediaElementSession::endInterruption(1064DFDC556A5C7E) restoring state Playing
+2026-12-25 01:58:12.975 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x108e04818 - [pageProxyID=7, webPageID=8, PID=41067] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:58:12.975 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x1131282a0 - [PID=41067, throttler=0x113108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:58:13.395 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:58:18.398 Df Manabi[40454:1bea3] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 01:58:27.777 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:58:27.835 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:58:27.835 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:58:27.835 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:58:35.345 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=43294] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:58:35.345 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x1131180f0 - [PID=43294, throttler=0x1130f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:58:42.195 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 01:58:42.195 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 01:58:42.206 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=43294] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 01:58:42.217 Df Manabi[42856:1da08] [com.apple.WebKit:Media] WebContent[43294] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 01:58:42.217 Df Manabi[42856:1da08] [com.apple.WebKit:Media] WebContent[43294] MediaElementSession::beginInterruption(E86D1D26873196B5) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 01:58:42.832 Df Manabi[42856:1da08] [com.apple.WebKit:Media] WebContent[43294] MediaElementSession::beginInterruption(E86D1D26873196B5) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 01:58:43.142 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:58:47.849 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 01:58:52.856 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 01:58:57.857 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=43294] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 01:58:57.857 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x1131180f0 - [PID=43294, throttler=0x1130f8150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 01:59:18.834 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=43294] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:59:18.834 Df Manabi[42856:1d5e5] [com.apple.WebKit:ProcessSuspension] 0x113118150 - [PID=43294, throttler=0x1130f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 01:59:30.128 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:59:30.128 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:59:30.128 Df Manabi[42856:1d5e5] [com.apple.WebKit:ViewState] 0x108ed0818 - [pageProxyID=7, webPageID=8, PID=43294] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:59:30.131 Df Manabi[42856:1da08] [com.apple.WebKit:Media] WebContent[43294] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 01:59:30.131 Df Manabi[42856:1da08] [com.apple.WebKit:Media] WebContent[43294] MediaElementSession::endInterruption(E86D1D26873196B5) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 01:59:47.261 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 01:59:47.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 01:59:47.381 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 01:59:47.381 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 01:59:48.298 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46397] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:59:48.298 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:59:48.300 Df Manabi[45979:1f48b] [com.apple.WebKit:ProcessSuspension] 0x10f178300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=46397
+2026-12-25 01:59:48.559 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46397] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 01:59:49.561 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=46397
+2026-12-25 01:59:49.615 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 01:59:53.269 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=0] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 01:59:53.269 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 01:59:58.252 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=46399] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 01:59:58.252 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f12c1b0 - [PID=46399, throttler=0x10f10c150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:00:07.069 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:00:07.069 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:00:07.072 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=46399] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:00:07.073 Df Manabi[45979:1f7f9] [com.apple.WebKit:Media] WebContent[46399] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:00:07.073 Df Manabi[45979:1f7f9] [com.apple.WebKit:Media] WebContent[46399] MediaElementSession::beginInterruption(D6ACFC494B196DD0) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:00:08.134 Df Manabi[45979:1f7f9] [com.apple.WebKit:Media] WebContent[46399] MediaElementSession::beginInterruption(D6ACFC494B196DD0) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:00:08.294 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x1021f0008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:00:13.124 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x1021f0008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:00:18.133 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x1021f0008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 02:00:23.139 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=46399] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 02:00:23.140 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f12c1b0 - [PID=46399, throttler=0x10f10c150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 02:00:23.147 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(3, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.147 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:23.218 Df Manabi[45979:1f475] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:23.221 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:23.228 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(4, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.232 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(5, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.232 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:23.232 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:23.234 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:23.234 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:23.235 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:23.240 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(6, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.240 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:23.243 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:23.243 Df Manabi[45979:1f7ba] [com.apple.WebKit:ProcessSuspension] 0x10f178780 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:23.246 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(7, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.246 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(8, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:23.246 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:23.247 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f178840 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=46493
+2026-12-25 02:00:23.252 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:23.253 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178780 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:23.253 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:23.296 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f178900 - ProcessAssertion::acquireSync Trying to take RBS assertion 'NetworkProcess NearSuspended Assertion' for process with PID=46404
+2026-12-25 02:00:24.251 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:24.251 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:24.252 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:24.264 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(9, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:24.264 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:24.267 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f178b40 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:24.267 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:24.273 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(10, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:24.276 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(11, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:24.276 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:24.277 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:24.277 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178b40 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:24.277 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:25.294 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:25.295 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:25.297 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:25.307 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(12, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:25.307 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:25.312 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:25.315 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:25.321 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(13, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:25.325 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(14, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:25.325 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:25.325 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:25.325 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:25.325 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:26.342 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:26.347 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:26.349 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:26.363 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(15, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:26.363 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:26.368 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:26.370 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:26.376 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(16, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:26.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(17, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:26.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:26.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:26.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1786c0 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:26.380 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:27.395 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:27.398 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:27.400 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:27.411 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(18, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:27.411 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:27.417 Df Manabi[45979:1f7ba] [com.apple.WebKit:ProcessSuspension] 0x10f178b40 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:27.420 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:27.427 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(19, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:27.432 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(20, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:27.432 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:27.432 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:27.432 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178b40 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:27.432 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:32.452 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:32.454 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:32.454 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:32.484 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(21, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:32.484 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:32.489 Df Manabi[45979:204b8] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:32.491 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:32.498 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(22, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:32.503 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(23, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:32.503 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:32.503 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:32.503 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:32.504 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:37.647 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:37.648 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:37.649 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:37.671 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(24, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:37.671 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:37.675 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:37.675 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:37.679 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(25, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:37.684 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(26, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:37.684 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:37.684 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:37.684 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:37.684 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:42.899 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:42.900 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:42.900 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:42.936 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(27, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:42.936 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:42.940 Df Manabi[45979:1f7a8] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:42.941 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:42.948 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(28, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:42.952 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(29, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:42.952 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:42.952 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:42.952 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:42.954 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:48.130 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:48.131 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:48.132 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:48.177 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(30, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:48.177 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:48.184 Df Manabi[45979:1f7ba] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:48.185 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:48.190 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(31, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:48.196 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(32, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:48.196 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:48.199 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:48.199 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:48.199 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:53.382 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPageProxy::runJavaScriptInFrameInScriptWorld)
+2026-12-25 02:00:53.384 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for foreground view(s))
+2026-12-25 02:00:53.384 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:00:53.415 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(33, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:53.415 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:00:53.427 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c0c0 - [PID=46399] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:00:53.427 Df Manabi[45979:208ce] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:53.433 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(34, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:53.437 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(35, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:00:53.437 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:00:53.437 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:00:53.437 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=46399
+2026-12-25 02:00:53.437 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:54.755 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:00:54.755 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:00:54.755 Df Manabi[45979:1f3eb] [com.apple.WebKit:ViewState] 0x104d60818 - [pageProxyID=7, webPageID=8, PID=46399] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:00:54.764 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f10c150 - [PID=46399] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPage_SetActivityState)
+2026-12-25 02:00:54.766 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f1cc210 - [PID=46404] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for background view(s))
+2026-12-25 02:00:54.766 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f15c290 - [PID=46493] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for background view(s))
+2026-12-25 02:00:54.782 Df Manabi[45979:1f7f9] [com.apple.WebKit:Media] WebContent[46399] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:00:54.782 Df Manabi[45979:1f7f9] [com.apple.WebKit:Media] WebContent[46399] MediaElementSession::endInterruption(D6ACFC494B196DD0) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:00:55.769 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178900 - ~ProcessAssertion: Releasing process assertion 'NetworkProcess NearSuspended Assertion' for process with PID=46404
+2026-12-25 02:00:55.770 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x10f178840 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=46493
+2026-12-25 02:00:55.770 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:00:55.770 Df Manabi[45979:1f3eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:01:10.926 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:01:11.183 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:01:11.183 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:01:11.184 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:01:19.360 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=49703] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:01:19.360 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x111128150 - [PID=49703, throttler=0x111108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:01:26.446 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:01:26.446 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:01:26.451 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=49703] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:01:26.453 Df Manabi[49546:21834] [com.apple.WebKit:Media] WebContent[49703] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:01:26.453 Df Manabi[49546:21834] [com.apple.WebKit:Media] WebContent[49703] MediaElementSession::beginInterruption(DAE4DFB3E50355DC) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:01:27.427 Df Manabi[49546:21834] [com.apple.WebKit:Media] WebContent[49703] MediaElementSession::beginInterruption(DAE4DFB3E50355DC) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:01:27.491 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x104258008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:01:36.280 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x104258008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:01:41.280 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x104258008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 02:01:46.286 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=49703] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 02:01:46.286 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x111128150 - [PID=49703, throttler=0x111108150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 02:01:52.900 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=49703] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:01:52.900 Df Manabi[49546:2160c] [com.apple.WebKit:ProcessSuspension] 0x1111280f0 - [PID=49703, throttler=0x111108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:02:02.339 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:02:02.339 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x111100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:02:02.340 Df Manabi[49546:2160c] [com.apple.WebKit:ViewState] 0x106e24818 - [pageProxyID=7, webPageID=8, PID=49703] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:02:02.342 Df Manabi[49546:21834] [com.apple.WebKit:Media] WebContent[49703] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:02:02.345 Df Manabi[49546:21834] [com.apple.WebKit:Media] WebContent[49703] MediaElementSession::endInterruption(DAE4DFB3E50355DC) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:02:18.694 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:02:18.952 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:02:18.952 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:02:18.953 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:02:27.048 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=52105] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:02:27.048 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131180f0 - [PID=52105, throttler=0x1130f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:02:34.122 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:02:34.122 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:02:34.124 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=52105] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:02:34.131 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:02:34.132 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaElementSession::beginInterruption(39EF8FBC54B2B7BA) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:02:34.768 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaElementSession::beginInterruption(39EF8FBC54B2B7BA) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:02:35.100 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x106e34008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:02:40.105 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x106e34008 - WebProcessPool::clearAudibleActivity: The number of processes playing audible media is now zero. Releasing UI process assertion.
+2026-12-25 02:02:45.142 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=52105] WebPageProxy::clearAudibleActivity: UIProcess is releasing a foreground assertion because we are no longer playing audio
+2026-12-25 02:02:45.142 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131180f0 - [PID=52105, throttler=0x1130f8150] ProcessThrottler::Activity::invalidate: Ending foreground activity / 'View is playing audio'
+2026-12-25 02:02:45.151 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1130f8150 - [PID=52105] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:02:45.151 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1130f80c0 - [PID=52105] WebProcessProxy::sendPrepareToSuspend: isSuspensionImminent=0
+2026-12-25 02:02:45.186 Df Manabi[51756:22cfe] [com.apple.WebKit:ProcessSuspension] 0x113150600 - ProcessAssertion::acquireSync Trying to take RBS assertion 'WebProcess NearSuspended Assertion' for process with PID=52105
+2026-12-25 02:02:45.187 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1130f80c0 - [PID=52105] WebProcessProxy::didChangeThrottleState(Suspended) Release all assertions for network process
+2026-12-25 02:02:45.193 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131b4210 - [PID=52107] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:02:45.197 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x113140290 - [PID=52106] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(3, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:02:45.197 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x113140200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:02:45.197 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1130f8150 - [PID=52105] ProcessThrottler::clearAssertion: Releasing near-suspended assertion
+2026-12-25 02:02:45.197 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x113150600 - ~ProcessAssertion: Releasing process assertion 'WebProcess NearSuspended Assertion' for process with PID=52105
+2026-12-25 02:02:45.198 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:02:45.200 Df Manabi[51756:22cfe] [com.apple.WebKit:ProcessSuspension] 0x1131506c0 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=52106
+2026-12-25 02:02:45.226 Df Manabi[51756:22cfe] [com.apple.WebKit:ProcessSuspension] 0x113150780 - ProcessAssertion::acquireSync Trying to take RBS assertion 'NetworkProcess NearSuspended Assertion' for process with PID=52107
+2026-12-25 02:02:54.012 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:02:54.012 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:02:54.013 Df Manabi[51756:22cab] [com.apple.WebKit:ViewState] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=52105] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:02:54.014 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1130f8150 - [PID=52105] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: WebPage_SetActivityState)
+2026-12-25 02:02:54.015 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131b4210 - [PID=52107] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: Networking for background view(s))
+2026-12-25 02:02:54.016 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x113140290 - [PID=52106] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for background view(s))
+2026-12-25 02:02:54.036 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:02:54.037 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaElementSession::endInterruption(39EF8FBC54B2B7BA) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:02:54.038 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaElementSession::endInterruption(39EF8FBC54B2B7BA) flags = 1, interruption count = 0 type = NoInterruption
+2026-12-25 02:02:54.038 Df Manabi[51756:23064] [com.apple.WebKit:Media] WebContent[52105] MediaElementSession::endInterruption(39EF8FBC54B2B7BA) restoring state Playing
+2026-12-25 02:02:54.283 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x109ad4818 - [pageProxyID=7, webPageID=8, PID=52105] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:02:54.284 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131182a0 - [PID=52105, throttler=0x1130f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:02:55.017 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x113150780 - ~ProcessAssertion: Releasing process assertion 'NetworkProcess NearSuspended Assertion' for process with PID=52107
+2026-12-25 02:02:55.017 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x1131506c0 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=52106
+2026-12-25 02:02:55.017 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:02:55.017 Df Manabi[51756:22cab] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:03:11.965 Df Manabi[53493:23f14] [com.apple.WebKit:ViewState] 0x104e71018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:03:12.222 Df Manabi[53493:23f14] [com.apple.WebKit:ViewState] 0x10e0f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:03:12.222 Df Manabi[53493:23f14] [com.apple.WebKit:ViewState] 0x10e0f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:03:12.222 Df Manabi[53493:23f14] [com.apple.WebKit:ViewState] 0x104e71018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:03:13.210 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e140290 - [PID=53602] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:03:13.210 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e140200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:03:13.236 Df Manabi[53493:23fd4] [com.apple.WebKit:ProcessSuspension] 0x10e150300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=53602
+2026-12-25 02:03:13.371 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e140290 - [PID=53602] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:03:14.372 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e150300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=53602
+2026-12-25 02:03:14.378 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:03:18.173 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e140290 - [PID=0] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:03:18.173 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e140200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:03:22.433 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x104e71018 - [pageProxyID=7, webPageID=8, PID=53603] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:03:22.433 Df Manabi[53493:23f14] [com.apple.WebKit:ProcessSuspension] 0x10e1180f0 - [PID=53603, throttler=0x10e0f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:03:35.592 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x1076d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:03:35.673 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:03:35.674 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:03:35.675 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x1076d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:03:36.669 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x111164290 - [PID=54687] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:03:36.669 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x111164200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:03:36.698 Df Manabi[54216:24b68] [com.apple.WebKit:ProcessSuspension] 0x111190300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=54687
+2026-12-25 02:03:36.809 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x111164290 - [PID=54687] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:03:37.812 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x111190300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=54687
+2026-12-25 02:03:37.830 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:03:41.922 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x1076d4818 - [pageProxyID=7, webPageID=8, PID=54688] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:03:41.922 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x11112c0f0 - [PID=54688, throttler=0x11110c150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:03:47.478 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:03:47.478 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:03:47.478 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x1076d4818 - [pageProxyID=7, webPageID=8, PID=54688] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:03:47.491 Df Manabi[54216:24bb2] [com.apple.WebKit:Media] WebContent[54688] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:03:47.491 Df Manabi[54216:24bb2] [com.apple.WebKit:Media] WebContent[54688] MediaElementSession::beginInterruption(E9054333C5D6F35E) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:03:48.162 Df Manabi[54216:24bb2] [com.apple.WebKit:Media] WebContent[54688] MediaElementSession::beginInterruption(E9054333C5D6F35E) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:03:48.356 Df Manabi[54216:246eb] [com.apple.WebKit:ProcessSuspension] 0x104b34008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:03:53.760 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:03:53.760 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x111104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:03:53.760 Df Manabi[54216:246eb] [com.apple.WebKit:ViewState] 0x1076d4818 - [pageProxyID=7, webPageID=8, PID=54688] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:03:53.760 Df Manabi[54216:24bb2] [com.apple.WebKit:Media] WebContent[54688] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:03:53.760 Df Manabi[54216:24bb2] [com.apple.WebKit:Media] WebContent[54688] MediaElementSession::endInterruption(E9054333C5D6F35E) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:04:06.133 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x106ac8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:04:06.324 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:04:06.324 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:04:06.325 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x106ac8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:04:14.783 Df Manabi[55784:2563b] [com.apple.WebKit:ProcessSuspension] 0x106ac8818 - [pageProxyID=7, webPageID=8, PID=56111] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:04:14.784 Df Manabi[55784:2563b] [com.apple.WebKit:ProcessSuspension] 0x110114150 - [PID=56111, throttler=0x1100f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:04:20.717 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:04:20.717 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:04:20.719 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x106ac8818 - [pageProxyID=7, webPageID=8, PID=56111] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:04:20.775 Df Manabi[55784:25989] [com.apple.WebKit:Media] WebContent[56111] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:04:20.775 Df Manabi[55784:25989] [com.apple.WebKit:Media] WebContent[56111] MediaElementSession::beginInterruption(7DB657DD3221ABE0) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:04:21.420 Df Manabi[55784:25989] [com.apple.WebKit:Media] WebContent[56111] MediaElementSession::beginInterruption(7DB657DD3221ABE0) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:04:21.712 Df Manabi[55784:2563b] [com.apple.WebKit:ProcessSuspension] 0x103e50008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:04:27.067 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:04:27.067 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x1100f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:04:27.067 Df Manabi[55784:2563b] [com.apple.WebKit:ViewState] 0x106ac8818 - [pageProxyID=7, webPageID=8, PID=56111] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:04:27.068 Df Manabi[55784:25989] [com.apple.WebKit:Media] WebContent[56111] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:04:27.068 Df Manabi[55784:25989] [com.apple.WebKit:Media] WebContent[56111] MediaElementSession::endInterruption(7DB657DD3221ABE0) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:04:38.146 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1092ec818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:04:38.243 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:04:38.244 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:04:38.244 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1092ec818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:04:44.894 Df Manabi[56701:2604f] [com.apple.WebKit:ProcessSuspension] 0x1092ec818 - [pageProxyID=7, webPageID=8, PID=56929] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:04:44.894 Df Manabi[56701:2604f] [com.apple.WebKit:ProcessSuspension] 0x1131140f0 - [PID=56929, throttler=0x1130f4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:04:50.058 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:04:50.058 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:04:50.060 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1092ec818 - [pageProxyID=7, webPageID=8, PID=56929] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:04:50.088 Df Manabi[56701:262f6] [com.apple.WebKit:Media] WebContent[56929] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:04:50.088 Df Manabi[56701:262f6] [com.apple.WebKit:Media] WebContent[56929] MediaElementSession::beginInterruption(D2283D0854983838) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:04:50.827 Df Manabi[56701:262f6] [com.apple.WebKit:Media] WebContent[56929] MediaElementSession::beginInterruption(D2283D0854983838) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:04:51.029 Df Manabi[56701:2604f] [com.apple.WebKit:ProcessSuspension] 0x106644008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:04:56.369 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:04:56.369 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1130ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:04:56.369 Df Manabi[56701:2604f] [com.apple.WebKit:ViewState] 0x1092ec818 - [pageProxyID=7, webPageID=8, PID=56929] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:04:56.370 Df Manabi[56701:262f6] [com.apple.WebKit:Media] WebContent[56929] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:04:56.371 Df Manabi[56701:262f6] [com.apple.WebKit:Media] WebContent[56929] MediaElementSession::endInterruption(D2283D0854983838) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:05:07.161 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1072d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:05:07.295 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:05:07.295 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:05:07.295 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1072d4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:05:12.882 Df Manabi[58126:26ea7] [com.apple.WebKit:ProcessSuspension] 0x1072d4818 - [pageProxyID=7, webPageID=8, PID=58843] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:05:12.882 Df Manabi[58126:26ea7] [com.apple.WebKit:ProcessSuspension] 0x1111181b0 - [PID=58843, throttler=0x1110f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:05:17.986 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:05:17.986 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:05:17.988 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1072d4818 - [pageProxyID=7, webPageID=8, PID=58843] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:05:17.995 Df Manabi[58126:274ad] [com.apple.WebKit:Media] WebContent[58843] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:05:17.995 Df Manabi[58126:274ad] [com.apple.WebKit:Media] WebContent[58843] MediaElementSession::beginInterruption(DEC506D449244B6A) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:05:18.645 Df Manabi[58126:274ad] [com.apple.WebKit:Media] WebContent[58843] MediaElementSession::beginInterruption(DEC506D449244B6A) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:05:18.916 Df Manabi[58126:26ea7] [com.apple.WebKit:ProcessSuspension] 0x104658008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:05:24.217 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:05:24.217 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1110f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:05:24.217 Df Manabi[58126:26ea7] [com.apple.WebKit:ViewState] 0x1072d4818 - [pageProxyID=7, webPageID=8, PID=58843] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:05:24.218 Df Manabi[58126:274ad] [com.apple.WebKit:Media] WebContent[58843] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:05:24.218 Df Manabi[58126:274ad] [com.apple.WebKit:Media] WebContent[58843] MediaElementSession::endInterruption(DEC506D449244B6A) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:05:35.035 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x1056d0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:05:35.134 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:05:35.134 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:05:35.134 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x1056d0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:05:41.579 Df Manabi[59752:27d98] [com.apple.WebKit:ProcessSuspension] 0x1056d0818 - [pageProxyID=7, webPageID=8, PID=59979] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:05:41.579 Df Manabi[59752:27d98] [com.apple.WebKit:ProcessSuspension] 0x10f1280f0 - [PID=59979, throttler=0x10f108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:05:46.712 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:05:46.712 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:05:46.715 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x1056d0818 - [pageProxyID=7, webPageID=8, PID=59979] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:05:46.724 Df Manabi[59752:2808f] [com.apple.WebKit:Media] WebContent[59979] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:05:46.724 Df Manabi[59752:2808f] [com.apple.WebKit:Media] WebContent[59979] MediaElementSession::beginInterruption(97A60B183822BE86) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:05:47.179 Df Manabi[59752:2808f] [com.apple.WebKit:Media] WebContent[59979] MediaElementSession::beginInterruption(97A60B183822BE86) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:05:47.447 Df Manabi[59752:27d98] [com.apple.WebKit:ProcessSuspension] 0x102a3c008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:05:53.006 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:05:53.006 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:05:53.006 Df Manabi[59752:27d98] [com.apple.WebKit:ViewState] 0x1056d0818 - [pageProxyID=7, webPageID=8, PID=59979] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:05:53.007 Df Manabi[59752:2808f] [com.apple.WebKit:Media] WebContent[59979] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:05:53.007 Df Manabi[59752:2808f] [com.apple.WebKit:Media] WebContent[59979] MediaElementSession::endInterruption(97A60B183822BE86) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:06:04.899 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x1056c4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:06:05.004 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:06:05.004 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:06:05.004 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x1056c4818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:06:05.950 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f160290 - [PID=61746] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:06:05.950 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f160200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:06:05.952 Df Manabi[61121:28c8d] [com.apple.WebKit:ProcessSuspension] 0x10f180300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=61746
+2026-12-25 02:06:06.027 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f160290 - [PID=61746] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:06:07.109 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f180300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=61746
+2026-12-25 02:06:07.109 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:06:10.920 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f160290 - [PID=0] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(2, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:06:10.920 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f160200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:06:15.899 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x1056c4818 - [pageProxyID=7, webPageID=8, PID=61747] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:06:15.899 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x10f1280f0 - [PID=61747, throttler=0x10f108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:06:29.213 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:06:29.213 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:06:29.214 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x1056c4818 - [pageProxyID=7, webPageID=8, PID=61747] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:06:29.216 Df Manabi[61121:29172] [com.apple.WebKit:Media] WebContent[61747] MediaSessionManageriOS::applicationDidEnterBackground(0) false
+2026-12-25 02:06:29.216 Df Manabi[61121:29172] [com.apple.WebKit:Media] WebContent[61747] MediaElementSession::beginInterruption(14E27BD7F1B7808) state = Playing, interruption count = 0, type = EnteringBackground
+2026-12-25 02:06:30.054 Df Manabi[61121:29172] [com.apple.WebKit:Media] WebContent[61747] MediaElementSession::beginInterruption(14E27BD7F1B7808) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:06:30.455 Df Manabi[61121:28b90] [com.apple.WebKit:ProcessSuspension] 0x102a58008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:06:35.465 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:06:35.465 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x10f100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:06:35.466 Df Manabi[61121:28b90] [com.apple.WebKit:ViewState] 0x1056c4818 - [pageProxyID=7, webPageID=8, PID=61747] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:06:35.467 Df Manabi[61121:29172] [com.apple.WebKit:Media] WebContent[61747] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:06:35.467 Df Manabi[61121:29172] [com.apple.WebKit:Media] WebContent[61747] MediaElementSession::endInterruption(14E27BD7F1B7808) flags = 1, interruption count = 1 type = EnteringBackground
+2026-12-25 02:06:49.913 Df Manabi[62151:2974e] [com.apple.WebKit:ViewState] 0x108eb0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:06:50.097 Df Manabi[62151:2974e] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:06:50.097 Df Manabi[62151:2974e] [com.apple.WebKit:ViewState] 0x1130f0100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:06:50.097 Df Manabi[62151:2974e] [com.apple.WebKit:ViewState] 0x108eb0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:06:59.527 Df Manabi[62151:2974e] [com.apple.WebKit:ProcessSuspension] 0x108eb0818 - [pageProxyID=7, webPageID=8, PID=62610] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:06:59.528 Df Manabi[62151:2974e] [com.apple.WebKit:ProcessSuspension] 0x113118180 - [PID=62610, throttler=0x1130f8150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:07:13.261 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:07:13.349 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:07:13.349 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:07:13.350 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:07:14.317 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x113160290 - [PID=63482] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:07:14.317 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x113160200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:07:14.338 Df Manabi[62920:29fa8] [com.apple.WebKit:ProcessSuspension] 0x113170300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=63482
+2026-12-25 02:07:14.459 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x113160290 - [PID=63482] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:07:15.589 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x113170300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=63482
+2026-12-25 02:07:15.589 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:07:21.669 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=63483] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:07:21.669 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x1131281b0 - [PID=63483, throttler=0x113108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:07:27.713 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:07:27.713 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:07:27.725 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=63483] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:07:27.949 Df Manabi[62920:2a4d7] [com.apple.WebKit:Media] WebContent[63483] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:07:27.950 Df Manabi[62920:2a4d7] [com.apple.WebKit:Media] WebContent[63483] MediaElementSession::beginInterruption(F4BD5D5B4AD0DDE) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:07:28.584 Df Manabi[62920:2a4d7] [com.apple.WebKit:Media] WebContent[63483] MediaElementSession::beginInterruption(F4BD5D5B4AD0DDE) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:07:28.756 Df Manabi[62920:29f8d] [com.apple.WebKit:ProcessSuspension] 0x106254008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:07:36.598 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:07:36.598 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x113100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:07:36.598 Df Manabi[62920:29f8d] [com.apple.WebKit:ViewState] 0x108ed8818 - [pageProxyID=7, webPageID=8, PID=63483] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:07:38.887 Df Manabi[62920:2a4d7] [com.apple.WebKit:Media] WebContent[63483] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:07:38.887 Df Manabi[62920:2a4d7] [com.apple.WebKit:Media] WebContent[63483] MediaElementSession::endInterruption(F4BD5D5B4AD0DDE) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:07:52.102 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x108a7d018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:07:52.337 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:07:52.337 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:07:52.338 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x108a7d018 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:08:02.977 Df Manabi[64310:2aea3] [com.apple.WebKit:ProcessSuspension] 0x108a7d018 - [pageProxyID=7, webPageID=8, PID=64681] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:08:02.977 Df Manabi[64310:2aea3] [com.apple.WebKit:ProcessSuspension] 0x111124270 - [PID=64681, throttler=0x111104150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:08:08.216 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:08:08.216 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:08:08.221 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x108a7d018 - [pageProxyID=7, webPageID=8, PID=64681] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:08:08.248 Df Manabi[64310:2b2df] [com.apple.WebKit:Media] WebContent[64681] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:08:08.248 Df Manabi[64310:2b2df] [com.apple.WebKit:Media] WebContent[64681] MediaElementSession::beginInterruption(612062EF2F51C20C) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:08:09.246 Df Manabi[64310:2b2df] [com.apple.WebKit:Media] WebContent[64681] MediaElementSession::beginInterruption(612062EF2F51C20C) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:08:09.678 Df Manabi[64310:2aea3] [com.apple.WebKit:ProcessSuspension] 0x108830008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:08:17.052 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:08:17.052 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x1110fc100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:08:17.055 Df Manabi[64310:2aea3] [com.apple.WebKit:ViewState] 0x108a7d018 - [pageProxyID=7, webPageID=8, PID=64681] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:08:17.056 Df Manabi[64310:2b2df] [com.apple.WebKit:Media] WebContent[64681] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:08:17.056 Df Manabi[64310:2b2df] [com.apple.WebKit:Media] WebContent[64681] MediaElementSession::endInterruption(612062EF2F51C20C) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:08:31.077 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:08:31.178 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:08:31.178 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:08:31.178 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:08:31.923 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x10f164290 - [PID=65674] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:08:31.923 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x10f164200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:08:31.924 Df Manabi[65161:2b941] [com.apple.WebKit:ProcessSuspension] 0x10f174300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=65674
+2026-12-25 02:08:32.048 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x10f164290 - [PID=65674] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:08:33.050 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x10f174300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=65674
+2026-12-25 02:08:33.059 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:08:38.591 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=65676] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:08:38.591 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x10f12c1b0 - [PID=65676, throttler=0x10f10c150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:08:45.234 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:08:45.234 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:08:45.236 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=65676] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:08:45.257 Df Manabi[65161:2be92] [com.apple.WebKit:Media] WebContent[65676] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:08:45.257 Df Manabi[65161:2be92] [com.apple.WebKit:Media] WebContent[65676] MediaElementSession::beginInterruption(6F3A209A6BEAC1F5) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:08:45.851 Df Manabi[65161:2be92] [com.apple.WebKit:Media] WebContent[65676] MediaElementSession::beginInterruption(6F3A209A6BEAC1F5) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:08:46.505 Df Manabi[65161:2b90b] [com.apple.WebKit:ProcessSuspension] 0x102b38008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:08:54.061 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:08:54.061 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x10f104100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:08:54.061 Df Manabi[65161:2b90b] [com.apple.WebKit:ViewState] 0x1056cc818 - [pageProxyID=7, webPageID=8, PID=65676] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:08:54.063 Df Manabi[65161:2be92] [com.apple.WebKit:Media] WebContent[65676] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:08:54.063 Df Manabi[65161:2be92] [com.apple.WebKit:Media] WebContent[65676] MediaElementSession::endInterruption(6F3A209A6BEAC1F5) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:09:06.029 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x104ae8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:09:06.169 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:09:06.170 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:09:06.171 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x104ae8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:09:07.169 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x10e150290 - [PID=67288] ProcessThrottler::sendPrepareToSuspendIPC: Sending PrepareToSuspend(1, isSuspensionImminent=0) IPC, remainingRunTime=0.000000s
+2026-12-25 02:09:07.169 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x10e150200 - GPUProcessProxy::sendPrepareToSuspend:
+2026-12-25 02:09:07.175 Df Manabi[67017:2cbcc] [com.apple.WebKit:ProcessSuspension] 0x10e160300 - ProcessAssertion::acquireSync Trying to take RBS assertion 'GPUProcess NearSuspended Assertion' for process with PID=67288
+2026-12-25 02:09:07.251 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x10e150290 - [PID=67288] ProcessThrottler::updateThrottleStateIfNeeded: sending ProcessDidResume IPC because the process was suspended (probable wakeup reason: GPU for foreground view(s))
+2026-12-25 02:09:08.259 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x10e160300 - ~ProcessAssertion: Releasing process assertion 'GPUProcess NearSuspended Assertion' for process with PID=67288
+2026-12-25 02:09:08.259 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x0 - ProcessAssertion: RBS Suspended assertion for process with PID=0 was invalidated
+2026-12-25 02:09:13.125 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x104ae8818 - [pageProxyID=7, webPageID=8, PID=67289] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:09:13.125 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x10e1282a0 - [PID=67289, throttler=0x10e108150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:09:18.742 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:09:18.742 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:09:18.743 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x104ae8818 - [pageProxyID=7, webPageID=8, PID=67289] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:09:18.766 Df Manabi[67017:2ce35] [com.apple.WebKit:Media] WebContent[67289] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:09:18.769 Df Manabi[67017:2ce35] [com.apple.WebKit:Media] WebContent[67289] MediaElementSession::beginInterruption(4B16FB78D07CA049) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:09:19.516 Df Manabi[67017:2ce35] [com.apple.WebKit:Media] WebContent[67289] MediaElementSession::beginInterruption(4B16FB78D07CA049) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:09:19.954 Df Manabi[67017:2cb0b] [com.apple.WebKit:ProcessSuspension] 0x101e4c008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:09:26.944 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:09:26.944 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x10e100100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:09:26.944 Df Manabi[67017:2cb0b] [com.apple.WebKit:ViewState] 0x104ae8818 - [pageProxyID=7, webPageID=8, PID=67289] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:09:26.945 Df Manabi[67017:2ce35] [com.apple.WebKit:Media] WebContent[67289] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:09:26.945 Df Manabi[67017:2ce35] [com.apple.WebKit:Media] WebContent[67289] MediaElementSession::endInterruption(4B16FB78D07CA049) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:09:40.468 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x106ad0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:09:40.587 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:09:40.587 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:09:40.588 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x106ad0818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:09:47.214 Df Manabi[68294:2d84d] [com.apple.WebKit:ProcessSuspension] 0x106ad0818 - [pageProxyID=7, webPageID=8, PID=68645] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:09:47.214 Df Manabi[68294:2d84d] [com.apple.WebKit:ProcessSuspension] 0x110114180 - [PID=68645, throttler=0x1100f4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:09:53.283 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:09:53.283 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:09:53.287 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x106ad0818 - [pageProxyID=7, webPageID=8, PID=68645] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:09:53.308 Df Manabi[68294:2dbc2] [com.apple.WebKit:Media] WebContent[68645] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:09:53.308 Df Manabi[68294:2dbc2] [com.apple.WebKit:Media] WebContent[68645] MediaElementSession::beginInterruption(D7D1138790A5D27C) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:09:53.918 Df Manabi[68294:2dbc2] [com.apple.WebKit:Media] WebContent[68645] MediaElementSession::beginInterruption(D7D1138790A5D27C) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:09:54.368 Df Manabi[68294:2d84d] [com.apple.WebKit:ProcessSuspension] 0x103e54008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:10:01.998 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:10:01.998 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x1100ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:10:01.999 Df Manabi[68294:2d84d] [com.apple.WebKit:ViewState] 0x106ad0818 - [pageProxyID=7, webPageID=8, PID=68645] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:10:02.000 Df Manabi[68294:2dbc2] [com.apple.WebKit:Media] WebContent[68645] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:10:02.000 Df Manabi[68294:2dbc2] [com.apple.WebKit:Media] WebContent[68645] MediaElementSession::endInterruption(D7D1138790A5D27C) flags = 1, interruption count = 1 type = SuspendedUnderLock
+2026-12-25 02:10:14.994 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x106ee8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 0
+2026-12-25 02:10:15.133 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:10:15.133 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:10:15.134 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x106ee8818 - [pageProxyID=7, webPageID=8, PID=0] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:10:21.525 Df Manabi[69353:2e37f] [com.apple.WebKit:ProcessSuspension] 0x106ee8818 - [pageProxyID=7, webPageID=8, PID=69627] WebPageProxy::updateThrottleState: UIProcess is taking a foreground assertion because we are playing audio
+2026-12-25 02:10:21.526 Df Manabi[69353:2e37f] [com.apple.WebKit:ProcessSuspension] 0x111114150 - [PID=69627, throttler=0x1110f4150] ProcessThrottler::Activity::Activity: Starting foreground activity / 'View is playing audio'
+2026-12-25 02:10:29.690 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker: UISceneDidEnterBackground
+2026-12-25 02:10:29.690 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker::applicationDidEnterBackground()
+2026-12-25 02:10:29.694 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x106ee8818 - [pageProxyID=7, webPageID=8, PID=69627] WebPageProxy::applicationDidEnterBackground: isSuspendedUnderLock? 1
+2026-12-25 02:10:29.733 Df Manabi[69353:2e668] [com.apple.WebKit:Media] WebContent[69627] MediaSessionManageriOS::applicationDidEnterBackground(0) true
+2026-12-25 02:10:29.733 Df Manabi[69353:2e668] [com.apple.WebKit:Media] WebContent[69627] MediaElementSession::beginInterruption(8299094E3D7AAED) state = Playing, interruption count = 0, type = SuspendedUnderLock
+2026-12-25 02:10:30.546 Df Manabi[69353:2e668] [com.apple.WebKit:Media] WebContent[69627] MediaElementSession::beginInterruption(8299094E3D7AAED) state = Interrupted, interruption count = 1, type = EnteringBackground
+2026-12-25 02:10:30.828 Df Manabi[69353:2e37f] [com.apple.WebKit:ProcessSuspension] 0x104250008 - WebProcessPool::updateAudibleMediaAssertions: Starting timer to clear audible activity in 5 seconds because we are no longer playing audio
+2026-12-25 02:10:38.230 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker: UISceneWillEnterForeground
+2026-12-25 02:10:38.230 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x1110ec100 - ApplicationStateTracker::applicationWillEnterForeground()
+2026-12-25 02:10:38.230 Df Manabi[69353:2e37f] [com.apple.WebKit:ViewState] 0x106ee8818 - [pageProxyID=7, webPageID=8, PID=69627] WebPageProxy::applicationWillEnterForeground: isSuspendedUnderLock? 0
+2026-12-25 02:10:38.232 Df Manabi[69353:2e668] [com.apple.WebKit:Media] WebContent[69627] MediaSessionManageriOS::applicationWillEnterForeground(0) false
+2026-12-25 02:10:38.233 Df Manabi[69353:2e668] [com.apple.WebKit:Media] WebContent[69627] MediaElementSession::endInterruption(8299094E3D7AAED) flags = 1, interruption count = 1 type = SuspendedUnderLock

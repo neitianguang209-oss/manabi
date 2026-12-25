@@ -1,0 +1,255 @@
+01:39:14 混み具合 532
+01:39:30 混み具合 493
+01:39:45 混み具合 456
+01:40:00 混み具合 400
+01:40:15 混み具合 348
+01:40:30 混み具合 323
+01:40:46 混み具合 310
+01:41:01 混み具合 294
+01:41:16 混み具合 311
+01:41:31 混み具合 350
+01:41:46 混み具合 381
+01:42:01 混み具合 407
+01:42:16 混み具合 423
+01:42:32 混み具合 439
+01:42:47 混み具合 438
+01:43:02 混み具合 419
+01:43:17 混み具合 393
+01:43:32 混み具合 370
+01:43:48 混み具合 345
+01:44:03 混み具合 351
+01:44:18 混み具合 360
+01:44:33 混み具合 363
+01:44:49 混み具合 359
+01:45:05 混み具合 369
+01:45:24 混み具合 396
+01:45:47 混み具合 421
+01:46:19 混み具合 497
+01:46:49 混み具合 536
+01:47:04 混み具合 524
+01:47:20 混み具合 500
+01:47:35 混み具合 502
+01:47:51 混み具合 507
+01:48:06 混み具合 474
+01:48:21 混み具合 463
+01:48:37 混み具合 467
+01:48:52 混み具合 465
+01:49:07 混み具合 438
+01:49:22 混み具合 410
+01:49:37 混み具合 360
+01:49:52 混み具合 315
+ %CPU COMM
+ 98.8 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/CoreServices/ShortcutsActions.app/Extensions/ShortcutsTopHitsExtension.appex/ShortcutsTopHitsExtension
+ 41.0 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/diagnosticd
+ 21.9 /usr/libexec/diagnosticd
+ 14.9 launchd_sim
+  6.8 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/ApplePushService.framework/apsd
+  2.8 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/CalendarDaemon.framework/Support/calaccessd
+  2.5 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/HomeKitDaemon.framework/Support/homed
+  2.3 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/adprivacyd
+  1.9 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/HealthKit.framework/healthd
+  1.8 /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MapsSupport.framework/navd
+  1.6 /var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OZr8Tk/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/Applications/MobileCal.app/MobileCal
+01:50:09 279
+01:50:16 264
+01:50:25 249
+01:50:50 218
+01:50:55 222
+01:51:12 262
+01:51:19 277
+01:51:25 289
+01:51:30 290
+01:51:36 293
+01:51:41 297
+01:51:47 296
+01:51:53 296
+01:51:59 298
+01:52:04 299
+01:52:10 300
+01:52:15 286
+01:52:21 280
+01:52:26 277
+01:52:32 269
+01:52:37 263
+01:52:43 262
+01:52:49 266
+01:52:55 258
+01:53:01 246
+01:53:06 237
+01:53:12 224
+01:53:18 219
+01:53:23 218
+01:53:29 219
+01:53:34 220
+01:53:40 238
+01:53:45 257
+01:53:51 269
+01:53:56 268
+01:54:02 276
+01:54:08 284
+01:54:13 292
+01:54:18 300
+01:54:24 309
+01:54:29 318
+01:54:35 322
+01:54:40 328
+01:54:47 345
+01:56:00 374
+01:56:06 373
+01:56:12 358
+01:56:17 345
+01:56:22 322
+01:56:27 311
+01:56:32 298
+01:56:38 291
+01:56:44 288
+01:56:50 286
+01:56:55 279
+01:57:00 271
+01:57:06 260
+01:57:12 248
+01:57:17 232
+01:57:23 210
+01:57:28 199
+01:57:34 192
+01:57:40 184
+01:57:45 178
+01:57:50 171
+01:57:56 168
+01:58:01 164
+01:58:06 158
+01:58:11 152
+01:58:17 146
+01:58:22 145
+01:58:28 139
+01:58:33 134
+01:58:38 135
+01:58:44 139
+01:58:49 136
+01:58:54 133
+01:59:00 126
+01:59:05 121
+01:59:10 115
+01:59:15 111
+01:59:21 105
+01:59:26 100
+01:59:32 100
+01:59:37 110
+01:59:42 117
+01:59:47 121
+01:59:53 116
+01:59:58 116
+02:00:04 119
+02:00:10 128
+02:00:15 128
+02:00:21 120
+02:00:26 114
+02:00:31 112
+02:00:37 109
+02:00:43 100
+02:00:49 95
+02:00:55 93
+02:01:00 95
+02:01:06 93
+02:01:11 88
+02:01:17 89
+02:01:22 92
+02:01:28 101
+02:01:33 111
+02:01:39 105
+02:01:44 101
+02:01:50 93
+02:01:56 89
+02:02:02 83
+02:02:07 86
+02:02:12 97
+02:02:17 103
+02:02:23 111
+02:02:29 120
+02:02:35 128
+02:02:41 131
+02:02:46 126
+02:02:51 116
+02:02:58 112
+02:03:02 104
+02:03:07 95
+02:03:12 93
+02:03:18 86
+02:03:23 81
+02:03:29 85
+02:03:35 83
+02:03:40 86
+02:03:45 84
+02:03:50 84
+02:03:56 78
+02:04:01 76
+02:04:06 74
+02:04:12 73
+02:04:17 72
+02:04:22 76
+02:04:28 79
+02:04:33 73
+02:04:38 71
+02:04:44 69
+02:04:49 70
+02:04:54 64
+02:05:00 60
+02:05:06 57
+02:05:11 59
+02:05:16 54
+02:05:21 57
+02:05:27 53
+02:05:33 49
+02:05:38 45
+02:05:43 50
+02:05:49 48
+02:05:54 48
+02:06:00 48
+02:06:06 54
+02:06:11 60
+02:06:18 80
+02:06:25 91
+02:06:28 100
+02:06:34 102
+02:06:40 103
+02:06:45 104
+02:06:50 108
+02:06:56 112
+02:07:02 116
+02:07:07 120
+02:07:13 114
+02:07:18 101
+02:07:24 101
+02:07:30 107
+02:08:29 171
+02:08:34 167
+02:08:39 157
+02:08:45 152
+02:08:51 143
+02:08:57 132
+02:09:02 123
+02:09:07 116
+02:09:13 109
+02:09:20 106
+02:09:25 98
+02:09:30 98
+02:09:36 96
+02:09:42 92
+02:09:47 90
+02:09:53 94
+02:09:59 87
+02:10:04 86
+02:10:09 85
+02:10:14 86
+02:10:20 89
+02:10:25 95
+02:10:31 104
+02:10:36 106
+02:10:42 104
+02:10:47 96
+02:10:53 89
+02:10:59 77
+02:11:05 79
+02:11:10 80
+02:11:16 82
+02:11:22 86

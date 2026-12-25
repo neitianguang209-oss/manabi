@@ -1,0 +1,12 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E8784B2-C0F5-4A67-A62A-BB7D4B0640FC (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/manabi/manabi/ios/out/phone.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 7E8784B2-C0F5-4A67-A62A-BB7D4B0640FC (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/manabi/manabi/ios/out/phone-login.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 9CE8A5A6-FF3D-424F-8749-D09F0733DB3F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/manabi/manabi/ios/out/pad.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 9CE8A5A6-FF3D-424F-8749-D09F0733DB3F (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/manabi/manabi/ios/out/pad-login.png
