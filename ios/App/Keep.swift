@@ -515,6 +515,7 @@ final class Keep: NSObject {
       hear('ended', () => say('ended', st()));
       hear('seeking', (x, t) => { stop = x.paused && !x.ended ? { x, t, at: x.currentTime } : null; }); // 自分で動かした(止めたまま動かしたら、そこが止まった所)
       hear('emptied', () => { stop = null; }); // 別の動画になった
+      hear('ratechange', () => { if (stop && stop.went) stop = null; }); // 流れ出した直後に速さを変えると、進んだ分を量り違える
       hear('timeupdate', (x, t) => { // もうすぐ終わる(次の動画に替わるあいだに眠らされないよう、先に知らせる)
         back(x, t);
         if (!on || !document.hidden) return;
